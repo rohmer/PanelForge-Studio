@@ -23,6 +23,9 @@ endif()
 if(NOT TARGET LVSerial)
     add_subdirectory("${creator_root}/LVSerial" serial EXCLUDE_FROM_ALL)
 endif()
+if(NOT TARGET freetype)
+    add_subdirectory("${creator_root}/3rdParty/freetype-2.15.0" freetype EXCLUDE_FROM_ALL)
+endif()
 
 add_executable(Lvgl9Integration
     Simulator.cpp
@@ -30,6 +33,7 @@ add_executable(Lvgl9Integration
     "${creator_root}/UICreator/Utils/ObjectTools.cpp"
     "${creator_root}/UICreator/Utils/EditorIcons.cpp"
     "${creator_root}/UICreator/Utils/ObjectIcons.cpp"
+    "${creator_root}/UICreator/Symbols/SymbolAssets.cpp"
     "${creator_root}/UICreator/ObjectCreation/Arc.cpp"
     "${creator_root}/UICreator/ObjectCreation/Bar.cpp"
     "${creator_root}/UICreator/ObjectCreation/Button.cpp"
@@ -39,7 +43,10 @@ add_executable(Lvgl9Integration
     "${creator_root}/UICreator/ObjectCreation/Chart.cpp"
     "${creator_root}/UICreator/ObjectCreation/CheckBox.cpp"
     "${creator_root}/UICreator/ObjectCreation/Container.cpp")
-target_link_libraries(Lvgl9Integration PRIVATE LVSerial lvgl::lvgl SDL3::SDL3)
+target_link_libraries(Lvgl9Integration PRIVATE LVSerial lvgl::lvgl SDL3::SDL3 freetype)
+if(MSVC)
+    target_compile_options(Lvgl9Integration PRIVATE /utf-8)
+endif()
 add_test(NAME Lvgl9Integration COMMAND Lvgl9Integration)
 set_tests_properties(Lvgl9Integration PROPERTIES
     ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
