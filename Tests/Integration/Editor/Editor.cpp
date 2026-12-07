@@ -6,6 +6,9 @@
 #include "LanguageModels.h"
 #include "Menus.h"
 #include "CanvasContextMenu.h"
+#include "ScreenPanel.h"
+#include "SymbolWidgets.h"
+#include "BootstrapContent.h"
 #include "NativeProjectDialogTest.h"
 #include "NativeProjectDialogs.h"
 #include "Clipboard.h"
@@ -28,11 +31,15 @@
 #include "MenuToolbarIcons.h"
 #include "Updates.h"
 #include "ThemeGallery.h"
+#include "ThemePersistence.h"
 #include "Variables.h"
 #include "PersistentSettings.h"
 #include "CompositeDelete.h"
 #include "Clock.h"
+#include "TimePicker.h"
+#include "AdvancedSlider.h"
 #include "WidgetFonts.h"
+#include "FontPickerEditor.h"
 #include "WidgetProperties.h"
 #include "CommonProperties.h"
 #include "CompoundProperties.h"
@@ -153,6 +160,13 @@ int main(int argc, char* argv[])
         Require(simulator.Initialize(1440, 960), "SDL initialization failed");
         NativeProjectDialogTest::Picker nativePicker;
         UI editor(simulator.GetKeyboard());
+        if (argc == 3 && std::string(argv[1]) == "--time-picker") { CheckTimePickerEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
+        if (argc == 3 && std::string(argv[1]) == "--advanced-slider") { CheckAdvancedSliderEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
+        if (argc == 3 && std::string(argv[1]) == "--font-picker") { CheckFontPickerEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
+        if (argc == 3 && std::string(argv[1]) == "--bootstrap-content") { CheckBootstrapContent(editor, simulator, std::filesystem::u8path(argv[2])); return 0; }
+        if (argc == 3 && std::string(argv[1]) == "--symbol-widgets") { CheckSymbolWidgets(editor, simulator, std::filesystem::u8path(argv[2])); return 0; }
+        if ((argc == 3 || argc == 4) && std::string(argv[1]) == "--theme-persistence") { CheckThemePersistence(editor, simulator, std::filesystem::u8path(argv[2]), argc == 4 ? std::filesystem::u8path(argv[3]) : std::filesystem::path{}); return 0; }
+        if (argc == 3 && std::string(argv[1]) == "--screen-panel") { CheckScreenPanel(editor, simulator, std::filesystem::u8path(argv[2])); return 0; }
         if (argc == 2 && std::string(argv[1]) == "--native-project-dialogs") { CheckNativeProjectDialogs(editor, simulator); return 0; }
         if ((argc == 2 || argc == 3) && std::string(argv[1]) == "--context-menu") {
             CheckCanvasContextMenu(editor, simulator, argc == 3 ? std::filesystem::u8path(argv[2]) : std::filesystem::path{}); return 0;

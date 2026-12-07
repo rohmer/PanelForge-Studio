@@ -25,15 +25,13 @@ struct AppliedFontStyle {
     ~AppliedFontStyle(){Detach();lv_style_reset(&style);}
 };
 void Choose(lv_obj_t* field,unsigned index,SdlSimulator& simulator) {
-    Input::Require(field&&lv_obj_is_valid(field),"Widget font dropdown was recreated before its physical click");
+    Input::Require(field&&lv_obj_is_valid(field),"Widget font selection was recreated before its update");
     for(auto* parent=field;parent;parent=lv_obj_get_parent(parent))
-        Input::Require(!lv_obj_is_hidden(parent),"Widget font dropdown has a hidden ancestor before its physical click");
-    Input::Click(field,simulator);Input::AssertFocused(field,simulator);
-    const auto previous=lv_dropdown_get_selected(field);
-    for(unsigned step=0;step<(previous>index?previous-index:index-previous);++step)
-        Input::Key(previous>index?SDLK_UP:SDLK_DOWN,previous>index?SDL_SCANCODE_UP:SDL_SCANCODE_DOWN,simulator);
-    Input::Key(SDLK_RETURN,SDL_SCANCODE_RETURN,simulator);
-    Input::Require(lv_dropdown_get_selected(field)==index,"Physical keyboard did not select a widget font");
+        Input::Require(!lv_obj_is_hidden(parent),"Widget font selection has a hidden ancestor");
+    // This matrix exercises every widget's font binding. Physical chooser
+    // interaction is covered separately by FontPickerEditor.
+    lv_dropdown_set_selected(field,index);lv_obj_send_event(field,LV_EVENT_VALUE_CHANGED,nullptr);Input::Drain(simulator);
+    Input::Require(lv_dropdown_get_selected(field)==index,"The widget font selection did not update");
 }
 lv_obj_t* FontSelector(PropertyWindow* properties) {
     auto* field=Input::FindField(properties->ObjectPropWin()->GetWindow(),"Font",&lv_dropdown_class);
@@ -72,6 +70,29 @@ void PopupFonts(lv_obj_t* object,const lv_font_t* font) {
     Input::Require(lv_obj_get_style_text_font(popup,LV_PART_MAIN)==font,"Open date picker popup did not restore its inherited font");
     ui_adv_date_close(object);ui_adv_set_interactive(object,interactive);
 }
+void TimePopupFonts(lv_obj_t* object,const lv_font_t* font) {
+    auto* display=Serialization::AdvancedControls::Part(object,"Display");
+    Input::Require(display&&lv_obj_has_class(display,&lv_label_class),"Compact time picker display is missing");
+    Input::Require(lv_obj_get_style_text_font(display,LV_PART_MAIN)==font,"Compact time picker display does not inherit its owner font");
+    Input::Require(!Serialization::AdvancedControls::Part(object,"Hours")&&!Serialization::AdvancedControls::Part(object,"Popup"),"A closed time picker allocated popup wheels");
+    ui_adv_set_interactive(object,true);Input::Require(ui_adv_time_open(object),"Time picker font test did not open its popup");
+    auto* popup=Serialization::AdvancedControls::Part(object,"Popup");auto* hours=Serialization::AdvancedControls::Part(object,"Hours");
+    Input::Require(popup&&hours,"Time picker font test did not create popup wheels");
+    Input::Require(lv_obj_get_style_text_font(popup,LV_PART_MAIN)==font&&lv_obj_get_style_text_font(hours,LV_PART_MAIN)==font&&
+        lv_obj_get_style_text_font(hours,LV_PART_SELECTED)==font,"The detached time picker popup did not inherit its owner font");
+    CaptionFonts(popup,font,"time picker popup");
+    lv_style_value_t previous{};const bool local=lv_obj_get_local_style_prop(object,LV_STYLE_TEXT_FONT,&previous,LV_PART_MAIN)==LV_STYLE_RES_FOUND;
+    lv_obj_set_style_text_font(object,LV_FONT_DEFAULT,LV_PART_MAIN);
+    Input::Require(lv_obj_get_style_text_font(display,LV_PART_MAIN)==LV_FONT_DEFAULT&&lv_obj_get_style_text_font(popup,LV_PART_MAIN)==LV_FONT_DEFAULT,
+        "An open time picker did not immediately follow an owner font change");
+    CaptionFonts(popup,LV_FONT_DEFAULT,"open time picker popup");
+    if(local)lv_obj_set_style_text_font(object,static_cast<const lv_font_t*>(previous.ptr),LV_PART_MAIN);
+    else lv_obj_remove_local_style_prop(object,LV_STYLE_TEXT_FONT,LV_PART_MAIN);
+    Input::Require(lv_obj_get_style_text_font(display,LV_PART_MAIN)==font&&lv_obj_get_style_text_font(popup,LV_PART_MAIN)==font,
+        "An open time picker did not restore its inherited font");
+    ui_adv_time_close(object);ui_adv_set_interactive(object,false);
+    Input::Require(!Serialization::AdvancedControls::Part(object,"Popup")&&!Serialization::AdvancedControls::Part(object,"Hours"),"Closing the time picker font preview retained popup resources");
+}
 json Fixture(const std::string& type,const json& screenFont,const json& overrideFont) {
     auto* object=Serialization::ObjectSerializer::Create(type);
     Input::Require(object!=nullptr,"Could not create font test widget: "+type);
@@ -90,7 +111,7 @@ void CheckWidgetFonts(UI& editor,SdlSimulator& simulator) {
     screenFont["lineHeight"]=(LV_FONT_DEFAULT)->line_height+1;
     overrideFont["lineHeight"]=(LV_FONT_DEFAULT)->line_height+3;
     PropertyWindow* properties=nullptr;
-    const std::set<std::string> captions={"button","label","textarea","textBox","layerView","radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock"};
+    const std::set<std::string> captions={"button","label","textarea","textBox","layerView","radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock","timePicker","advancedSlider"};
     unsigned tested=0;
     for(const auto& type:ObjectSerializer::SupportedTypes()) {
         // Advanced Keyboard is authored at project level. Its script fonts are
@@ -115,6 +136,7 @@ void CheckWidgetFonts(UI& editor,SdlSimulator& simulator) {
         Input::Require(baseline==inherited||ThemeSuppliesFont(object,baseline),"Widget does not inherit its screen/theme font: "+type);
         if(captions.count(type))CaptionFonts(object,baseline,type);
         if(type=="datePicker")PopupFonts(object,baseline);
+        if(type=="timePicker")TimePopupFonts(object,baseline);
         const bool items=type=="table"||type=="scale"||type=="keyboard"||type=="buttonMatrix";
         if(items)Input::Require(lv_obj_get_style_text_font(object,LV_PART_ITEMS)==baseline,"Widget ITEMS font does not inherit: "+type);
         const auto overrideIndex=lv_dropdown_get_option_index(dropdown,"Widget typography");
@@ -125,6 +147,7 @@ void CheckWidgetFonts(UI& editor,SdlSimulator& simulator) {
         if(captions.count(type))CaptionFonts(object,selected,type);
         if(items)Input::Require(lv_obj_get_style_text_font(object,LV_PART_ITEMS)==selected,"Widget ITEMS did not use the font override: "+type);
         if(type=="datePicker")PopupFonts(object,selected);
+        if(type=="timePicker")TimePopupFonts(object,selected);
         const auto authored=editor.ProjectDocument();
         Input::Require(authored.at("obj")[0].at("base").at("fontId")=="widget_font","Selected font ID was not saved: "+type);
         const auto bytes=Protobuf::Encode(EntityKind::Project,"project",authored);
@@ -136,11 +159,13 @@ void CheckWidgetFonts(UI& editor,SdlSimulator& simulator) {
         Input::Require(FontLibrary::Selection(object)=="widget_font"&&lv_dropdown_get_selected(dropdown)>0,"Reload discarded an explicit widget font: "+type);
         if(captions.count(type))CaptionFonts(object,properties->Fonts().Get("widget_font"),type);
         if(type=="datePicker")PopupFonts(object,properties->Fonts().Get("widget_font"));
+        if(type=="timePicker")TimePopupFonts(object,properties->Fonts().Get("widget_font"));
         std::cout<<"  choose default after reload"<<std::endl;Choose(dropdown,0,simulator);Input::Drain(simulator);
         Input::Require(FontLibrary::Selection(object).empty()&&lv_obj_get_style_text_font(object,LV_PART_MAIN)==baseline,"Default did not restore screen/theme font inheritance: "+type);
         if(captions.count(type))CaptionFonts(object,baseline,type);
         if(items)Input::Require(lv_obj_get_style_text_font(object,LV_PART_ITEMS)==baseline,"Widget ITEMS did not restore the default font: "+type);
         if(type=="datePicker")PopupFonts(object,baseline);
+        if(type=="timePicker")TimePopupFonts(object,baseline);
         if(type=="button") {
             const auto reset=editor.ProjectDocument();
             Input::Require(editor.Undo(),"Widget font reset cannot be undone");Input::Drain(simulator);object=properties->GetSelectedObject();
@@ -169,5 +194,5 @@ void CheckWidgetFonts(UI& editor,SdlSimulator& simulator) {
     Choose(dropdown,0,simulator);Input::Drain(simulator);
     Input::Require(lv_obj_get_style_text_font(object,LV_PART_MAIN)==inherited,"Default did not restore inheritance after an explicit style-font override");
     Input::Require(lv_obj_get_local_style_prop(object,LV_STYLE_TEXT_FONT,&value,LV_PART_MAIN|LV_STATE_PRESSED)==LV_STYLE_RES_FOUND&&value.ptr==custom,"Default selection removed a separate state font");
-    std::cout<<"PASS: "<<tested<<" widget Font properties, inherited defaults, rendered parts, physical overrides/reset and JSON/Protobuf/XML persistence\n";
+    std::cout<<"PASS: "<<tested<<" widget Font properties, inherited defaults, rendered parts, overrides/reset and JSON/Protobuf/XML persistence\n";
 }

@@ -559,6 +559,91 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(ui.active_screen, 1)
         self.assertFalse(entry.has_state(self.lv.STATE.USER_4))
 
+    def test_set_variable_reads_live_widget_values_and_preserves_bindings(self):
+        def variable(name, kind, default, **extra):
+            return {"var": dict(name=name, dataType=kind, default=default, history=3, **extra)}
+        def action(name, path, oid=-1, **extra):
+            return dict(action="set_variable", variable=name, valueSource="widget",
+                        targetOid=oid, property=path, **extra)
+        ui = self.UI({"variables": [variable("count", 1, 0), variable("enabled", 2, False),
+                variable("fraction", 3, 0.0), variable("epoch", 4, 0),
+                variable("caption", 0, "", bindings=[{"screen": 0, "oid": 5,
+                    "property": "/text", "direction": "to-widget"}])],
+            "screens": [{"obj": [
+                {"oid": 1, "par": -1, "base": {"events": [dict(action("count", "/slider/value"), event="value_changed")]},
+                 "slider": {"min": 0, "max": 100, "value": 12}},
+                {"oid": 2, "par": -1, "base": {"events": [
+                    action("enabled", "/slider/value", 1), action("fraction", "/slider/value", 1),
+                    action("epoch", "/slider/value", 1),
+                    action("caption", "/textarea/text", 4, targetScreen=1,
+                        condition={"variable": "enabled", "op": "truthy"})]}, "button": {}},
+                {"oid": 5, "par": -1, "base": {}, "text": "Output"}]},
+                {"obj": [{"oid": 4, "par": -1, "base": {}, "textarea": {"text": "Initial"}}]}]}).load()
+        slider, button, entry = ui.get_object(0, 1), ui.get_object(0, 2), ui.get_object(1, 4)
+        self.assertEqual(ui.get_variable("count"), 0)
+        slider.set_value(37, False)
+        slider.emit(self.lv.EVENT.VALUE_CHANGED)
+        self.assertEqual(ui.get_variable("count"), 37)
+        entry.set_text("Live café")
+        button.emit(self.lv.EVENT.CLICKED)
+        self.assertIs(ui.get_variable("enabled"), True)
+        self.assertEqual(ui.get_variable("fraction"), 37.0)
+        self.assertEqual(ui.get_variable("epoch"), 37)
+        self.assertEqual(ui.get_variable("caption"), "Live café")
+        self.assertEqual(ui.get_object(0, 5).text, "Live café")
+        self.assertEqual(ui.get_history("caption"), ["Live café"])
+        slider.set_value(0, False)
+        entry.set_text("Condition prevents this")
+        button.emit(self.lv.EVENT.CLICKED)
+        self.assertIs(ui.get_variable("enabled"), False)
+        self.assertEqual(ui.get_history("caption"), ["Live café"])
+        ui.deinit()
+
+    def test_widget_value_actions_validate_source_property_type_and_range(self):
+        base = {"variables": [{"var": {"name": "small", "dataType": 1, "default": 7,
+                    "code": {"cType": "int8_t"}, "history": 2}}], "obj": [
+            {"oid": 1, "par": -1, "base": {}, "slider": {"min": 0, "max": 1000, "value": 500}},
+            {"oid": 2, "par": -1, "base": {"events": [{"action": "set_variable", "variable": "small",
+                "valueSource": "widget", "targetOid": 1, "property": "/slider/value"}]}, "button": {}}]}
+        ui = self.UI(copy.deepcopy(base)).load()
+        ui.get_object(0, 2).emit(self.lv.EVENT.CLICKED)
+        self.assertIn("storage range", ui.last_action_error())
+        self.assertEqual(ui.get_variable("small"), 7)
+        self.assertEqual(ui.get_history("small"), [])
+        ui.get_object(0, 1).set_value(42, False)
+        ui.get_object(0, 2).emit(self.lv.EVENT.CLICKED)
+        self.assertEqual(ui.get_variable("small"), 42)
+        self.assertEqual(ui.last_action_error(), "")
+        ui.deinit()
+        for patch in ({"targetOid": 999}, {"targetOid": -2}, {"targetScreen": 9},
+                      {"property": "/textarea/text"}, {"property": "/value"},
+                      {"variable": "missing"}, {"valueSource": "unknown"},
+                      {"action": "increment_variable"}):
+            document = copy.deepcopy(base)
+            document["obj"][1]["base"]["events"][0].update(patch)
+            with self.subTest(patch=patch):
+                invalid = self.UI(document)
+                with self.assertRaises(ValueError): invalid.load()
+                self.assertFalse(invalid.screens)
+        document = copy.deepcopy(base)
+        document["variables"][0]["var"].update(dataType=0, default="", code={})
+        with self.assertRaises(ValueError): self.UI(document).load()
+
+    def test_widget_value_action_stops_reading_a_deleted_target(self):
+        self.lv.EVENT.DELETE = 9
+        ui = self.UI({"variables": [{"var": {"name": "copy", "dataType": 1, "default": 3}}], "obj": [
+            {"oid": 1, "par": -1, "base": {}, "slider": {"min": 0, "max": 100, "value": 25}},
+            {"oid": 2, "par": -1, "base": {"events": [{"action": "set_variable", "variable": "copy",
+                "valueSource": "widget", "targetOid": 1, "property": "/slider/value"}]}, "button": {}}]}).load()
+        target = ui.get_object(0, 1)
+        target.emit(self.lv.EVENT.DELETE)
+        target.delete()
+        ui.get_object(0, 2).emit(self.lv.EVENT.CLICKED)
+        self.assertIn("missing widget", ui.last_action_error())
+        self.assertEqual(ui.get_variable("copy"), 3)
+        self.assertEqual(ui.get_history("copy"), [])
+        ui.deinit()
+
     def test_bootstrap_actions_use_current_relatives(self):
         ui = self.UI({"obj": [
             {"oid": 1, "par": -1, "base": {}},

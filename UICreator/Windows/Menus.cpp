@@ -99,6 +99,9 @@ std::vector<UI::MenuItem> UI::MenuItems(const std::string& name) const
             separator();
             add("Undock to screen", "undock", "", canEdit);
         }
+    } else if (name == "Screens context") {
+        add("Add screen", "screen-add", "", canEdit && ScreenCount()<256);
+        if(screenContextTarget<ScreenCount())add("Rename screen...", "screen-rename", "", canEdit);
     } else if (name == "Align") {
         add("Left", "align-left", "", align(1));
         add("Horizontal centers", "align-hcenter", "", align(1));
@@ -138,6 +141,7 @@ std::vector<UI::MenuItem> UI::MenuItems(const std::string& name) const
         add("Validate screen...", "validate-screen"); separator();
         add("Debug current screen", "debug-screen", "F5", !fileDialog); add("Stop debug viewer", "debug-stop", "", DebugRunning());
     } else if (name == "Help") {
+        add("Documentation", "documentation");
         add("Welcome and examples...", "welcome"); add("Keyboard shortcuts", "shortcuts");
         add("Check for Update", "check-update");
         separator(); add("Diagnostics report", "diagnostics"); add("About PanelForge Studio", "about");
@@ -274,7 +278,7 @@ void UI::ShowMenuPanel(const std::string& name, int x, int y, size_t depth, lv_o
             lv_obj_set_style_text_color(detail, lv_color_hex(EditorStyle::Muted), 0);
             lv_obj_set_width(detail,(std::max)(1,contentWidth-leading));OneLine(detail);lv_obj_set_pos(detail,leading,19);
         }
-        const auto iconAction=entry.action.empty()?std::string("submenu:")+entry.submenu:entry.action=="run-toggle"&&Running()?std::string("run-stop"):entry.action;
+        const auto iconAction=entry.action=="screen-rename"?std::string("menu:Edit"):entry.action.empty()?std::string("submenu:")+entry.submenu:entry.action=="run-toggle"&&Running()?std::string("run-stop"):entry.action;
         if(auto* icon=ObjectIcons::Create(row,ObjectIcons::Action(iconAction.c_str()),20))lv_obj_align(icon,LV_ALIGN_LEFT_MID,0,0);
         struct Binding { UI* ui; size_t depth; int index; std::string action; };
         const int index = static_cast<int>(frame.rows.size());

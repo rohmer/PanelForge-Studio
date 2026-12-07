@@ -1,5 +1,6 @@
 #include "Interactions.h"
 #include "EditorInputTest.h"
+#include "NativeProjectDialogTest.h"
 #include "../../../UICreator/Windows/UI.h"
 #include "../../../UICreator/Utils/SdlSimulator.h"
 #include "../../../UICreator/Utils/EditorWindow.h"
@@ -8,7 +9,9 @@
 #include "../../../UICreator/Validation/ScreenValidation.h"
 #include <Serialization/ObjectSerializer.h>
 #include <Serialization/Protobuf.h>
+#include <Serialization/CustomWidgets.h>
 #include <algorithm>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -38,6 +41,52 @@ lv_obj_t* Checkbox(const char* title) {
 void Checked(const char* title,bool checked){auto* control=Checkbox(title);lv_obj_set_state(control,LV_STATE_CHECKED,checked);lv_obj_send_event(control,LV_EVENT_VALUE_CHANGED,nullptr);}
 json Widget(int oid,const char* kind,int x,int y,int width,int height){return {{"oid",oid},{"par",-1},{"base",{{"name",std::string(kind)+std::to_string(oid)},{"coords",{{"x",x},{"y",y},{"width",width},{"height",height}}}}},{kind,json::object()}};}
 json Events(const UI& editor,size_t oid){return editor.ProjectDocument().at("obj").at(oid).at("base").value("events",json::array());}
+void WidgetValueActions(UI& editor,SdlSimulator& simulator) {
+    InteractionEditor::Close();
+    auto button=Widget(0,"button",8,8,130,44),slider=Widget(1,"slider",155,10,140,30),entry=Widget(2,"textarea",8,70,140,48),toggle=Widget(3,"switch",180,75,80,44),custom=Widget(4,"textBox",8,145,280,48);
+    slider["slider"]={{"value",25}};entry["textarea"]={{"text","Before"}};custom["textBox"]={{"text",""}};
+    json variables=json::array();for(const auto& item:{std::make_pair("counter",1),std::make_pair("caption",0),std::make_pair("enabled",2)})variables.push_back({{"var",{{"name",item.first},{"dataType",item.second},{"default",item.second==0?json(""):item.second==2?json(false):json(0)},{"history",4},{"bindings",json::array()}}}});
+    json document={{"canvas",{{"width",320},{"height",240}}},{"runtimeTarget","9.6"},{"obj",json::array({button,slider,entry,toggle,custom})},{"variables",variables}};
+    editor.ApplyDocument(document);editor.SelectObjectIds({0});Input::Drain(simulator);editor.MenuAction("events-editor");Click("Add action");Choose(Field("Behavior"),"Set variable");
+    Require(std::string(lv_dropdown_get_options(Field("Value source")))=="Fixed value\nWidget value","Set variable has no clear value source choices");
+    Input::Replace(Field("Value (JSON or plain text)"),"42",simulator);Click("Apply changes");const auto fixed=editor.ProjectDocument();
+    Require(Events(editor,0)[0]["value"]==42&&!Events(editor,0)[0].contains("valueSource"),"The default fixed-value action changed format");
+    Choose(Field("Value source"),"Widget value");Require(lv_obj_is_hidden(lv_obj_get_parent(Field("Value (JSON or plain text)"))),"Widget value mode still shows a literal input");Require(lv_obj_has_state(Field("Widget property"),LV_STATE_DISABLED),"An ordinary button offered unrelated geometry as its data value");
+    Choose(Field("Source widget"),"slider1  #1");Choose(Field("Variable"),"caption");Require(lv_obj_has_state(Field("Widget property"),LV_STATE_DISABLED),"The source selector offered a numeric slider value for a string variable");Choose(Field("Variable"),"counter");Choose(Field("Widget property"),"Value");Click("Apply changes");
+    const auto dynamic=editor.ProjectDocument();const auto dynamicAction=Events(editor,0)[0];
+    Require(dynamicAction["valueSource"]=="widget"&&dynamicAction["targetOid"]==1&&dynamicAction["property"]=="/slider/value"&&!dynamicAction.contains("value"),"The action stored a snapshot or lost its widget/property source");
+    InteractionEditor::Close();Require(editor.Undo()&&editor.ProjectDocument()==fixed,"Widget value selection did not undo as one edit");Require(editor.Redo()&&editor.ProjectDocument()==dynamic,"Redo lost the widget value source");editor.MenuAction("events-editor");
+    Require(lv_dropdown_get_selected(Field("Value source"))==1,"Reopening the action lost Widget value mode");
+    Choose(Field("Value source"),"Fixed value");Input::Replace(Field("Value (JSON or plain text)"),"9",simulator);Click("Apply changes");
+    Require(Events(editor,0)[0]["value"]==9&&!Events(editor,0)[0].contains("valueSource")&&!Events(editor,0)[0].contains("targetOid")&&!Events(editor,0)[0].contains("property"),"Returning to a fixed value retained live widget source fields");
+    Choose(Field("Value source"),"Widget value");Choose(Field("Source widget"),"slider1  #1");Click("Apply changes");
+
+    Source(2);Click("Add action");Choose(Field("Behavior"),"Set variable");Choose(Field("Variable"),"caption");Choose(Field("Value source"),"Widget value");Choose(Field("When"),"Value / Ready / Enter");Click("Apply changes");
+    Require(Events(editor,2)[0]["targetOid"]==-1&&Events(editor,2)[0]["property"]=="/textarea/text","This widget did not select the compatible text input property");
+    Source(3);Click("Add action");Choose(Field("Behavior"),"Set variable");Choose(Field("Variable"),"enabled");Choose(Field("Value source"),"Widget value");Choose(Field("When"),"Value / Value changed");Click("Apply changes");
+    Require(Events(editor,3)[0]["property"]=="/base/checked","A switch did not expose its live checked state");
+    Source(4);Click("Add action");Choose(Field("Behavior"),"Set variable");Choose(Field("Variable"),"caption");Choose(Field("Value source"),"Widget value");Choose(Field("When"),"Value / Ready / Enter");Click("Apply changes");
+    Require(Events(editor,4)[0]["targetOid"]==-1&&Events(editor,4)[0]["property"]=="/textBox/text","Custom text entry did not retain its authored widget as the source");InteractionEditor::Close();
+
+    const auto authored=editor.ProjectDocument();const auto issues=ScreenValidation::Analyze(authored);Require(std::none_of(issues.begin(),issues.end(),[](const ScreenValidation::Issue& issue){return issue.severity==ScreenValidation::Severity::Error&&issue.group=="Actions";}),"Valid widget value actions fail screen validation");
+    const auto bytes=Serialization::Protobuf::Encode(Serialization::EntityKind::Project,"project",authored);Require(Serialization::Protobuf::Decode(bytes).data.at("obj")[0]["base"]["events"]==authored.at("obj")[0]["base"]["events"],"Protobuf lost the widget source instead of preserving the live read");
+    const auto directory=std::filesystem::absolute("widget-value-action-tests");std::filesystem::create_directories(directory);const auto path=directory/("project-"+std::to_string(SDL_GetTicks())+".json");
+    NativeProjectDialogTest::Picker picker;picker.Select(path);editor.MenuAction("save-as");picker.Check();const auto saved=editor.ProjectDocument();editor.MenuAction("new");picker.Select(path);editor.MenuAction("open");picker.Check();Input::Drain(simulator);Require(editor.ProjectDocument()==saved,"Saving/reopening the project lost widget value actions");
+    editor.MenuAction("run-toggle");Require(editor.Running(),"F6 cannot start a project containing widget value actions");auto* runtime=editor.RunRuntime();auto* runButton=lvgl_runtime_object(runtime,0,0);auto* runSlider=lvgl_runtime_object(runtime,0,1);auto* runEntry=lvgl_runtime_object(runtime,0,2);auto* runToggle=lvgl_runtime_object(runtime,0,3);auto* runCustom=lvgl_runtime_object(runtime,0,4);
+    Require(runButton&&runSlider&&runEntry&&runToggle&&runCustom,"F6 widget value targets are missing");lvgl_runtime_value_t value{};
+    lv_slider_set_value(runSlider,71,LV_ANIM_OFF);lv_obj_send_event(runButton,LV_EVENT_CLICKED,nullptr);Require(lvgl_runtime_get_variable(runtime,"counter",&value)&&value.integer_value==71,"F6 read the slider's saved value instead of its current value");
+    lv_textarea_set_text(runEntry,"Edited live text");lv_obj_send_event(runEntry,LV_EVENT_READY,nullptr);Require(lvgl_runtime_get_variable(runtime,"caption",&value)&&std::string(value.string_value)=="Edited live text","F6 did not read current text on Ready");
+    lv_obj_set_checked(runToggle,true);lv_obj_send_event(runToggle,LV_EVENT_VALUE_CHANGED,nullptr);Require(lvgl_runtime_get_variable(runtime,"enabled",&value)&&value.boolean_value,"F6 did not read a switch's live checked state");
+    auto* customEntry=Serialization::CustomWidgets::Part(runCustom,"Entry");Require(customEntry,"Custom text box Entry is missing");lv_textarea_set_text(customEntry,"73");lv_obj_send_event(customEntry,LV_EVENT_READY,nullptr);Require(lvgl_runtime_get_variable(runtime,"caption",&value)&&std::string(value.string_value)=="73","An internal Entry event did not read the authored custom text box's live value");
+    editor.MenuAction("run-stop");Require(editor.ProjectDocument()==saved,"Live widget value actions mutated the authored project");
+
+    auto invalid=saved;invalid["obj"][0]["base"]["events"][0]["property"]="/spinbox/value";editor.ApplyDocument(invalid);editor.SelectObjectIds({0});editor.MenuAction("events-editor");
+    char selected[256]{};lv_dropdown_get_selected_str(Field("Widget property"),selected,sizeof selected);Require(std::string(selected)=="Unavailable property: /spinbox/value","An imported unavailable property was silently changed");
+    const auto invalidIssues=ScreenValidation::Analyze(editor.ProjectDocument());Require(std::any_of(invalidIssues.begin(),invalidIssues.end(),[](const ScreenValidation::Issue& issue){return issue.severity==ScreenValidation::Severity::Error&&issue.group=="Actions";}),"Screen validation missed an incompatible widget value property");
+    Choose(Field("Widget property"),"Value");Click("Apply changes");Require(Events(editor,0)[0]["property"]=="/slider/value","The unavailable property could not be repaired");InteractionEditor::Close();
+    auto missing=editor.ProjectDocument();missing["obj"][0]["base"]["events"][0]["targetOid"]=999;editor.ApplyDocument(missing);editor.SelectObjectIds({0});editor.MenuAction("events-editor");lv_dropdown_get_selected_str(Field("Source widget"),selected,sizeof selected);Require(std::string(selected).find("Missing widget")==0&&Events(editor,0)[0]["targetOid"].get<int>()< -1,"An imported broken widget reference silently selected another source");Choose(Field("Source widget"),"slider1  #1");Click("Apply changes");Require(Events(editor,0)[0]["targetOid"]==1,"The broken widget source could not be repaired");InteractionEditor::Close();
+    std::cout<<"Widget value actions: fixed/live source UI, compatible data properties, current/other widget references, Undo/Redo, project+protobuf persistence, live F6 values and custom Entry source passed\n";
+}
 }
 
 void CheckInteractionsEditor(UI& editor,SdlSimulator& simulator) {
@@ -139,4 +188,5 @@ void CheckInteractionsEditor(UI& editor,SdlSimulator& simulator) {
     editor.SelectObjectIds({0});editor.MenuAction("events-editor");Binding("Pressed\non_primary_pressed");
     code=Field("Code body");lv_obj_scroll_to_view_recursive(code,LV_ANIM_OFF);Input::Drain(simulator);
     std::cout<<"Widget Events: inspector, native bodies/external callbacks, typing/newlines/indent, draft undo/redo, selection retention, validation, pointer flags, filtering, Protobuf and F6 isolation passed\n";
+    WidgetValueActions(editor,simulator);
 }

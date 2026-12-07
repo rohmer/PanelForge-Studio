@@ -20,7 +20,7 @@ fit-canvas zoom-reset zoom-in zoom-out view:all preferences view:screens view:wi
 view:properties view:tools view:simulator theme-gallery component-library font-manager image-manager
 font-converter image-converter model-playground language-model-generator language-model-load
 export-protobuf export-c export-micropython export-xml project-creator device-tools run-toggle run-application run-stop performance
-validate-screen debug-screen debug-stop welcome shortcuts diagnostics about screen-add screen-home
+validate-screen debug-screen debug-stop documentation welcome shortcuts diagnostics about screen-add screen-home
 select-screen grid-decrease grid-increase variable-add variable-delete minimize restore close settings add remove'''.split())
 REQUIRED.update('menu:'+name for name in ('File','Edit','View','Assets','Language Models','Export','Debug','Help'))
 REQUIRED.update('submenu:'+name for name in ('Recent projects','Align','Distribute','Show panel'))

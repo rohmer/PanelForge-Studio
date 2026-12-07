@@ -34,6 +34,16 @@ namespace AdvancedWidget
             if (object) lv_obj_set_pos(object, x, y);
             return object;
         }
+        case 43:
+            name = "Time picker";
+            object = AdvancedControls::Create("timePicker", parent);
+            if (object) lv_obj_set_pos(object, x, y);
+            return object;
+        case 44:
+            name = "Advanced Slider";
+            object = AdvancedControls::Create("advancedSlider", parent);
+            if (object) lv_obj_set_pos(object, x, y);
+            return object;
         case 32:
         case 33:
             name = id == 32 ? "Barcode" : "QR code";

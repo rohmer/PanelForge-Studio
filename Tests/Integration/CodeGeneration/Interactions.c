@@ -10,6 +10,41 @@ extern int test_native_custom_ready_calls(void);
 extern int test_native_custom_changed_calls(void);
 static void count_entry_changes(lv_event_t *event) { ++*(int *)lv_event_get_user_data(event); }
 #define CHECK(value) do {if(!(value)){fprintf(stderr,"Interaction check failed at %d: %s (%s)\n",__LINE__,#value,ui_last_action_error());return 1;}}while(0)
+static int check_widget_value_actions(void) {
+    lv_obj_t *slider=ui_get_object(0,40),*text=ui_get_object(0,41),*toggle=ui_get_object(0,42),*selector=ui_get_object(0,43),*copy=ui_get_object(0,44);
+    lv_obj_t *numeric=ui_get_object(0,45),*custom=ui_get_object(0,46),*led=ui_get_object(0,47),*label=ui_get_object(0,48),*checkbox=ui_get_object(0,49);
+    lv_obj_t *arc=ui_get_object(0,50),*bar=ui_get_object(0,51),*spinbox=ui_get_object(0,52),*roller=ui_get_object(0,53);
+    size_t history;
+    CHECK(slider&&text&&toggle&&selector&&copy&&numeric&&custom&&led&&label&&checkbox&&arc&&bar&&spinbox&&roller);
+    lv_slider_set_value(slider,81,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedNumber==81);
+    history=ui_history_v_copiedNumber_count();lv_slider_set_value(slider,300,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_VALUE_CHANGED,NULL);
+    CHECK(ui_variables.v_copiedNumber==81);CHECK(ui_history_v_copiedNumber_count()==history);CHECK(*ui_last_action_error());
+    lv_obj_send_event(slider,LV_EVENT_PRESSED,NULL);CHECK(ui_variables.v_copiedFloat==300.0);
+    lv_obj_send_event(slider,LV_EVENT_RELEASED,NULL);CHECK(ui_variables.v_copiedBool);
+    lv_slider_set_value(slider,0,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_RELEASED,NULL);CHECK(!ui_variables.v_copiedBool);
+    lv_textarea_set_text(text,"Edited after export");lv_obj_send_event(text,LV_EVENT_READY,NULL);CHECK(!strcmp(ui_variables.v_copiedText,"Edited after export"));
+    lv_textarea_set_text(text,"Read at click time");lv_obj_send_event(copy,LV_EVENT_CLICKED,NULL);CHECK(!strcmp(ui_variables.v_copiedText,"Read at click time"));
+    lv_obj_send_event(ui_get_object(1,21),LV_EVENT_CLICKED,NULL);CHECK(!strcmp(ui_variables.v_copiedText,"Read at click time"));
+    lv_obj_set_checked(toggle,true);lv_obj_send_event(toggle,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedBool);
+    lv_obj_set_checked(toggle,false);lv_obj_send_event(toggle,LV_EVENT_VALUE_CHANGED,NULL);CHECK(!ui_variables.v_copiedBool);
+    lv_dropdown_set_selected(selector,2);lv_obj_send_event(selector,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedNumber==2);
+    lv_slider_set_value(slider,75,LV_ANIM_OFF);CHECK(ui_set_v_enabled(false));lv_obj_send_event(copy,LV_EVENT_PRESSED,NULL);CHECK(ui_variables.v_copiedNumber==2);
+    CHECK(ui_set_v_enabled(true));lv_obj_send_event(copy,LV_EVENT_PRESSED,NULL);CHECK(ui_variables.v_copiedNumber==75);CHECK(ui_set_v_enabled(false));
+    lv_textarea_set_text(lv_obj_get_child(numeric,1),"42");lv_obj_send_event(numeric,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedNumber==42);
+    lv_textarea_set_text(lv_obj_get_child(custom,1),"Live custom entry");lv_obj_send_event(lv_obj_get_child(custom,1),LV_EVENT_READY,NULL);CHECK(!strcmp(ui_variables.v_copiedText,"Live custom entry"));
+    lv_led_set_brightness(led,131);lv_obj_send_event(copy,LV_EVENT_RELEASED,NULL);CHECK(ui_variables.v_copiedNumber==131);
+    lv_label_set_text(label,"Live label");lv_obj_send_event(copy,LV_EVENT_FOCUSED,NULL);CHECK(!strcmp(ui_variables.v_copiedText,"Live label"));
+    lv_checkbox_set_text(checkbox,"Live checkbox caption");lv_obj_send_event(checkbox,LV_EVENT_CLICKED,NULL);CHECK(!strcmp(ui_variables.v_copiedText,"Live checkbox caption"));
+    lv_obj_set_checked(checkbox,true);lv_obj_send_event(checkbox,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedBool);
+    lv_arc_set_value(arc,31);lv_obj_send_event(arc,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedNumber==31);
+    lv_obj_send_event(arc,LV_EVENT_RELEASED,NULL);CHECK(ui_variables.v_copiedDateTime==31);
+    lv_bar_set_value(bar,37,LV_ANIM_OFF);lv_obj_send_event(bar,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedNumber==37);
+    lv_spinbox_set_value(spinbox,43);lv_obj_send_event(spinbox,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedNumber==43);
+    lv_roller_set_selected(roller,1,LV_ANIM_OFF);lv_obj_send_event(roller,LV_EVENT_VALUE_CHANGED,NULL);CHECK(ui_variables.v_copiedNumber==1);
+    /* A missing source must fail without applying a stale saved/sample value. */
+    lv_obj_delete(text);CHECK(!ui_get_object(0,41));lv_obj_send_event(copy,LV_EVENT_CLICKED,NULL);CHECK(*ui_last_action_error());CHECK(!strcmp(ui_variables.v_copiedText,"Live checkbox caption"));
+    return 0;
+}
 int main(void) {
     lv_obj_t *source,*entry,*panel,*navigate,*return_button,*code_button,*shared_button,*code_slider,*child;
     lv_init();
@@ -30,6 +65,7 @@ int main(void) {
     lv_obj_send_event(source,LV_EVENT_VALUE_CHANGED,NULL);CHECK(!strcmp(ui_variables.v_caption,"Compared"));
     CHECK(ui_set_v_enabled(false));lv_obj_send_event(source,LV_EVENT_CLICKED,NULL);CHECK(ui_variables.v_count==2);
     lv_obj_send_event(navigate,LV_EVENT_READY,NULL);CHECK(lv_screen_active()==ui_get_screen(1));lv_obj_send_event(return_button,LV_EVENT_CLICKED,NULL);CHECK(lv_screen_active()==ui_get_screen(0));CHECK(!lv_obj_is_hidden(panel));CHECK(lv_obj_is_clickable(panel));
+    CHECK(check_widget_value_actions()==0);
     code_button=ui_get_object(0,30);shared_button=ui_get_object(0,31);code_slider=ui_get_object(0,32);
     CHECK(code_button&&shared_button&&code_slider);CHECK(test_native_pressed_calls()==0);CHECK(test_native_child_calls()==0);
     lv_obj_send_event(code_button,LV_EVENT_PRESSED,NULL);lv_obj_send_event(shared_button,LV_EVENT_PRESSED,NULL);

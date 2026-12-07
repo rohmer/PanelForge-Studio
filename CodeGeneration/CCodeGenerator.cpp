@@ -1,4 +1,6 @@
 #include "CCodeGenerator.h"
+#include "SymbolNotices.h"
+#include "FontNotices.h"
 #include <Serialization/WidgetPropertySettings.h>
 #include <Serialization/ScaleNeedleSettings.h>
 #include "ProjectAssets.h"
@@ -83,7 +85,7 @@ const std::map<std::string,std::string> kinds={
     {"chart","chart"},{"table","table"},{"scale","scale"},{"keyboard","keyboard"},{"tabview","tabview"},
     {"tileview","tileview"},{"window","window"},{"messagebox","messagebox"},{"imagebutton","imagebutton"},
     {"page","page"},{"textBox","textBox"},{"layerView","layerView"},{"barcode","barcode"},{"qrcode","qrcode"},{"advancedKeyboard","advancedKeyboard"},
-    {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},{"datePicker","datePicker"},{"menu","menu"},{"clock","clock"},{"object","object"}};
+    {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},{"datePicker","datePicker"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"},{"menu","menu"},{"clock","clock"},{"object","object"}};
 std::string kind(const json& r) {
     for(auto& k:kinds) if(r.contains(k.second) && k.first!="object") return k.first;
     if(r.contains("base")) return "object";
@@ -447,7 +449,7 @@ void Generator::matrix(const std::string& o,const json& d) {
 
 std::string Generator::object(const json& r,const std::string& parent,const std::string& requested,bool temporary) {
     const auto t=kind(r);const auto& d=section(r,kinds.at(t).c_str());auto o=requested.empty()?unique("object"):requested;
-    const bool advanced=t=="radioGroup"||t=="checkboxButton"||t=="labeledCheckbox"||t=="datePicker"||t=="menu"||t=="clock";
+    const bool advanced=t=="radioGroup"||t=="checkboxButton"||t=="labeledCheckbox"||t=="datePicker"||t=="timePicker"||t=="advancedSlider"||t=="menu"||t=="clock";
     if(requested.empty()) {
         if(temporary)line("lv_obj_t *"+o+";");
         else globals<<"static lv_obj_t *"<<o<<";\n";
@@ -763,7 +765,7 @@ void Generator::advancedControl(const std::string& object,const std::string& typ
     const auto data=Serialization::AdvancedControls::Normalize(type,input);
     advancedControls.emplace_back(object,type);
     requirements.insert("LABEL");
-    if(type!="clock") {requirements.insert("FLEX");requirements.insert("BUTTON");}
+    if(type!="clock"&&type!="timePicker"&&type!="advancedSlider") {requirements.insert("FLEX");requirements.insert("BUTTON");}
     const auto checked=[&](const std::string& expression) {line("if (!("+expression+")) { ui_deinit(); return false; }");};
     if(type=="clock") {
         line(object+" = ui_adv_clock_create("+parent+");");checked(object);
@@ -772,6 +774,18 @@ void Generator::advancedControl(const std::string& object,const std::string& typ
             usesCompactClockFont=true;
             checked("ui_adv_clock_set_compact_font("+object+", true)");
         }
+    } else if(type=="advancedSlider") {
+        requirements.insert("SLIDER");requirements.insert("BAR");
+        line(object+" = ui_adv_slider_create("+parent+");");checked(object);
+        std::string arguments=object;
+        for(const auto* field:{"min","max","tick","value"})arguments+=", "+number(data.at(field));
+        const bool floating=data.value("numberType",std::string("integer"))=="float";
+        if(floating)arguments+=", "+number(data.at("decimalPlaces"));
+        for(const auto* field:{"disabled","showTicks"})arguments+=", "+number(data.at(field));
+        checked(std::string(floating?"ui_adv_slider_configure_number(":"ui_adv_slider_configure(")+arguments+")");
+    } else if(type=="timePicker") {
+        requirements.insert("ROLLER");
+        line(object+" = ui_adv_time_create("+parent+", "+quote(data.at("time"))+", "+number(data.at("use24Hour"))+", "+number(data.at("minuteStep"))+", "+number(data.at("disabled"))+");");checked(object);
     } else if(type=="radioGroup") {
         line(object+" = ui_adv_radio_create("+parent+", "+quote(data.at("title"))+", "+number(data.at("horizontal"))+");");
         checked(object);
@@ -816,6 +830,8 @@ std::string Generator::advancedControlAPI() const {
     bool legacy=false;
     for(const auto& control:advancedControls) {
         if(control.second=="clock")result<<"    if (object == "<<control.first<<") return ui_adv_clock_part(object, name);\n";
+        else if(control.second=="timePicker")result<<"    if (object == "<<control.first<<") return ui_adv_time_part(object, name);\n";
+        else if(control.second=="advancedSlider")result<<"    if (object == "<<control.first<<") return ui_adv_slider_part(object, name);\n";
         else legacy=true;
     }
     result<<(legacy?"    return ui_adv_part(object, name);\n}\n":"    return NULL;\n}\n");
@@ -843,6 +859,35 @@ std::string Generator::advancedControlAPI() const {
             if(!statement.empty())result<<"    if (object == "<<object<<") { "<<statement<<" }\n";
         }
         result<<"    "<<function.second<<"\n}\n";
+    }
+    if(std::any_of(advancedControls.begin(),advancedControls.end(),[](const auto& control){return control.second=="timePicker";}))
+    for(const auto& function:std::vector<std::pair<std::string,std::string>>{
+        {"bool ui_time_picker_set_time(lv_obj_t *object, const char *value)","return value && ui_adv_time_set_time(object, value);"},
+        {"const char *ui_time_picker_get_time(lv_obj_t *object)","return ui_adv_time_get_time(object);"},
+        {"const char *ui_time_picker_get_display_text(lv_obj_t *object)","return ui_adv_time_get_display_text(object);"},
+        {"bool ui_time_picker_open(lv_obj_t *object)","return ui_adv_time_open(object);"},
+        {"bool ui_time_picker_close(lv_obj_t *object)","return ui_adv_time_close(object);"},
+        {"bool ui_time_picker_confirm(lv_obj_t *object)","return ui_adv_time_confirm(object);"},
+        {"bool ui_time_picker_set_options(lv_obj_t *object, bool use_24_hour, unsigned minute_step, bool disabled)","return ui_adv_time_set_options(object, use_24_hour, minute_step, disabled);"}}) {
+        const bool text=function.first.rfind("const char",0)==0;
+        result<<function.first<<" { if (!object || !ui_ready) return "<<(text?"NULL":"false")<<";\n";
+        for(const auto& control:advancedControls)if(control.second=="timePicker")
+            result<<"    if (object == "<<control.first<<") { "<<function.second<<" }\n";
+        if(function.first.find("set_time")!=std::string::npos)result<<"    (void)value;\n";
+        if(function.first.find("set_options")!=std::string::npos)result<<"    (void)use_24_hour; (void)minute_step; (void)disabled;\n";
+        result<<"    return "<<(text?"NULL":"false")<<";\n}\n";
+    }
+    if(std::any_of(advancedControls.begin(),advancedControls.end(),[](const auto& control){return control.second=="advancedSlider";}))
+    for(const auto& function:std::vector<std::pair<std::string,std::string>>{
+        {"bool ui_advanced_slider_set_value(lv_obj_t *object, double value)","return ui_adv_slider_set_value(object, value);"},
+        {"double ui_advanced_slider_get_value(lv_obj_t *object)","return ui_adv_slider_get_value(object);"},
+        {"bool ui_advanced_slider_configure(lv_obj_t *object, int32_t minimum, int32_t maximum, int32_t tick, int32_t value, bool disabled, bool show_ticks)","return ui_adv_slider_configure(object, minimum, maximum, tick, value, disabled, show_ticks);"},
+        {"bool ui_advanced_slider_configure_number(lv_obj_t *object, double minimum, double maximum, double tick, double value, unsigned decimal_places, bool disabled, bool show_ticks)","return ui_adv_slider_configure_number(object, minimum, maximum, tick, value, decimal_places, disabled, show_ticks);"}}) {
+        const bool numeric=function.first.rfind("double",0)==0;
+        result<<function.first<<" { if (!object || !ui_ready) return "<<(numeric?"0":"false")<<";\n";
+        for(const auto& control:advancedControls)if(control.second=="advancedSlider")
+            result<<"    if (object == "<<control.first<<") { "<<function.second<<" }\n";
+        result<<"    return "<<(numeric?"0":"false")<<";\n}\n";
     }
     for(const auto& function:std::vector<std::pair<std::string,std::string>>{
         {"bool ui_clock_set_format(lv_obj_t *object, bool use_24_hour, bool show_date)","return ui_adv_clock_set_format(object, use_24_hour, show_date);"},
@@ -962,7 +1007,7 @@ void Generator::screens(const json& project) {
             // These controls validate variable values against authored options,
             // disabled menu ancestors and date limits. Type-only metadata would
             // replace those constraints with the normalizer's defaults.
-            if(widgetType=="radioGroup"||widgetType=="checkboxButton"||widgetType=="labeledCheckbox"||widgetType=="datePicker"||widgetType=="menu")
+            if(widgetType=="radioGroup"||widgetType=="checkboxButton"||widgetType=="labeledCheckbox"||widgetType=="datePicker"||widgetType=="timePicker"||widgetType=="advancedSlider"||widgetType=="menu")
                 metadata[widgetType]=r.at(widgetType);
             if(widgetType=="button") {
                 const auto& flags=section(section(r,"base"),"flags");
@@ -1144,6 +1189,10 @@ void Generator::variables(const json& records) {
                 binding="ui_adv_checkbox_set_checked("+object+", value != 0);";getter="ui_adv_checkbox_get_checked("+object+")";
             } else if(string&&property=="date"&&widget=="datePicker") {
                 binding="(void)ui_adv_date_set_date("+object+", value);";getter="ui_adv_date_get_date("+object+")";
+            } else if(string&&property=="time"&&widget=="timePicker") {
+                binding="(void)ui_adv_time_set_time("+object+", value);";getter="ui_adv_time_get_time("+object+")";
+            } else if(!string&&property=="value"&&widget=="advancedSlider") {
+                binding="(void)ui_adv_slider_set_value("+object+", value);";getter="ui_adv_slider_get_value("+object+")";
             } else if(!string&&(property=="checked"||property=="hidden"||property=="disabled")) {
                 binding="lv_obj_set_"+property+"("+object+", value != 0);";if(property=="checked")getter="lv_obj_is_checked("+object+")";
             } else if(!string&&(property=="x"||property=="y"||property=="width"||property=="height"))binding="lv_obj_set_"+property+"("+object+", (int32_t)value);";
@@ -1159,6 +1208,10 @@ void Generator::variables(const json& records) {
             else throw std::runtime_error("Unsupported variable binding: "+v.name+" -> "+path);
             const bool toWidget=target.direction!=Serialization::VariableBindingDirection::FromWidget,
                        fromWidget=target.direction!=Serialization::VariableBindingDirection::ToWidget;
+            // An application can reconfigure a live integer slider. Reject a
+            // later Float mode before an integer input reaches storage.
+            if(widget=="advancedSlider"&&property=="value"&&v.type!=Serialization::VariableType::Float)
+                bindingValidators.push_back("    if ("+object+" && ui_adv_slider_is_float("+object+")) { return false; }\n");
             bool readable=false;
             for(const auto& option:Serialization::LVVariable::BindingProperties(bindingWidget,v.type)) {
                 const auto position=option.path.find_last_of('/');
@@ -1172,8 +1225,8 @@ void Generator::variables(const json& records) {
                         settingFinishEvents.emplace(editTarget,"LV_EVENT_READY");
                         settingFinishEvents.emplace(editTarget,"LV_EVENT_DEFOCUSED");
                     }
-                    if(widget=="slider" || widget=="arc" || widget=="spinbox" || widget=="bar")
-                        settingFinishEvents.emplace(eventObject,"LV_EVENT_RELEASED");
+                    if(widget=="slider" || widget=="advancedSlider" || widget=="arc" || widget=="spinbox" || widget=="bar")
+                        settingFinishEvents.emplace(widget=="advancedSlider"?"ui_adv_slider_part("+object+", \"Slider\")":eventObject,"LV_EVENT_RELEASED");
                     else if(widget!="textarea" && widget!="textBox")settingFinishEvents.emplace(eventObject,"LV_EVENT_VALUE_CHANGED");
                 }
             }
@@ -1182,7 +1235,11 @@ void Generator::variables(const json& records) {
                 outputs.emplace_back(object,binding);
                 if(!string&&property=="text")needsText=true;
                 if(!string&&property!="text"&&property!="checked"&&property!="hidden"&&property!="disabled")needsLVGLNumber=true;
-                if(property=="selected"&&(widget=="radioGroup"||widget=="menu")) {
+                if(property=="value"&&widget=="advancedSlider") {
+                    const auto settings=Serialization::AdvancedControls::Normalize(widget,bindingWidget.at(widget));
+                    std::string invalid="("+object+" ? !ui_adv_slider_accepts_value("+object+", value) : !ui_adv_slider_valid_number(value, "+number(settings.at("min"))+", "+number(settings.at("max"))+", "+number(settings.at("tick"))+", "+number(settings.at("decimalPlaces"))+"))";
+                    bindingValidators.push_back("    if ("+invalid+") { return false; }\n");
+                } else if(property=="selected"&&(widget=="radioGroup"||widget=="menu")) {
                     const auto settings=Serialization::AdvancedControls::Normalize(widget,bindingWidget.at(widget));
                     std::string allowed=widget=="radioGroup"?"value == -1":"value == 0";
                     if(widget=="radioGroup") {
@@ -1206,6 +1263,9 @@ void Generator::variables(const json& records) {
                     if(!settings.at("minDate").get_ref<const std::string&>().empty())invalid+=" || strcmp(value, "+quote(settings.at("minDate"))+") < 0";
                     if(!settings.at("maxDate").get_ref<const std::string&>().empty())invalid+=" || strcmp(value, "+quote(settings.at("maxDate"))+") > 0";
                     bindingValidators.push_back("    if (*value) { lv_calendar_date_t parsed; if ("+invalid+") { return false; } }\n");
+                } else if(property=="time"&&widget=="timePicker") {
+                    const auto settings=Serialization::AdvancedControls::Normalize(widget,bindingWidget.at(widget));
+                    bindingValidators.push_back("    if (!ui_adv_time_valid(value, "+number(settings.at("minuteStep"))+")) { return false; }\n");
                 }
             }
             metadata["bindings"].push_back(Serialization::LVVariable::BindingToJSON(target));
@@ -1359,6 +1419,44 @@ void Generator::interactions(const json& project) {
         if(value.is_number_unsigned()&&value.get<uint64_t>()>INT64_MAX)throw std::runtime_error("Action integer exceeds int64_t");
         const auto text=number(value);return text=="-9223372036854775808"?std::string("INT64_MIN"):"INT64_C("+text+")";
     };
+    auto widgetValue=[&](const json& action,const ActionVariable& variable,size_t screen,int sourceId) {
+        const int id=action.value("targetOid",-1);
+        const auto ref=std::make_pair(id==-1?screen:action.value("targetScreen",screen),id==-1?sourceId:id);
+        if(!handles.count(ref))throw std::runtime_error("Variable value references a missing widget");
+        Serialization::InteractionActions::ValidateWidgetValueAction(action,variableWidgetRecords.at(ref),variable.definition);
+        const auto object=handles.at(ref),widget=types.at(ref),path=action.at("property").get<std::string>();
+        const auto slash=path.find_last_of('/');const auto property=slash==std::string::npos?path:path.substr(slash+1);
+        actionCode<<"            if (!"<<object<<") {ui_action_error=\"Widget value unavailable\";break;}\n";
+        std::string getter;
+        if(property=="text"&&(widget=="label"||widget=="textarea"||widget=="checkbox")) {
+            getter="lv_"+widget+"_get_text("+object+")";
+        }else if(widget=="advancedKeyboard"&&property=="text") {
+            getter="lv_advanced_keyboard_get_text("+object+")";
+        }else if(widget=="textBox"&&property=="text") {
+            actionCode<<"            if (!"<<object<<"_custom.entry) {ui_action_error=\"Widget value unavailable\";break;}\n";
+            getter="lv_textarea_get_text("+object+"_custom.entry)";
+        }else if(widget=="textBox"&&property=="value")getter=object+"_custom.value";
+        else if(widget=="layerView"&&property=="selected")getter=object+"_custom.selected";
+        else if(property=="selected"&&(widget=="radioGroup"||widget=="menu"))
+            getter="ui_adv_"+std::string(widget=="radioGroup"?"radio":"menu")+"_get_selected("+object+")";
+        else if(property=="checked"&&(widget=="checkboxButton"||widget=="labeledCheckbox"))getter="ui_adv_checkbox_get_checked("+object+")";
+        else if(widget=="datePicker"&&property=="date")getter="ui_adv_date_get_date("+object+")";
+        else if(widget=="timePicker"&&property=="time")getter="ui_adv_time_get_time("+object+")";
+        else if(widget=="advancedSlider"&&property=="value") {
+            if(variable.definition.type!=Serialization::VariableType::Float)
+                actionCode<<"            if (ui_adv_slider_is_float("<<object<<")) {ui_action_error=\"Floating slider values require a floating variable\";break;}\n";
+            getter="ui_adv_slider_get_value("+object+")";
+        }
+        else if(property=="checked")getter="lv_obj_is_checked("+object+")";
+        else if(property=="value"&&(widget=="arc"||widget=="bar"||widget=="slider"||widget=="spinbox"))getter="lv_"+widget+"_get_value("+object+")";
+        else if(property=="selected"&&(widget=="dropdown"||widget=="roller"))getter="lv_"+widget+"_get_selected("+object+")";
+        else if(widget=="led"&&property=="brightness")getter="lv_led_get_brightness("+object+")";
+        else throw std::runtime_error("Unsupported widget value source: "+path);
+        if(variable.definition.type==Serialization::VariableType::Boolean)getter="("+getter+" != 0)";
+        // Setters accept the full logical type and validate application storage
+        // before narrowing it. Keep the getter's complete numeric range here.
+        return getter;
+    };
     for(size_t si=0;si<documents.size();++si) {int next=0;for(const auto& record:documents[si].value("obj",json::array())) {
         const int oid=record.value("oid",next++);
         const auto authored=Serialization::InteractionActions::Normalize(record.value("base",json::object()).value("events",json::array()));
@@ -1421,7 +1519,7 @@ void Generator::interactions(const json& project) {
                 actionCode<<"            if (!ui_show_screen("<<screen<<")) {ui_action_error=\"Screen unavailable\";break;}\n";
             } else if(action=="set_variable"||action=="increment_variable") {
                 const auto& v=variable(a.at("variable"));const auto current="ui_variables."+v.field;std::string expression;
-                if(action=="set_variable")expression=literal(v,a.at("value"));
+                if(action=="set_variable")expression=a.value("valueSource",std::string{})=="widget"?widgetValue(a,v,si,oid):literal(v,a.at("value"));
                 else if(v.definition.type==Serialization::VariableType::Float) {expression=current+" + "+number(a.at("value"));}
                 else if(v.definition.type==Serialization::VariableType::Integer||v.definition.type==Serialization::VariableType::DateTime) {
                     if(!a.at("value").is_number_integer())throw std::runtime_error("Integer increments require an integer value");
@@ -1520,6 +1618,18 @@ std::map<std::string,std::string> Generator::files(const json& input) {
             <<"const char *ui_advanced_get_date(lv_obj_t *object);\nbool ui_advanced_set_date(lv_obj_t *object, const char *value);\n"
             <<"bool ui_advanced_open_date(lv_obj_t *object);\nbool ui_advanced_close_date(lv_obj_t *object);\n";
     }
+    const bool usesTimePicker=std::any_of(advancedControls.begin(),advancedControls.end(),[](const auto& control){return control.second=="timePicker";});
+    const bool usesAdvancedSlider=std::any_of(advancedControls.begin(),advancedControls.end(),[](const auto& control){return control.second=="advancedSlider";});
+    if(usesAdvancedSlider)header<<"/* Advanced Slider values are logical integer/decimal numbers, never scaled units. Setters are silent and validate live bounds and ticks. */\n"
+        <<"bool ui_advanced_slider_set_value(lv_obj_t *object, double value);\ndouble ui_advanced_slider_get_value(lv_obj_t *object);\n"
+        <<"bool ui_advanced_slider_configure(lv_obj_t *object, int32_t minimum, int32_t maximum, int32_t tick, int32_t value, bool disabled, bool show_ticks);\n"
+        <<"bool ui_advanced_slider_configure_number(lv_obj_t *object, double minimum, double maximum, double tick, double value, unsigned decimal_places, bool disabled, bool show_ticks);\n";
+    if(usesTimePicker)header<<"/* Time picker values use canonical 24-hour HH:mm, independently of the wheel format. Setters reject invalid or off-interval times. */\n"
+        <<"bool ui_time_picker_set_time(lv_obj_t *object, const char *value);\n"
+        <<"const char *ui_time_picker_get_time(lv_obj_t *object);\n"
+        <<"const char *ui_time_picker_get_display_text(lv_obj_t *object);\n"
+        <<"bool ui_time_picker_open(lv_obj_t *object);\nbool ui_time_picker_close(lv_obj_t *object);\nbool ui_time_picker_confirm(lv_obj_t *object);\n"
+        <<"bool ui_time_picker_set_options(lv_obj_t *object, bool use_24_hour, unsigned minute_step, bool disabled);\n";
     const bool usesClock=std::any_of(advancedControls.begin(),advancedControls.end(),[](const auto& control){return control.second=="clock";});
     if(usesClock)header<<"/* Clock callbacks run on the LVGL thread. Keep context alive until detached or the clock is deleted. */\n"
         <<"typedef bool (*ui_clock_time_source_t)(void *context, struct tm *output);\n"
@@ -1766,13 +1876,14 @@ the project data is not a native-code interpreter.
     if(!advancedControls.empty()) {
         std::set<std::string> enabled;for(const auto& control:advancedControls)enabled.insert(control.second);
         std::string configuration;
-        for(const auto& gate:std::vector<std::pair<std::string,std::string>>{{"radioGroup","RADIO_GROUP"},{"checkboxButton","CHECKBOX_BUTTON"},{"labeledCheckbox","LABELED_CHECKBOX"},{"datePicker","DATE_PICKER"},{"menu","MENU"},{"clock","CLOCK"}})
+        for(const auto& gate:std::vector<std::pair<std::string,std::string>>{{"radioGroup","RADIO_GROUP"},{"checkboxButton","CHECKBOX_BUTTON"},{"labeledCheckbox","LABELED_CHECKBOX"},{"datePicker","DATE_PICKER"},{"timePicker","TIME_PICKER"},{"advancedSlider","ADVANCED_SLIDER"},{"menu","MENU"},{"clock","CLOCK"}})
             configuration+="#define UI_ADV_USE_"+gate.second+" "+(enabled.count(gate.first)?"1":"0")+"\n";
         configuration+="#define UI_ADV_CLOCK_COMPACT_FONT "+std::string(usesCompactClockFont?"1":"0")+"\n";
         auto nativeSource=CGeneration::AdvancedControlsSource();
         const auto lvglInclude=nativeSource.find("#include <lvgl/lvgl.h>");
         if(lvglInclude!=std::string::npos)nativeSource.replace(lvglInclude,std::string("#include <lvgl/lvgl.h>").size(),"#include <lvgl.h>");
         output["ui_advanced_controls.h"]=configuration+nativeSource;
+        if(usesAdvancedSlider)output["README.md"]+="\nAdvanced Slider shows its current integer or decimal value centered above the track. Decimal mode uses 0-6 decimal places and fixed-point native storage, avoiding accumulated tick drift and floating-point printf requirements. Values snap to minimum plus an integer number of ticks; the maximum endpoint is also valid. Tick marks remain bounded for very large ranges. The control inherits its font and owns no timer. Slider-only projects require SLIDER, its BAR dependency and LABEL. ui_advanced_slider_set_value/get_value use logical numbers, never scaled units. ui_advanced_slider_configure selects integer mode; ui_advanced_slider_configure_number selects decimal mode with an explicit precision. Both configure range, tick, disabled state and tick visibility atomically. Setters are silent and reject out-of-range or off-tick values. Decimal controls connect to Float variables; integer controls retain their existing numeric bindings. Bound variable setters validate before changing storage or history. Parts Value, Slider, Minimum and Maximum are available through ui_advanced_part.\n";
         if(usesCompactClockFont) {
             auto fontSource=CGeneration::ClockFontSource();
             const auto fontInclude=fontSource.find("#include <lvgl/lvgl.h>");
@@ -1782,6 +1893,7 @@ the project data is not a native-code interpreter.
         output["README.md"]+="\nNative advanced Radio Group, Checkbox, Checkbox nested in Label, Date Picker and Menu controls share the same C runtime as the editor and Protobuf/XML loader. Only controls used in this project are enabled in ui_advanced_controls.h; no C++ runtime or JSON parser is introduced. The root emits LV_EVENT_VALUE_CHANGED for user changes. Use the ui_advanced_* functions declared in ui.h to read or set selections, checked state and ISO dates, open/close the date popup, or access named internal parts. A returned date pointer belongs to the control and expires on its next date update or deletion. Programmatic setters are silent. Invalid controls, selections and out-of-range dates are rejected. The native helper header is an implementation detail; application code should include ui.h.\n";
         if(usesClock)output["README.md"]+="\nClock displays local time immediately and refreshes every 30 seconds. It supports 12-hour time with AM/PM or 24-hour time, with an optional ISO date (YYYY-MM-DD) on a second line. Only LABEL is required for a clock-only project. Configure the device system clock and timezone using your firmware's RTC/SNTP facilities; the widget does not configure hardware or networking. Use ui_clock_set_format to change display options, ui_clock_refresh for an immediate update, or ui_clock_set_time_source with a local broken-down time callback for an application RTC. Pass NULL to restore the system time source. The callback runs on the LVGL thread and must not reenter or delete the clock. Time source contexts must outlive registration. ui_clock_get_text returns a borrowed pointer that expires on the next update or deletion. Clocks own their 30-second LVGL timer and release it when deleted; ui_deinit releases all generated clocks. Current time and timer state are not saved in project files.\n";
         if(usesClock)output["README.md"]+="\nClocks inherit the current font by default; selecting another font in properties is preserved. Use compact font is an explicit opt-in. It includes only the clock's 16 required glyphs in a shared immutable 14px font, preserving their bitmap and kerning metrics. ClockFont.h is emitted only if at least one clock opts in; ordinary clocks add no font asset. ui_clock_set_compact_font can disable compact mode at runtime. Enabling it at runtime returns false unless a compact font was included by an authored clock.\n";
+        if(usesTimePicker)output["README.md"]+="\nTime picker displays formatted time in a compact field. Clicking it lazily creates a wheel popup; ui_time_picker_open/close/confirm provide the same application controls. Done commits the draft and emits one root VALUE_CHANGED if the time changed. Cancel, Escape and outside clicks discard it. Closed pickers allocate no popup or wheels. Values and string bindings use canonical 24-hour HH:mm independently of 12/24-hour display; ui_time_picker_get_display_text returns the formatted caption. It has no RTC, timezone, system timer or extra font asset dependency. Only ROLLER and its LABEL dependency are required. Use ui_time_picker_set_time/get_time to read or assign a time; setters are silent, validate before mutation, close any open draft and reject off-interval minutes. ui_time_picker_set_options changes format, interval and disabled state while preserving the time, and rejects an incompatible interval. Getter strings are borrowed until the next update or deletion.\n";
     }
     output["CMakeLists.txt"]+="\noption(UI_USE_STATIC_TEXT \"Keep authored fixed text in read-only storage\" ON)\ntarget_compile_definitions(generated_ui PRIVATE UI_USE_STATIC_TEXT=$<BOOL:${UI_USE_STATIC_TEXT}>)\n";
     output["README.md"]+="\nProject fonts are embedded automatically and shared by every widget that uses them. Export chooses C symbols; friendly font names can contain spaces or Unicode. Use ui_get_font(project_font_id) to retrieve an immutable font for application-created widgets. IDs survive renaming, and the returned font remains valid for the lifetime of the program. The source TTF/OTF, conversion settings and conversion tools are not needed on the device.\n\n";
@@ -1850,6 +1962,8 @@ bool CCodeGenerator::Preflight(nlohmann::json& summary) {
         CGeneration::EmbedLocalImages(prepared, generator.source);
         CGeneration::PrepareTarget(prepared, targetVersion);
         auto output = generator.files(prepared);
+        CGeneration::AddSymbolNotice(output,prepared);
+        CGeneration::AddFontNotices(output,prepared);
         if (targetVersion != "9.6") {
             output["ui_lvgl_compat.h"] = targetVersion == "8.3" ? CGeneration::Compat8 : CGeneration::Compat9;
             CGeneration::AdaptTarget(output, targetVersion);
@@ -1874,6 +1988,8 @@ bool CCodeGenerator::ExportProject(std::string directory) {
         Generator generator;generator.source=std::filesystem::u8path(sourceDirectory);generator.target=targetVersion;
         auto prepared=Serialization::ProjectScreens::Device(project);CGeneration::EmbedLocalImages(prepared,generator.source);CGeneration::PrepareTarget(prepared,targetVersion);
         auto output=generator.files(prepared);
+        CGeneration::AddSymbolNotice(output,prepared);
+        CGeneration::AddFontNotices(output,prepared);
         if(targetVersion!="9.6"){output["ui_lvgl_compat.h"]=targetVersion=="8.3"?CGeneration::Compat8:CGeneration::Compat9;CGeneration::AdaptTarget(output,targetVersion);} // Validate everything before touching the destination.
         auto path=std::filesystem::u8path(directory);std::filesystem::create_directories(path);
         for(const auto& file:output) {

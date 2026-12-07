@@ -1,5 +1,6 @@
 #include "ObjectIcons.h"
 #include <Serialization/ObjectSerializer.h>
+#include "../Symbols/SymbolAssets.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -71,8 +72,8 @@ void Paint(lv_event_t* event) {
     }
 }
 }
-const Icon* Widget(int id) { return id >= 0 && id < 41 ? &catalog[id] : nullptr; }
-const Icon* Preset(int id) { return id >= 0 && id < 49 ? &catalog[41+id] : nullptr; }
+const Icon* Widget(int id) { return id >= 0 && id < 45 ? &catalog[id] : nullptr; }
+const Icon* Preset(int id) { return id >= 0 && id < 49 ? &catalog[45+id] : nullptr; }
 const Icon* At(size_t index) { return index < Count() ? &catalog[index] : nullptr; }
 size_t Count() { return sizeof(catalog) / sizeof(catalog[0]); }
 size_t ActionCount() { return sizeof(actionCatalog) / sizeof(actionCatalog[0]); }
@@ -97,6 +98,8 @@ const Icon* Find(const char* key) {
 }
 const Icon* ForObject(lv_obj_t* object) {
     if (!object) return Widget(8);
+    if(SymbolAssets::IsSymbol(object))return Widget(41);
+    if(SymbolAssets::IsButton(object))return Widget(42);
     const auto* data = static_cast<const ObjectUserData*>(lv_obj_get_user_data(object));
     const auto* record = data ? &data->objectJson : nullptr;
     const auto* saved = Member(Member(Member(record, "base"), "design"), "paletteIcon");
@@ -123,7 +126,7 @@ const Icon* ForObject(lv_obj_t* object) {
         {"spinbox",23}, {"switch",24}, {"table",25}, {"tabview",26},
         {"textarea",27}, {"tileview",28}, {"window",29}, {"textBox",30},
         {"layerView",31}, {"barcode",32}, {"qrcode",33}, {"advancedKeyboard",34},
-        {"radioGroup",35}, {"checkboxButton",36}, {"labeledCheckbox",37}, {"datePicker",38}, {"menu",39}, {"clock",40}
+        {"radioGroup",35}, {"checkboxButton",36}, {"labeledCheckbox",37}, {"datePicker",38}, {"menu",39}, {"clock",40}, {"timePicker",43}, {"advancedSlider",44}
     };
     if (type) for (const auto& kind : kinds)
         if (std::strcmp(type, kind.type) == 0) return Widget(kind.id);

@@ -8,6 +8,10 @@
 #include <Serialization/Style.h>
 #include <Serialization/Area.h>
 #include <Serialization/AdvancedControls.h>
+#include <Serialization/Xml.h>
+#include <Serialization/InteractionActions.h>
+#include <Serialization/LVVariable.h>
+#include <limits>
 #include <set>
 
 namespace
@@ -66,6 +70,12 @@ namespace
         if (type == "datePicker") AdvancedControls::Apply(object, {{"date", "2028-02-29"}, {"minDate", "2028-02-01"}, {"maxDate", "2028-03-31"},
             {"format", "dd/mm/yyyy"}, {"firstDay", 1}, {"placeholder", "Choose day"}});
 #endif
+#if LVSERIAL_USE_TIME_PICKER
+        if (type == "timePicker") AdvancedControls::Apply(object, {{"time", "21:45"}, {"use24Hour", true}, {"minuteStep", 15}, {"disabled", true}});
+#endif
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        if(type=="advancedSlider")AdvancedControls::Apply(object,{{"min",-30},{"max",89},{"tick",7},{"value",40},{"disabled",true},{"showTicks",false}});
+#endif
 #if LVSERIAL_USE_MENU
         if (type == "menu") AdvancedControls::Apply(object, {{"title", "Tools"}, {"selected", 20}, {"items", {
             {{"id", 10}, {"parent", 0}, {"text", "Options"}, {"disabled", false}},
@@ -111,6 +121,12 @@ TEST_CASE("Every registered object serializes and deserializes in JSON and Proto
     ++expected;
 #endif
 #if LVSERIAL_USE_CLOCK
+    ++expected;
+#endif
+#if LVSERIAL_USE_TIME_PICKER
+    ++expected;
+#endif
+#if LVSERIAL_USE_ADVANCED_SLIDER
     ++expected;
 #endif
     CHECK(types.size() == expected);
@@ -182,3 +198,130 @@ TEST_CASE("Default empty object records round-trip without inventing widget data
         }
     }
 }
+
+#if LVSERIAL_USE_ADVANCED_SLIDER
+TEST_CASE("Advanced slider snaps ticks safely and forwards one live value event", "[advanced-slider]")
+{
+    using Serialization::AdvancedControls;
+    auto* root=AdvancedControls::Create("advancedSlider");REQUIRE(root);
+    auto* slider=AdvancedControls::Part(root,"Slider");REQUIRE(slider);
+    auto* caption=AdvancedControls::Part(root,"Value");REQUIRE(caption);
+    unsigned changes=0;
+    lv_obj_add_event_cb(root,[](lv_event_t* event){++*static_cast<unsigned*>(lv_event_get_user_data(event));},LV_EVENT_VALUE_CHANGED,&changes);
+    REQUIRE(ui_adv_slider_configure(root,0,95,10,50,false,true));
+    CHECK(ui_adv_slider_snap(5,0,95,10)==10);
+    CHECK(ui_adv_slider_snap(92,0,95,10)==90);
+    CHECK(ui_adv_slider_snap(93,0,95,10)==95);
+    CHECK(ui_adv_slider_snap(INT64_MIN,-20,95,10)==-20);
+    CHECK(ui_adv_slider_snap(INT64_MAX,-20,95,10)==95);
+    CHECK_FALSE(ui_adv_slider_valid_value(0,INT32_MIN,INT32_MAX,1));
+    CHECK_FALSE(ui_adv_slider_configure(root,INT32_MIN,INT32_MAX,1,0,false,true));
+    CHECK_FALSE(ui_adv_slider_set_value(root,51));
+    CHECK_FALSE(ui_adv_slider_set_value(root,INT64_MAX));
+    CHECK(ui_adv_slider_get_value(root)==50);CHECK(changes==0);
+    lv_slider_set_value(slider,74,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_VALUE_CHANGED,nullptr);
+    CHECK(ui_adv_slider_get_value(root)==70);CHECK(changes==1);CHECK(std::string(lv_label_get_text(caption))=="70");
+    lv_slider_set_value(slider,72,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_VALUE_CHANGED,nullptr);
+    CHECK(lv_slider_get_value(slider)==70);CHECK(changes==1);
+    uint32_t key=LV_KEY_RIGHT;lv_obj_send_event(slider,LV_EVENT_KEY,&key);
+    CHECK(ui_adv_slider_get_value(root)==80);CHECK(changes==2);
+    lv_obj_send_event(slider,LV_EVENT_KEY,&key);CHECK(ui_adv_slider_get_value(root)==90);CHECK(changes==3);
+    lv_obj_send_event(slider,LV_EVENT_KEY,&key);CHECK(ui_adv_slider_get_value(root)==95);CHECK(changes==4);
+    lv_obj_send_event(slider,LV_EVENT_KEY,&key);CHECK(ui_adv_slider_get_value(root)==95);CHECK(changes==4);
+    key=LV_KEY_LEFT;lv_obj_send_event(slider,LV_EVENT_KEY,&key);CHECK(ui_adv_slider_get_value(root)==90);CHECK(changes==5);
+    REQUIRE(ui_adv_slider_configure(root,-10,95,10,90,true,false));
+    lv_obj_send_event(slider,LV_EVENT_KEY,&key);CHECK(ui_adv_slider_get_value(root)==90);CHECK(changes==5);
+    lv_slider_set_value(slider,10,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_VALUE_CHANGED,nullptr);
+    CHECK(lv_slider_get_value(slider)==90);CHECK(changes==5);
+    const auto record=AdvancedControls::ToJSON(root).at("advancedSlider");
+    CHECK(record.at("value")==90);CHECK(record.at("min")==-10);CHECK(record.at("max")==95);CHECK(record.at("tick")==10);
+    lv_obj_delete(caption);CHECK_FALSE(ui_adv_slider_accepts_value(root,80));CHECK_FALSE(ui_adv_slider_set_value(root,80));
+    lv_obj_delete(root);
+}
+
+TEST_CASE("Advanced slider authoring validates ranges and tolerates deletion during input", "[advanced-slider]")
+{
+    using Serialization::AdvancedControls;
+    const auto normalized=AdvancedControls::Normalize("advancedSlider",{{"min",-30},{"max",89},{"tick",7},{"value",40}});
+    CHECK(normalized.at("value")==40);
+    CHECK(AdvancedControls::Normalize("advancedSlider",{{"min",0},{"max",95},{"tick",10},{"value",96}}).at("value")==95);
+    CHECK(AdvancedControls::Normalize("advancedSlider",{{"min",-10},{"max",10},{"tick",7},{"value",0}}).at("value")==-3);
+    CHECK_THROWS_AS(AdvancedControls::Normalize("advancedSlider",{{"min",5},{"max",5}}),std::invalid_argument);
+    CHECK_THROWS_AS(AdvancedControls::Normalize("advancedSlider",{{"tick",0}}),std::invalid_argument);
+    CHECK_THROWS_AS(AdvancedControls::Normalize("advancedSlider",{{"value",1.5}}),std::invalid_argument);
+    CHECK_THROWS_AS(AdvancedControls::Normalize("advancedSlider",{{"showTicks",1}}),std::invalid_argument);
+    auto* root=AdvancedControls::Create("advancedSlider");REQUIRE(root);
+    auto* slider=AdvancedControls::Part(root,"Slider");REQUIRE(slider);
+    bool deleted=false;
+    lv_obj_add_event_cb(root,[](lv_event_t* event){*static_cast<bool*>(lv_event_get_user_data(event))=true;lv_obj_delete(lv_event_get_current_target_obj(event));},LV_EVENT_VALUE_CHANGED,&deleted);
+    lv_slider_set_value(slider,60,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_VALUE_CHANGED,nullptr);
+    CHECK(deleted);
+}
+
+TEST_CASE("Advanced slider supports decimal ticks without cumulative drift", "[advanced-slider][float]")
+{
+    using namespace Serialization;
+    auto* root=AdvancedControls::Create("advancedSlider");REQUIRE(root);
+    auto* slider=AdvancedControls::Part(root,"Slider");REQUIRE(slider);
+    REQUIRE(ui_adv_slider_configure_number(root,-1.25,2.53,.1,.75,2,false,true));
+    CHECK(ui_adv_slider_is_float(root));CHECK(ui_adv_slider_get_decimal_places(root)==2);
+    CHECK(ui_adv_slider_get_value(root)==.75);CHECK(std::string(ui_adv_slider_get_display_text(root))=="0.75");
+    CHECK(std::string(lv_label_get_text(AdvancedControls::Part(root,"Minimum")))=="-1.25");
+    CHECK(std::string(lv_label_get_text(AdvancedControls::Part(root,"Maximum")))=="2.53");
+    CHECK(ui_adv_slider_set_value(root,.85));CHECK(ui_adv_slider_get_value(root)==.85);
+    const auto original=AdvancedControls::ToJSON(root).at("advancedSlider");
+    for(const double value:{.86,-1.26,2.54,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()}){
+        CHECK_FALSE(ui_adv_slider_set_value(root,value));CHECK(AdvancedControls::ToJSON(root).at("advancedSlider")==original);
+    }
+    unsigned changes=0;lv_obj_add_event_cb(root,[](lv_event_t* event){++*static_cast<unsigned*>(lv_event_get_user_data(event));},LV_EVENT_VALUE_CHANGED,&changes);
+    lv_slider_set_value(slider,150,LV_ANIM_OFF);lv_obj_send_event(slider,LV_EVENT_VALUE_CHANGED,nullptr);
+    CHECK(ui_adv_slider_get_value(root)==1.55);CHECK(changes==1);CHECK(std::string(ui_adv_slider_get_display_text(root))=="1.55");
+    uint32_t key=LV_KEY_RIGHT;for(unsigned count=0;count<100;++count)lv_obj_send_event(slider,LV_EVENT_KEY,&key);
+    CHECK(ui_adv_slider_get_value(root)==2.53);CHECK(std::string(ui_adv_slider_get_display_text(root))=="2.53");
+    key=LV_KEY_LEFT;lv_obj_send_event(slider,LV_EVENT_KEY,&key);CHECK(ui_adv_slider_get_value(root)==2.45);
+    key=LV_KEY_RIGHT;lv_obj_send_event(slider,LV_EVENT_KEY,&key);CHECK(ui_adv_slider_get_value(root)==2.53);
+    REQUIRE(ui_adv_slider_configure_number(root,0,1,.1,.3,2,false,true));
+    CHECK(ui_adv_slider_set_value(root,(double).1f));CHECK(ui_adv_slider_get_value(root)==.1);
+    lv_obj_set_width(root,24);lv_obj_update_layout(root);
+    CHECK(std::string(ui_adv_slider_get_display_text(root))=="0.10");
+    // DOTS mode can rewrite the LVGL label buffer. It must never become the
+    // numeric inspector or application API's source of truth.
+    lv_label_set_text(AdvancedControls::Part(root,"Value"),"...");
+    CHECK(std::string(ui_adv_slider_get_display_text(root))=="0.10");
+    lv_obj_set_width(root,240);
+    CHECK_FALSE(ui_adv_slider_set_value(root,.11));CHECK_FALSE(ui_adv_slider_set_value(root,.100000002));
+    REQUIRE(ui_adv_slider_configure_number(root,2000,2001,.1,2000.1,6,false,true));
+    CHECK(ui_adv_slider_set_value(root,(double)2000.1f));CHECK(ui_adv_slider_get_value(root)==2000.1);
+    REQUIRE(ui_adv_slider_configure_number(root,-1,1,.25,.5,2,false,true));
+    const auto saved=AdvancedControls::ToJSON(root).at("advancedSlider");CHECK(saved.at("value").is_number_float());CHECK(saved.at("value")==.5);
+    auto* restored=ObjectSerializer::FromProtobuf(ObjectSerializer::ToProtobuf(root));REQUIRE(restored);
+    CHECK(AdvancedControls::ToJSON(restored).at("advancedSlider")==saved);CHECK(std::string(ui_adv_slider_get_display_text(restored))=="0.50");lv_obj_delete(restored);
+#if LVSERIAL_USE_XML
+    const auto record=ObjectSerializer::SerializeObject(root);
+    restored=ObjectSerializer::DeserializeObject(Xml::Decode(Xml::Encode(EntityKind::Widget,"advancedSlider",record)).data);REQUIRE(restored);
+    CHECK(AdvancedControls::ToJSON(restored).at("advancedSlider")==saved);lv_obj_delete(restored);
+#endif
+    const auto widget=ObjectSerializer::SerializeObject(root);
+    CHECK(InteractionActions::WidgetValueProperties(widget,VariableType::Integer).empty());
+    CHECK_FALSE(InteractionActions::WidgetValueProperties(widget,VariableType::Float).empty());
+    CHECK(InteractionActions::ReadWidgetValue(root,"/advancedSlider/value",0.0)==json(.5));
+    CHECK_THROWS(InteractionActions::ReadWidgetValue(root,"/advancedSlider/value",int64_t(0)));
+    REQUIRE(ui_adv_slider_configure(root,0,100,1,50,false,true));CHECK_FALSE(ui_adv_slider_is_float(root));
+    CHECK(ui_adv_slider_get_decimal_places(root)==0);CHECK(std::string(ui_adv_slider_get_display_text(root))=="50");
+    lv_obj_delete(root);
+}
+
+TEST_CASE("Advanced slider decimal authoring validates numeric modes and selected precision", "[advanced-slider][float]")
+{
+    using Serialization::AdvancedControls;
+    const auto integer=AdvancedControls::Normalize("advancedSlider",json::object());
+    CHECK(integer.at("numberType")=="integer");CHECK(integer.at("decimalPlaces")==0);CHECK(integer.at("value").is_number_integer());
+    const auto real=AdvancedControls::Normalize("advancedSlider",{{"numberType","float"},{"min",-1.25},{"max",2.53},{"tick",.1},{"value",.8}});
+    CHECK(real.at("decimalPlaces")==2);CHECK(real.at("value")==.85);CHECK(real.at("value").is_number_float());
+    CHECK(AdvancedControls::Normalize("advancedSlider",{{"numberType","float"},{"decimalPlaces",1},{"min",-1},{"max",1},{"tick",.1},{"value",-.05}}).at("value")==0.0);
+    for(const auto& settings:std::vector<json>{{{"numberType","unknown"}},{{"numberType","float"},{"decimalPlaces",7}},
+        {{"numberType","float"},{"tick",.001}},{{"numberType","float"},{"min",true}},
+        {{"numberType","float"},{"max",std::numeric_limits<double>::infinity()}},{{"numberType","float"},{"min",0},{"max",100000000}}})
+        CHECK_THROWS(AdvancedControls::Normalize("advancedSlider",settings));
+}
+#endif

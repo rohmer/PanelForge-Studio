@@ -20,6 +20,7 @@
 #include <cmath>
 #include <sstream>
 #include <iomanip>
+#include <cstdio>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -42,6 +43,7 @@ class AdvancedProperties
         json original;
         uint32_t mask = 0;
         std::vector<int> choices;
+        bool pending=false,committing=false;
     };
     struct Rebuild { PropertyWindow* window; lv_obj_t* object; };
 
@@ -125,8 +127,19 @@ class AdvancedProperties
             FocusEditorControl(binding->window->GetKBGroup(), field);
             return;
         }
+        if(lv_event_get_code(event)==LV_EVENT_DEFOCUSED && binding->path=="/advancedSlider/value") {
+            SyncSliderValue(binding->window,binding->object,nullptr);
+            return;
+        }
         const bool action = binding->kind == Kind::Add || binding->kind == Kind::Remove;
-        if (lv_event_get_code(event) != (action ? LV_EVENT_CLICKED : LV_EVENT_VALUE_CHANGED)) return;
+        const bool sliderRange=binding->path=="/advancedSlider/min" || binding->path=="/advancedSlider/max" || binding->path=="/advancedSlider/tick";
+        if(sliderRange) {
+            // A range such as 100 must not temporarily clamp the saved value
+            // while the user is still typing its prefixes 1 and 10.
+            if(lv_event_get_code(event)==LV_EVENT_VALUE_CHANGED){binding->pending=true;return;}
+            if((lv_event_get_code(event)!=LV_EVENT_READY && lv_event_get_code(event)!=LV_EVENT_DEFOCUSED) || !binding->pending || binding->committing)return;
+            binding->committing=true;
+        }else if (lv_event_get_code(event) != (action ? LV_EVENT_CLICKED : LV_EVENT_VALUE_CHANGED)) return;
         EditorEdit::Scope edit(lv_event_get_target_obj(event),lv_obj_get_class(lv_event_get_target_obj(event))==&lv_textarea_class);
         try
         {
@@ -179,6 +192,7 @@ class AdvancedProperties
                     value = formats[lv_dropdown_get_selected(field)];
                 }
                 else if (binding->path == "/clock/showDate") value = lv_dropdown_get_selected(field) == 1;
+                else if (binding->path == "/advancedSlider/numberType") value = lv_dropdown_get_selected(field) == 1 ? "float" : "integer";
                 else if (!binding->choices.empty()) value = binding->choices.at(lv_dropdown_get_selected(field));
                 else if (lv_obj_get_class(field) == &lv_checkbox_class) value = lv_obj_has_state(field, LV_STATE_CHECKED);
                 else
@@ -203,7 +217,11 @@ class AdvancedProperties
                     }
                     else
                     {
-                        value = json::parse(text);
+                        if(binding->path.rfind("/advancedSlider/",0)==0 && record["advancedSlider"].value("numberType",std::string("integer"))=="float") {
+                            size_t used=0;const double number=std::stod(text,&used);
+                            if(used!=text.size() || !std::isfinite(number))throw std::invalid_argument("Enter a finite decimal number");
+                            value=number;
+                        }else value = json::parse(text);
                         if (!value.is_number()) throw std::invalid_argument("Enter a number");
                         if (binding->path == "/advancedKeyboard/autocorrectThreshold")
                         {
@@ -223,6 +241,48 @@ class AdvancedProperties
             // A deliberate integer value edit uses the stepper value. Saved
             // text remains authoritative for every other edit and on reload.
             if (binding->path == "/textBox/value") record["textBox"].erase("text");
+            if(binding->path=="/advancedSlider/numberType" || binding->path=="/advancedSlider/decimalPlaces") {
+                auto& slider=record["advancedSlider"];
+                const bool floating=slider.value("numberType",std::string("integer"))=="float";
+                if(binding->path=="/advancedSlider/numberType") {
+                    int places=floating?2:0;
+                    // A valid wide integer range may need fewer than two
+                    // decimal places to stay inside LVGL's scaled storage.
+                    const auto fits=[&](int precision){
+                        const double scale=std::pow(10.0,precision);
+                        for(const auto* key:{"min","max","tick","value"}) {
+                            const double number=slider.at(key).get<double>()*scale;
+                            if(!std::isfinite(number)||number<INT32_MIN||number>INT32_MAX)return false;
+                        }
+                        return (slider.at("max").get<double>()-slider.at("min").get<double>())*scale<=INT32_MAX;
+                    };
+                    while(places>0&&!fits(places))--places;
+                    slider["decimalPlaces"]=places;
+                }
+                const int places=floating?slider.value("decimalPlaces",2):0;
+                const double scale=std::pow(10.0,places);
+                for(const auto* key:{"min","max","tick","value"}) {
+                    const double original=slider.at(key).get<double>();
+                    if(!std::isfinite(original))throw std::invalid_argument("Enter a finite slider number");
+                    double converted=std::round(original*scale)/scale;
+                    if(std::string(key)=="tick")converted=(std::max)(1.0/scale,converted);
+                    if(!floating) {
+                        if(converted<INT32_MIN || converted>INT32_MAX)throw std::invalid_argument("Integer slider numbers must fit signed 32-bit storage");
+                        slider[key]=static_cast<int64_t>(converted);
+                    }else slider[key]=converted==0?0.0:converted;
+                }
+            }
+            if(binding->path.rfind("/advancedSlider/",0)==0)
+                record["advancedSlider"]=Serialization::AdvancedControls::Normalize("advancedSlider",record.at("advancedSlider"));
+            if (binding->path == "/timePicker/minuteStep") {
+                auto& settings = record["timePicker"];
+                const auto time = settings.at("time").get<std::string>();
+                const int step = settings.at("minuteStep").get<int>();
+                const int minute = std::stoi(time.substr(3,2));
+                char adjusted[6];
+                std::snprintf(adjusted,sizeof(adjusted),"%s:%02d",time.substr(0,2).c_str(),minute-minute%step);
+                settings["time"] = adjusted;
+            }
             if (binding->path == "/chart/type") record["chart"].erase("chartType");
             if (binding->path == "/scale/needleType" && record["scale"].at("needleType") != "none") {
                 const int mode = record["scale"].value("mode", int(LV_SCALE_MODE_HORIZONTAL_BOTTOM));
@@ -232,21 +292,55 @@ class AdvancedProperties
             Apply(binding->window,binding->object, record);
             auto* data = static_cast<ObjectUserData*>(lv_obj_get_user_data(binding->object));
             data->objectJson = Serialization::ObjectSerializer::SerializeObject(binding->object);
+            if(binding->path.rfind("/advancedSlider/",0)==0)SyncSliderValue(binding->window,binding->object,field);
             lv_obj_set_style_border_color(field, lv_color_hex(EditorStyle::Border), LV_PART_MAIN);
             const bool radioAvailability = binding->path.rfind("/radioGroup/options/", 0) == 0 &&
                 binding->path.size() >= 9 && binding->path.substr(binding->path.size() - 9) == "/disabled";
             const bool menuStructure = binding->path.rfind("/menu/items/", 0) == 0 &&
                 ((binding->path.size() >= 9 && binding->path.substr(binding->path.size() - 9) == "/disabled") ||
                  (binding->path.size() >= 7 && binding->path.substr(binding->path.size() - 7) == "/parent"));
-            if (action || radioAvailability || menuStructure || binding->path == "/textBox/inputMode" || binding->path == "/scale/needleType") Refresh(binding->window, binding->object);
+            if (action || radioAvailability || menuStructure || binding->path == "/textBox/inputMode" || binding->path == "/scale/needleType" || binding->path == "/timePicker/minuteStep" || binding->path == "/timePicker/use24Hour" || binding->path=="/advancedSlider/numberType" || binding->path=="/advancedSlider/decimalPlaces") Refresh(binding->window, binding->object);
+            if(sliderRange){
+                binding->pending=false;binding->committing=false;
+                auto* content=lv_obj_get_child(binding->window->ObjectPropWin()->GetWindow(),0);
+                auto* status=content?lv_obj_get_child(content,-1):nullptr;
+                if(status&&lv_obj_has_class(status,&lv_label_class))lv_label_set_text(status,"");
+            }
         }
         catch (const std::exception& error)
         {
+            if(sliderRange)binding->committing=false;
+            if(binding->path=="/advancedSlider/numberType" || binding->path=="/advancedSlider/decimalPlaces") {
+                const auto current=Serialization::AdvancedControls::ToJSON(binding->object).at("advancedSlider");
+                const bool drawing=binding->window->Drawing();binding->window->Drawing(true);
+                lv_dropdown_set_selected(field,binding->path=="/advancedSlider/numberType"?current.value("numberType",std::string("integer"))=="float":current.value("decimalPlaces",0));
+                binding->window->Drawing(drawing);
+            }
             lv_obj_set_style_border_color(field, lv_color_hex(EditorStyle::Error), LV_PART_MAIN);
             auto* content = lv_obj_get_child(binding->window->ObjectPropWin()->GetWindow(), 0);
             auto* label = content ? lv_obj_get_child(content, -1) : nullptr;
             if (label && lv_obj_get_class(label) == &lv_label_class) lv_label_set_text(label, error.what());
         }
+    }
+
+    static void SyncSliderValue(PropertyWindow* window,lv_obj_t* object,lv_obj_t* edited)
+    {
+        if(!object || !Serialization::AdvancedControls::Type(object) ||
+            std::string(Serialization::AdvancedControls::Type(object))!="advancedSlider")return;
+        auto* caption=Serialization::AdvancedControls::Part(object,"Value");
+        const std::string text=caption?lv_label_get_text(caption):std::string{};
+        const bool drawing=window->Drawing();window->Drawing(true);
+        const auto visit=[&](const auto& self,lv_obj_t* current)->void {
+            if(current!=edited && lv_obj_has_class(current,&lv_textarea_class))
+                for(uint32_t index=0;index<lv_obj_get_event_count(current);++index){
+                    auto* descriptor=lv_obj_get_event_dsc(current,index);
+                    if(lv_event_dsc_get_cb(descriptor)!=Event)continue;
+                    auto* binding=static_cast<Binding*>(lv_event_dsc_get_user_data(descriptor));
+                    if(binding->object==object&&binding->path=="/advancedSlider/value")lv_textarea_set_text(current,text.c_str());
+                }
+            for(uint32_t index=0;index<lv_obj_get_child_count(current);++index)self(self,lv_obj_get_child(current,index));
+        };
+        visit(visit,window->ObjectPropWin()->GetWindow());window->Drawing(drawing);
     }
 
     static void Bind(lv_obj_t* control, PropertyWindow* window, const std::string& path, Kind kind,
@@ -314,6 +408,9 @@ class AdvancedProperties
         else if (path == "/scale/needleType") options = "None\nLine\nImage";
         else if (path == "/datePicker/format") options = "YYYY-MM-DD\nDD/MM/YYYY\nMM/DD/YYYY";
         else if (path == "/clock/showDate") options = "Time only\nTime and date";
+        else if (path == "/timePicker/minuteStep") { options = "1 minute\n5 minutes\n10 minutes\n15 minutes\n20 minutes\n30 minutes"; choices = {1,5,10,15,20,30}; }
+        else if (path == "/advancedSlider/numberType") options="Integer\nFloat";
+        else if (path == "/advancedSlider/decimalPlaces") { options="0\n1\n2\n3\n4\n5\n6";choices={0,1,2,3,4,5,6}; }
         else if (path == "/datePicker/firstDay")
         { options = "Sunday\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday"; choices = {0, 1, 2, 3, 4, 5, 6}; }
         else if (path == "/radioGroup/selected")
@@ -422,6 +519,7 @@ class AdvancedProperties
                     lv_dropdown_set_selected(control, format == "dd/mm/yyyy" ? 1 : format == "mm/dd/yyyy" ? 2 : 0);
                 }
                 else if (path == "/clock/showDate") lv_dropdown_set_selected(control, value.get<bool>() ? 1 : 0);
+                else if (path == "/advancedSlider/numberType") lv_dropdown_set_selected(control,value=="float"?1:0);
                 else
                 {
                     const auto selected = std::find(choices.begin(), choices.end(), value.get<int>());
@@ -431,6 +529,9 @@ class AdvancedProperties
             else
             {
                 control = lv_textarea_create(field);
+                if(path=="/timePicker/time") {lv_textarea_set_accepted_chars(control,"0123456789:");lv_textarea_set_max_length(control,5);}
+                const bool sliderNumber=path=="/advancedSlider/min"||path=="/advancedSlider/max"||path=="/advancedSlider/tick"||path=="/advancedSlider/value";
+                if(sliderNumber) {lv_textarea_set_accepted_chars(control,ui_adv_slider_is_float(window->GetSelectedObject())?"-.0123456789":"-0123456789");lv_textarea_set_max_length(control,24);}
                 std::string text;
                 if (kind == Kind::Numbers)
                 {
@@ -452,6 +553,9 @@ class AdvancedProperties
                 else text = value.dump();
                 const bool multiline = kind == Kind::Numbers || path == "/cal/yearList" ||
                     value.is_string() && (path.size() >= 5 && path.substr(path.size() - 5) == "/text") || text.find('\n') != std::string::npos;
+                if(sliderNumber && ui_adv_slider_is_float(window->GetSelectedObject())) {
+                    std::ostringstream formatted;formatted<<std::fixed<<std::setprecision(ui_adv_slider_get_decimal_places(window->GetSelectedObject()))<<value.get<double>();text=formatted.str();
+                }
                 lv_textarea_set_one_line(control, !multiline);
                 lv_textarea_set_text(control, text.c_str());
                 lv_obj_set_height(control, multiline ? 76 : 36);
@@ -767,6 +871,39 @@ class AdvancedProperties
     }
 
 public:
+    // Flush the new slider's range drafts before selection, save, export or
+    // F6 changes context. Other widgets retain their existing edit behavior.
+    static bool CommitPendingSliderEdit(PropertyWindow* window)
+    {
+        if(!window || window->Drawing())return true;
+        auto* selected=window->GetSelectedObject();
+        if(!selected || !lv_obj_is_valid(selected))return true;
+        const auto* kind=Serialization::AdvancedControls::Type(selected);
+        if(!kind || std::string(kind)!="advancedSlider")return true;
+        std::vector<lv_obj_t*> pending;
+        const auto visit=[&](const auto& self,lv_obj_t* current)->void {
+            if(lv_obj_has_class(current,&lv_textarea_class))
+                for(uint32_t index=0;index<lv_obj_get_event_count(current);++index){
+                    auto* descriptor=lv_obj_get_event_dsc(current,index);
+                    if(lv_event_dsc_get_cb(descriptor)!=Event)continue;
+                    auto* binding=static_cast<Binding*>(lv_event_dsc_get_user_data(descriptor));
+                    if(binding->object==selected && binding->pending && !binding->committing &&
+                        (binding->path=="/advancedSlider/min"||binding->path=="/advancedSlider/max"||binding->path=="/advancedSlider/tick"))pending.push_back(current);
+                }
+            for(uint32_t index=0;index<lv_obj_get_child_count(current);++index)self(self,lv_obj_get_child(current,index));
+        };
+        visit(visit,window->ObjectPropWin()->GetWindow());
+        for(auto* field:pending){
+            lv_obj_send_event(field,LV_EVENT_READY,nullptr);
+            for(uint32_t index=0;index<lv_obj_get_event_count(field);++index){
+                auto* descriptor=lv_obj_get_event_dsc(field,index);if(lv_event_dsc_get_cb(descriptor)!=Event)continue;
+                auto* binding=static_cast<Binding*>(lv_event_dsc_get_user_data(descriptor));
+                if(binding->object==selected && binding->pending){lv_obj_scroll_to_view_recursive(field,LV_ANIM_OFF);FocusEditorControl(window->GetKBGroup(),field);return false;}
+            }
+        }
+        return true;
+    }
+
     static void LoadTrie(PropertyWindow* window,const std::filesystem::path& path) {
         auto* object=window->GetSelectedObject();
         if(!Serialization::AdvancedKeyboard::Type(object))throw std::invalid_argument("Select Advanced Keyboard first");
@@ -982,6 +1119,8 @@ public:
         panel->AddObjectToWindow(content);
         if(record.contains("advancedKeyboard"))KeyboardControls(window,content,record.at("advancedKeyboard"));
         if(record.contains("clock"))EditorStyle::Help(content,"Updates every 30 seconds using the device's local clock. Uses the current font by default. Enable the compact clock font to use a small built-in font containing only clock characters. Dates use YYYY-MM-DD.");
+        if(record.contains("timePicker"))EditorStyle::Help(content,"Click the compact time field in F6 to open the wheel picker. Choose a time and press Done to apply it; Cancel or Escape keeps the previous value. Enter the saved time as HH:mm (00:00 to 23:59). Changing the minute interval rounds down to the nearest available minute.");
+        if(record.contains("advancedSlider"))EditorStyle::Help(content,"Choose Integer for whole numbers or Float for decimal ranges and increments. Decimal places controls the readout and available precision. Values snap to ticks starting at Minimum; Maximum is always selectable. Press Enter or leave a range/tick field to apply it.");
         if (record.contains("datePicker"))
         {
             auto* hint = lv_label_create(content);
@@ -992,6 +1131,17 @@ public:
         for (const auto& section : record.items())
         {
             if (section.key() == "base" || !section.value().is_object()) continue;
+            if(section.key()=="advancedSlider") {
+                const bool floating=section.value().value("numberType",std::string("integer"))=="float";
+                Field(window,content,"/advancedSlider/numberType","Value type",section.value().value("numberType",std::string("integer")));
+                if(floating)Field(window,content,"/advancedSlider/decimalPlaces","Decimal places",section.value().value("decimalPlaces",2));
+                for(const auto& option:std::vector<std::pair<const char*,const char*>>{{"min","Minimum"},{"max","Maximum"},{"tick","Tick value"},{"value","Value"},{"showTicks","Show tick marks"},{"disabled","Disabled"}})
+                    if(section.value().contains(option.first))Field(window,content,"/advancedSlider/"+std::string(option.first),option.second,section.value().at(option.first));
+                for(const auto& field:section.value().items())
+                    if(field.key()!="min"&&field.key()!="max"&&field.key()!="tick"&&field.key()!="value"&&field.key()!="showTicks"&&field.key()!="disabled"&&field.key()!="numberType"&&field.key()!="decimalPlaces")
+                        Build(window,content,"/advancedSlider/"+field.key(),field.key(),field.value(),record);
+                continue;
+            }
             for (const auto& field : section.value().items()) {
                 if (section.key() == "scale") {
                     const auto needle = section.value().value("needleType", section.value().value("variant", std::string{}) == "gauge" ? "line" : "none");
@@ -1005,6 +1155,9 @@ public:
                 else if (section.key() == "clock" && field.key() == "use24Hour") Field(window, content, path, "24-hour time", field.value());
                 else if (section.key() == "clock" && field.key() == "showDate") Field(window, content, path, "Display", field.value());
                 else if (section.key() == "clock" && field.key() == "useCompactFont") Field(window, content, path, "Use compact clock font", field.value());
+                else if (section.key() == "timePicker" && field.key() == "time") Field(window, content, path, "Time (HH:mm)", field.value());
+                else if (section.key() == "timePicker" && field.key() == "use24Hour") Field(window, content, path, "24-hour time", field.value());
+                else if (section.key() == "timePicker" && field.key() == "minuteStep") Field(window, content, path, "Minute interval", field.value());
                 else if (section.key() == "radioGroup" && field.key() == "selected") Field(window, content, path, "Selected option", field.value());
                 else if (section.key() == "menu" && field.key() == "selected") Field(window, content, path, "Selected item", field.value());
                 else Build(window, content, path, field.key(), field.value(), record);

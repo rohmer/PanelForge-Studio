@@ -90,7 +90,7 @@ foreach(document BUILD.md EDITOR_WORKFLOWS.md Packaging/RELEASE_NOTES.md Packagi
         CodeGeneration/MicroPython/README.md CodeGeneration/XML.md LVSerial/Serialization/Xml.md
         Integrations/Figma/README.md Integrations/SquareLine/README.md UICreator/README.md UICreator/SESSION.md UICreator/AdvancedKeyboard.md UICreator/AdvancedWidgets.md UICreator/Events.md
         UICreator/Bootstrap.md UICreator/Codes.md Docs/Themes-and-components.md Docs/Responsive-previews.md
-        Docs/Professional-workflows.md Runtime/README.md Runtime/linux/README.md Runtime/arduino/README.md
+        Docs/Professional-workflows.md Docs/Symbol-widgets.md Runtime/README.md Runtime/linux/README.md Runtime/arduino/README.md
         Runtime/esp32/README.md Runtime/windows/README.md UICreator/ProjectCreator/README.md
         UICreator/Devices/README.md UICreator/Validation/README.md Tests/README.md)
     get_filename_component(directory "${document}" DIRECTORY)

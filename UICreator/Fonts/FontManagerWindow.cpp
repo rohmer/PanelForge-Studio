@@ -1,5 +1,7 @@
 #include "FontManagerWindow.h"
 #include "FontConverterWindow.h"
+#include "FontSelection.h"
+#include "FontSources.h"
 #include "../Windows/PropertyWindow.h"
 #include "../Utils/EditorWindow.h"
 #include "../Utils/EditorControls.h"
@@ -26,6 +28,19 @@ void Refresh(Manager* m) {
     for(const auto& f:fonts){if(!options.empty())options+='\n';options+=f.at("name").get<std::string>();if(f.at("id")==id)selected=index;++index;}
     lv_dropdown_set_options(m->list,options.empty()?"(No project fonts)":options.c_str());lv_dropdown_set_selected(m->list,selected);m->displayed=fonts;Detail(m);
 }
+void ChooseProject(Manager* m) {
+    FontPicker::Options options;options.properties=m->properties;options.owner=m->root;
+    options.resolveSource=[m](const FontPicker::Selection& choice,const lv_font_t* font){return FontSources::Resolve(m->properties,choice,font);};
+    options.includeDefault=false;options.includeBuiltin=false;options.includeFiles=false;options.currentProjectId=Selected(m);
+    options.apply=[m](const FontPicker::Selection& selection){
+        try{
+            std::string id=selection.id;
+            if(selection.kind=="prepared"){EditorEdit::Scope edit(m->list);id=FontSelection::EnsureFont(m->properties,selection);Refresh(m);}
+            const auto& fonts=m->properties->Fonts().ToJSON();for(size_t i=0;i<fonts.size();++i)if(fonts[i].at("id")==id){lv_dropdown_set_selected(m->list,static_cast<uint32_t>(i));Detail(m);break;}
+        }catch(const std::exception& error){lv_label_set_text(m->status,error.what());}
+    };
+    FontPicker::Open(std::move(options));
+}
 }
 void Close() {if(active)lv_obj_delete(active);}
 void Open(PropertyWindow* properties) {
@@ -36,6 +51,8 @@ void Open(PropertyWindow* properties) {
     label("Add fonts once and reuse them across widgets. Rename or edit a font without changing its widget bindings. Only fonts used on screens are included in exports.");
     m->list=lv_dropdown_create(body);lv_obj_set_width(m->list,LV_PCT(100));lv_obj_add_event_cb(m->list,[](lv_event_t* e){Detail(static_cast<Manager*>(lv_event_get_user_data(e)));},LV_EVENT_VALUE_CHANGED,m);
     BindEditorControl(m->properties->GetKBGroup(),m->list);
+    FontSelection::Bind(m->list,[m]{ChooseProject(m);});
+    Button(body,"Choose project font...",[m]{ChooseProject(m);});
     label("Font name");m->name=lv_textarea_create(body);lv_textarea_set_one_line(m->name,true);lv_obj_set_width(m->name,LV_PCT(100));
     BindEditorControl(m->properties->GetKBGroup(),m->name);
     m->details=label("");

@@ -55,19 +55,39 @@ class AdvancedTests(unittest.TestCase):
         self.lv.FLEX_FLOW = types.SimpleNamespace(COLUMN=1, ROW=2, ROW_WRAP=3)
         self.lv.EVENT.KEY, self.lv.EVENT.DELETE = 7, 8
         self.lv.EVENT.STYLE_CHANGED = 9
-        self.lv.KEY = types.SimpleNamespace(ESC=27)
-        self.lv.TEXT_ALIGN = types.SimpleNamespace(CENTER=1)
+        self.lv.EVENT.SIZE_CHANGED = 10
+        self.lv.EVENT.DRAW_POST, self.lv.EVENT.PREPROCESS = 11, 32768
+        self.lv.PART.SELECTED = 0x30000
+        self.lv.roller.MODE = types.SimpleNamespace(NORMAL=0, INFINITE=1)
+        self.lv.KEY = types.SimpleNamespace(ESC=27, LEFT=20, RIGHT=19, UP=17, DOWN=18)
+        self.lv.TEXT_ALIGN = types.SimpleNamespace(LEFT=0, CENTER=1, RIGHT=2)
         self.lv.buttonmatrix = Matrix
         Obj.set_style_pad_all = lambda obj, value, selector: None
         Obj.set_flex_grow = lambda obj, value: setattr(obj, "grow", value)
         Obj.update_layout = lambda obj: None
         Obj.get_width = lambda obj: obj.width
         Obj.get_height = lambda obj: obj.height
+        Obj.get_x, Obj.get_y = lambda obj: obj.x, lambda obj: obj.y
+        Obj.invalidate = lambda obj: None
+        Obj.get_style_text_color = lambda obj, selector: obj.styles.get(("text_color", selector), 0x778899)
+        def coords(obj, area):
+            area.x1, area.y1 = obj.x, obj.y
+            area.x2, area.y2 = obj.x + obj.width - 1, obj.y + obj.height - 1
+        Obj.get_coords = coords
+        self.lv.area_t = types.SimpleNamespace
+        class DrawLine:
+            def init(self):
+                self.p1, self.p2 = types.SimpleNamespace(x=0, y=0), types.SimpleNamespace(x=0, y=0)
+        self.lv.draw_line_dsc_t = DrawLine
+        self.drawn_ticks = []
+        self.lv.draw_line = lambda layer, dsc: self.drawn_ticks.append((dsc.p1.x, dsc.p1.y, dsc.p2.x, dsc.p2.y))
         Obj.get_screen = lambda obj: obj if obj.parent is None else obj.parent.get_screen()
         default_font = self.lv.font_montserrat_14
         Obj.get_style_text_font = lambda obj, selector: obj.styles.get(("text_font", selector), obj.parent.get_style_text_font(selector) if obj.parent is not None else default_font)
         Obj.send_event = lambda obj, code, parameter: obj.emit(code)
-        Event.get_key = lambda event: 27
+        Event.get_key = lambda event: event.parameter if event.parameter is not None else 27
+        Event.get_layer = lambda event: None
+        Event.stop_processing = lambda event: setattr(event, "stopped", True)
         self.original_delete = Obj.delete
         def deleting(obj):
             if not obj.deleted:
@@ -86,9 +106,306 @@ class AdvancedTests(unittest.TestCase):
         sys.modules.pop("lvgl", None)
         sys.modules.pop("uicreator_advanced", None)
 
+    def test_actions_copy_live_advanced_values(self):
+        source = document()
+        source["variables"] = [{"var": {"name": name, "dataType": kind, "default": default}}
+            for name, kind, default in (("copiedDate", 0, ""), ("copiedCheck", 2, False),
+                ("copiedRadio", 1, 0), ("copiedTime", 0, ""))]
+        source["obj"].extend([
+            {"oid": 6, "par": -1, "base": {}, "timePicker": {"time": "09:30"}},
+            {"oid": 7, "par": -1, "base": {"events": [
+                {"action": "set_variable", "variable": name, "valueSource": "widget",
+                 "targetOid": oid, "property": path}
+                for name, oid, path in (("copiedDate", 4, "/datePicker/date"),
+                    ("copiedCheck", 2, "/checkboxButton/checked"), ("copiedRadio", 1, "/radioGroup/selected"),
+                    ("copiedTime", 6, "/timePicker/time"))]}, "button": {}}])
+        ui = self.UI(source).load()
+        ui.set_advanced_value(ui.get_object(0, 4), "2028-03-17")
+        ui.set_advanced_value(ui.get_object(0, 2), True)
+        ui.set_advanced_value(ui.get_object(0, 1), 1)
+        ui.set_time_picker_time(ui.get_object(0, 6), "22:45")
+        ui.get_object(0, 7).emit(self.lv.EVENT.CLICKED)
+        self.assertEqual(ui.get_variable("copiedDate"), "2028-03-17")
+        self.assertIs(ui.get_variable("copiedCheck"), True)
+        self.assertEqual(ui.get_variable("copiedRadio"), 1)
+        self.assertEqual(ui.get_variable("copiedTime"), "22:45")
+        ui.deinit()
+
+    def test_advanced_slider_values_ticks_bindings_and_live_actions(self):
+        model = {"obj": [{"oid": 1, "par": -1, "base": {"events": [{"event": "value_changed",
+                "action": "set_variable", "variable": "copy", "valueSource": "widget", "property": "/advancedSlider/value"}]},
+                "advancedSlider": {"min": -5, "max": 102, "tick": 10, "value": 45}}],
+            "variables": [{"var": {"name": "level", "dataType": 1, "default": 45, "history": 4,
+                "bindings": [{"screen": 0, "oid": 1, "property": "/advancedSlider/value", "direction": "two-way"}]}},
+                {"var": {"name": "copy", "dataType": 1, "default": 0}}]}
+        ui = self.UI(model).load()
+        root = ui.get_object(0, 1)
+        slider, label = [ui.get_advanced_part(root, name) for name in ("Slider", "Value")]
+        self.assertEqual((ui.get_advanced_value(root), label.text), (45, "45"))
+        self.assertEqual(ui.get_advanced_part(root, "Minimum").text, "-5")
+        self.assertEqual(ui.get_advanced_part(root, "Maximum").text, "102")
+        changes = []
+        root.add_event_cb(lambda event: changes.append(ui.get_advanced_value(root)), self.lv.EVENT.VALUE_CHANGED, None)
+        slider.set_value(59, False)
+        slider.emit(self.lv.EVENT.VALUE_CHANGED)
+        self.assertEqual((slider.get_value(), label.text, ui.get_variable("level"), ui.get_variable("copy")), (55, "55", 55, 55))
+        self.assertEqual(changes, [55])
+        slider.set_value(56, False)
+        slider.emit(self.lv.EVENT.VALUE_CHANGED)
+        self.assertEqual(changes, [55])
+        self.assertEqual(ui.get_history("level"), [55])
+        ui.set_variable("level", 65)
+        self.assertEqual((slider.get_value(), label.text), (65, "65"))
+        self.assertEqual(changes, [55])
+        with self.assertRaises(ValueError): ui.set_variable("level", 66)
+        self.assertEqual(ui.get_history("level"), [55, 65])
+        slider.set_value(101, False)
+        slider.emit(self.lv.EVENT.VALUE_CHANGED)
+        self.assertEqual((ui.get_advanced_value(root), label.text), (102, "102"))
+        for key, expected in ((self.lv.KEY.LEFT, 95), (self.lv.KEY.RIGHT, 102)):
+            event = Event(slider, self.lv.EVENT.KEY, parameter=key)
+            next(callback for callback, code in slider.callbacks if code == self.lv.EVENT.KEY | self.lv.EVENT.PREPROCESS)(event)
+            self.assertTrue(event.stopped)
+            self.assertEqual(ui.get_advanced_value(root), expected)
+        for invalid in (66, -6, 103, 65.5, float("nan"), float("inf")):
+            with self.subTest(value=invalid), self.assertRaises(ValueError): ui.set_advanced_value(root, invalid)
+        root.set_width(380)
+        root.emit(self.lv.EVENT.SIZE_CHANGED)
+        self.assertEqual(label.x + label.width / 2, slider.x + slider.width / 2)
+        root.emit(self.lv.EVENT.DRAW_POST)
+        self.assertGreater(len(self.drawn_ticks), 1)
+        self.assertLessEqual(len(self.drawn_ticks), 21)
+        ui.configure_advanced_slider(root, -5, 102, 10, 45, True, False)
+        slider.set_value(75, False)
+        slider.emit(self.lv.EVENT.VALUE_CHANGED)
+        self.assertEqual((ui.get_advanced_value(root), label.text, slider.get_value()), (45, "45", 45))
+        ui.deinit()
+
+    def test_advanced_slider_validation_bounded_ticks_and_cleanup(self):
+        ui = self.UI({"obj": [{"oid": 1, "par": -1, "base": {}, "advancedSlider": {}}]}).load()
+        root = ui.get_object(0, 1)
+        children = len(root.children)
+        for unused in range(20):
+            ui.configure_advanced_slider(root, -2147483648, -1, 1, -2147483648)
+            self.drawn_ticks.clear()
+            root.emit(self.lv.EVENT.DRAW_POST)
+            self.assertLessEqual(len(self.drawn_ticks), 21)
+        self.assertEqual(len(root.children), children)
+        self.assertEqual(Timer.created, [])
+        for minimum, maximum, tick in ((0, 0, 1), (10, 0, 1), (0, 100, 0), (-2147483648, 2147483647, 1), (0, 10, 1.5)):
+            with self.subTest(minimum=minimum, maximum=maximum, tick=tick), self.assertRaises(ValueError):
+                ui.configure_advanced_slider(root, minimum, maximum, tick, 0)
+            self.assertEqual(ui.get_advanced_value(root), -2147483648)
+        root.delete()
+        with self.assertRaises(ValueError): ui.get_advanced_value(root)
+        ui.deinit()
+
+    def test_float_slider_decimal_steps_readout_and_variable_actions(self):
+        model = {"obj": [{"oid": 1, "par": -1, "base": {"events": [{"event": "value_changed",
+            "action": "set_variable", "variable": "copy", "valueSource": "widget", "property": "/advancedSlider/value"}]},
+            "advancedSlider": {"numberType": "float", "decimalPlaces": 2, "min": -1.5,
+                "max": 1.05, "tick": 0.1, "value": 0.0}}], "variables": [
+            {"var": {"name": "level", "dataType": 3, "default": 0.0, "history": 4,
+                "bindings": [{"screen": 0, "oid": 1, "property": "/advancedSlider/value", "direction": "two-way"}]}},
+            {"var": {"name": "copy", "dataType": 3, "default": 0.0}}]}
+        ui = self.UI(model).load()
+        root = ui.get_object(0, 1)
+        track, label = [ui.get_advanced_part(root, name) for name in ("Slider", "Value")]
+        self.assertEqual((track.minimum, track.maximum, label.text), (-150, 105, "0.00"))
+        self.assertEqual(ui.get_advanced_part(root, "Minimum").text, "-1.50")
+        self.assertEqual(ui.get_advanced_part(root, "Maximum").text, "1.05")
+        track.set_value(25, False)
+        track.emit(self.lv.EVENT.VALUE_CHANGED)
+        self.assertEqual((ui.get_advanced_value(root), ui.get_variable("level"), ui.get_variable("copy")), (0.3, 0.3, 0.3))
+        self.assertEqual(label.text, "0.30")
+        ui.set_variable("level", 0.1)
+        self.assertEqual(label.text, "0.10")
+        for bad in (0.11, 0.100000002, float("nan"), float("inf"), 1.1):
+            before = ui.get_history("level")
+            with self.subTest(value=bad), self.assertRaises(ValueError): ui.set_variable("level", bad)
+            self.assertEqual(ui.get_history("level"), before)
+            self.assertEqual(label.text, "0.10")
+        from array import array
+        ui.set_variable("level", array("f", [0.1])[0])
+        self.assertEqual(label.text, "0.10")
+        ui.set_variable("level", 1.05)
+        self.assertEqual((label.text, track.get_value()), ("1.05", 105))
+        ui.configure_advanced_slider(root, -1.0, 1.0, 0.25, -0.25, number_type="float", decimal_places=2)
+        self.assertEqual(label.text, "-0.25")
+        self.assertEqual(track.get_value(), -25)
+        ui.configure_advanced_slider(root, 2000.0, 2001.0, 0.1, 2000.0, number_type="float", decimal_places=6)
+        ui.set_advanced_value(root, array("f", [2000.1])[0])
+        self.assertEqual((ui.get_advanced_value(root), label.text), (2000.1, "2000.100000"))
+        ui.deinit()
+        for data_type, default in ((1, 0), (2, False), (4, 0)):
+            invalid = copy.deepcopy(model)
+            invalid["variables"][0]["var"].update(dataType=data_type, default=default)
+            with self.subTest(data_type=data_type), self.assertRaises(ValueError): self.UI(invalid).load()
+
+    def test_float_slider_keyboard_no_drift_and_precision_validation(self):
+        ui = self.UI({"obj": [{"oid": 1, "par": -1, "base": {}, "advancedSlider": {
+            "numberType": "float", "decimalPlaces": 1, "min": -1, "max": 1, "tick": 0.1, "value": -0.05}}]}).load()
+        root = ui.get_object(0, 1)
+        track, label = [ui.get_advanced_part(root, name) for name in ("Slider", "Value")]
+        self.assertEqual(label.text, "0.0")
+        callback = next(callback for callback, code in track.callbacks if code == self.lv.EVENT.KEY | self.lv.EVENT.PREPROCESS)
+        for unused in range(10): callback(Event(track, self.lv.EVENT.KEY, parameter=self.lv.KEY.RIGHT))
+        self.assertEqual((ui.get_advanced_value(root), label.text), (1.0, "1.0"))
+        for unused in range(10): callback(Event(track, self.lv.EVENT.KEY, parameter=self.lv.KEY.LEFT))
+        self.assertEqual((ui.get_advanced_value(root), label.text), (0.0, "0.0"))
+        ui.configure_advanced_slider(root, -1.0, 1.0, 0.000001, 0.0, number_type="float", decimal_places=6)
+        for unused in range(100): callback(Event(track, self.lv.EVENT.KEY, parameter=self.lv.KEY.RIGHT))
+        self.assertEqual((ui.get_advanced_value(root), label.text), (0.0001, "0.000100"))
+        for precision in (-1, 7, 2.5, "2"):
+            with self.subTest(precision=precision), self.assertRaises(ValueError):
+                ui.configure_advanced_slider(root, 0, 1, 0.1, 0, number_type="float", decimal_places=precision)
+            self.assertEqual(label.text, "0.000100")
+        with self.assertRaises(ValueError): ui.configure_advanced_slider(root, 0, 1, 0.001, 0, number_type="float", decimal_places=2)
+        with self.assertRaises(ValueError): ui.configure_advanced_slider(root, 0, 3000, 0.000001, 0, number_type="float", decimal_places=6)
+        ui.configure_advanced_slider(root, 0, 100, 1, 50, number_type="integer")
+        self.assertEqual((ui.get_advanced_value(root), label.text), (50, "50"))
+        ui.deinit()
+
     def clock_document(self, **options):
         return {"canvas": {"width": 320, "height": 240}, "obj": [
             {"oid": 7, "par": -1, "base": {}, "clock": options}]}
+
+    def test_time_picker_midnight_noon_switching_intervals_and_bindings(self):
+        model = {"variables": [{"var": {"name": "chosenTime", "dataType": 0, "default": "00:00", "history": 3,
+            "bindings": [{"screen": 0, "oid": 1, "property": "/timePicker/time", "direction": "two-way"}]}}],
+            "obj": [{"oid": 1, "par": -1, "base": {}, "timePicker": {"time": "00:00", "use24Hour": False, "minuteStep": 5}}]}
+        ui = self.UI(model).load()
+        root = ui.get_object(0, 1)
+        self.assertEqual(ui.get_time_picker_display_text(root), "12:00 AM")
+        self.assertIsNone(ui.get_advanced_part(root, "Popup"))
+        self.assertIsNone(ui.get_advanced_part(root, "Minute"))
+        ui.get_advanced_part(root, "Display").emit(self.lv.EVENT.CLICKED)
+        hour, minute, period = [ui.get_advanced_part(root, name) for name in ("Hour", "Minute", "Period")]
+        self.assertEqual((hour.get_selected(), minute.get_selected(), period.get_selected()), (11, 0, 0))
+        self.assertEqual(hour.mode, self.lv.roller.MODE.INFINITE)
+        self.assertEqual(hour.rows, 5)
+        changes = []
+        root.add_event_cb(lambda event: changes.append(ui.get_time_picker_time(root)), self.lv.EVENT.VALUE_CHANGED, None)
+        ui.set_time_picker_time(root, "12:00")
+        self.assertTrue(hour.deleted)
+        self.assertIsNone(ui.get_advanced_part(root, "Popup"))
+        self.assertEqual(ui.get_time_picker_display_text(root), "12:00 PM")
+        ui.open_time_picker(root)
+        hour, minute, period = [ui.get_advanced_part(root, name) for name in ("Hour", "Minute", "Period")]
+        self.assertEqual((hour.get_selected(), period.get_selected()), (11, 1))
+        self.assertFalse(changes)
+        ui.set_time_picker_options(root, True, 15, False)
+        ui.open_time_picker(root)
+        hour, minute, period = [ui.get_advanced_part(root, name) for name in ("Hour", "Minute", "Period")]
+        self.assertTrue(period.has_flag(self.lv.obj.FLAG.HIDDEN))
+        self.assertEqual(hour.get_selected(), 12)
+        ui.set_variable("chosenTime", "23:45")
+        ui.open_time_picker(root)
+        hour, minute, period = [ui.get_advanced_part(root, name) for name in ("Hour", "Minute", "Period")]
+        self.assertEqual((hour.get_selected(), minute.get_selected()), (23, 3))
+        history = ui.get_history("chosenTime")
+        for value in ("24:00", "23:46", "1:30", "12:60", "aa:bb", ""):
+            with self.assertRaises(ValueError): ui.set_variable("chosenTime", value)
+            self.assertEqual(ui.get_variable("chosenTime"), "23:45")
+            self.assertEqual(ui.get_history("chosenTime"), history)
+        minute.set_selected(2, False)
+        minute.emit(self.lv.EVENT.VALUE_CHANGED)
+        self.assertEqual(ui.get_variable("chosenTime"), "23:45")
+        self.assertEqual(ui.get_time_picker_display_text(root), "23:45")
+        self.assertFalse(changes)
+        ui.get_advanced_part(root, "Cancel").emit(self.lv.EVENT.CLICKED)
+        self.assertEqual(ui.get_variable("chosenTime"), "23:45")
+        self.assertEqual(ui.get_history("chosenTime"), history)
+        self.assertTrue(minute.deleted)
+        ui.open_time_picker(root)
+        minute = ui.get_advanced_part(root, "Minute")
+        minute.set_selected(2, False)
+        minute.emit(self.lv.EVENT.VALUE_CHANGED)
+        ui.get_advanced_part(root, "Done").emit(self.lv.EVENT.CLICKED)
+        self.assertEqual(ui.get_variable("chosenTime"), "23:30")
+        self.assertEqual(ui.get_time_picker_display_text(root), "23:30")
+        self.assertEqual(changes, ["23:30"])
+        self.assertIsNone(ui.get_advanced_part(root, "Popup"))
+        ui.set_time_picker_options(root, False, 15, False)
+        ui.open_time_picker(root)
+        hour, minute, period = [ui.get_advanced_part(root, name) for name in ("Hour", "Minute", "Period")]
+        self.assertFalse(period.has_flag(self.lv.obj.FLAG.HIDDEN))
+        self.assertEqual((hour.get_selected(), period.get_selected()), (10, 1))
+        ui.set_time_picker_options(root, False, 15, True)
+        self.assertTrue(ui.get_advanced_part(root, "Display").has_state(self.lv.STATE.DISABLED))
+        self.assertFalse(ui.open_time_picker(root))
+        self.assertEqual(ui.get_time_picker_time(root), "23:30")
+        self.assertEqual(changes, ["23:30"])
+        with self.assertRaises(ValueError): ui.set_time_picker_options(root, False, 20, False)
+        self.assertTrue(root.has_state(self.lv.STATE.DISABLED))
+        ui.deinit()
+
+    def test_time_picker_popup_dismissal_cleanup_and_external_updates(self):
+        model = {"canvas": {"width": 240, "height": 240}, "obj": [{"oid": 1, "par": -1, "base": {},
+            "timePicker": {"time": "09:30"}}]}
+        ui = self.UI(model).load()
+        root = ui.get_object(0, 1)
+        callbacks = len(ui._callbacks)
+        for dismissal in ("outside", "escape", "cancel", "done", "external", "deleted"):
+            self.assertTrue(ui.open_time_picker(root))
+            popup = ui.get_advanced_part(root, "Popup")
+            picker = ui.get_advanced_part(root, "Picker")
+            self.assertLessEqual(picker.get_width(), 224)
+            self.assertLessEqual(picker.get_height(), 224)
+            minute = ui.get_advanced_part(root, "Minute")
+            minute.set_selected(40, False)
+            minute.emit(self.lv.EVENT.VALUE_CHANGED)
+            if dismissal == "outside": popup.emit(self.lv.EVENT.CLICKED)
+            elif dismissal == "escape": minute.emit(self.lv.EVENT.KEY)
+            elif dismissal == "cancel": ui.close_time_picker(root)
+            elif dismissal == "done":
+                # Restore the original draft; Done must not emit for no change.
+                minute.set_selected(30, False)
+                minute.emit(self.lv.EVENT.VALUE_CHANGED)
+                self.assertTrue(ui.confirm_time_picker(root))
+            elif dismissal == "external": ui.set_time_picker_time(root, "09:30")
+            else: popup.delete()
+            self.assertTrue(popup.deleted)
+            self.assertIsNone(ui.get_advanced_part(root, "Popup"))
+            self.assertIsNone(ui.get_advanced_part(root, "Minute"))
+            self.assertEqual(ui.get_time_picker_time(root), "09:30")
+            self.assertEqual(ui.get_time_picker_display_text(root), "9:30 AM")
+            self.assertEqual(len(ui._callbacks), callbacks)
+        ui.open_time_picker(root)
+        popup = ui.get_advanced_part(root, "Popup")
+        root.delete()
+        self.assertTrue(popup.deleted)
+        ui.deinit()
+
+    def test_time_picker_delete_uses_state_after_entry_or_proxy_is_invalid(self):
+        for mode in ("detached-entry", "invalid-proxy-equality"):
+            model = document()
+            model["obj"].append({"oid": 6, "par": -1, "base": {}, "timePicker": {"time": "09:30"}})
+            ui = self.UI(model).load()
+            root = ui.get_object(0, 6)
+            ui.open_time_picker(root)
+            popup = ui.get_advanced_part(root, "Popup")
+            data = ui._advanced._find(root)[1]
+            if mode == "detached-entry":
+                ui._advanced.entries = [entry for entry in ui._advanced.entries if entry[1] != "timePicker"]
+                root.delete()
+            else:
+                # Real native proxies can compare equal after LVGL clears
+                # their pointers while deleting earlier screen children.
+                old_equal = Obj.__dict__.get("__eq__")
+                Obj.__eq__ = lambda left, right: True
+                try:
+                    root.delete()
+                finally:
+                    if old_equal is None: del Obj.__eq__
+                    else: Obj.__eq__ = old_equal
+            self.assertTrue(popup.deleted)
+            self.assertIsNone(data["popup"])
+            self.assertFalse(data["popupCallbacks"])
+            self.assertNotIn("Minute", data["parts"])
+            # Repeated cleanup must not consult a registry or native pointer.
+            self.assertFalse(ui._advanced._close_time_state(data))
+            ui.deinit()
 
     def test_clock_formats_refresh_and_midnight(self):
         local = [2028, 2, 29, 0, 5, 0, 1, 60]

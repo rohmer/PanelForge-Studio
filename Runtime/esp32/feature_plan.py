@@ -31,7 +31,8 @@ CUSTOM = {"textBox": "LVSERIAL_USE_TEXTBOX", "layerView": "LVSERIAL_USE_LAYERVIE
           "advancedKeyboard": "LVSERIAL_USE_ADVANCED_KEYBOARD",
           "radioGroup": "LVSERIAL_USE_RADIO_GROUP", "checkboxButton": "LVSERIAL_USE_CHECKBOX_BUTTON",
           "labeledCheckbox": "LVSERIAL_USE_LABELED_CHECKBOX", "datePicker": "LVSERIAL_USE_DATE_PICKER",
-          "menu": "LVSERIAL_USE_MENU", "clock": "LVSERIAL_USE_CLOCK"}
+          "menu": "LVSERIAL_USE_MENU", "clock": "LVSERIAL_USE_CLOCK", "timePicker": "LVSERIAL_USE_TIME_PICKER",
+          "advancedSlider": "LVSERIAL_USE_ADVANCED_SLIDER"}
 CUSTOM_DEPENDENCIES = {
     "textBox": {"FLEX", "LABEL", "BUTTON", "TEXTAREA"},
     "layerView": {"FLEX", "LABEL", "BUTTON"},
@@ -43,6 +44,8 @@ CUSTOM_DEPENDENCIES = {
     "datePicker": {"BUTTON", "LABEL", "FLEX", "CALENDAR", "CALENDAR_HEADER_ARROW"},
     "menu": {"BUTTON", "LABEL", "FLEX"},
     "clock": {"LABEL"},
+    "timePicker": {"ROLLER"},
+    "advancedSlider": {"SLIDER", "LABEL"},
 }
 CUSTOM_SOURCES = {"LVSERIAL_USE_ADVANCED_KEYBOARD": [keyboard_dependency.PREFIX + "/src/" + name for name in (
     "Key.cpp", "Keyboard.cpp", "TypingView.cpp", "SuggestionText.cpp", "Utf8Fold.cpp", "AdvancedKeyboard.cpp", "KeyboardFont.c")]}
@@ -572,6 +575,54 @@ def analyze_projects(documents: list[dict], *, color_depth=16, default_font=14) 
                         if compact:
                             custom.add("LVSERIAL_USE_CLOCK_COMPACT_FONT")
                             reasons.setdefault("LVSERIAL_USE_CLOCK_COMPACT_FONT", set()).add(path or "clock")
+                    if kind == "timePicker":
+                        settings = value[kind]
+                        for field in ("use24Hour", "disabled"):
+                            if type(settings.get(field, False)) is not bool:
+                                raise ValueError("Time picker " + field + " must be a boolean")
+                        step = settings.get("minuteStep", 1)
+                        time_value = settings.get("time", "09:30")
+                        if type(step) is not int or step not in (1, 5, 10, 15, 20, 30):
+                            raise ValueError("Time picker minute interval must be 1, 5, 10, 15, 20 or 30")
+                        if not isinstance(time_value, str) or not re.fullmatch(r"[0-9]{2}:[0-9]{2}", time_value):
+                            raise ValueError("Time picker must use canonical HH:mm")
+                        if int(time_value[:2]) > 23 or int(time_value[3:]) > 59 or int(time_value[3:]) % step:
+                            raise ValueError("Time picker must have a valid time aligned to the minute interval")
+                    if kind == "advancedSlider":
+                        settings = value[kind]
+                        mode = settings.get("numberType", "integer")
+                        if mode not in ("integer", "float"):
+                            raise ValueError("Advanced slider number type must be integer or float")
+                        places = settings.get("decimalPlaces", 2 if mode == "float" else 0)
+                        if type(places) is not int or not 0 <= places <= 6:
+                            raise ValueError("Advanced slider decimal places must be 0 through 6")
+                        places = places if mode == "float" else 0
+                        minimum, maximum, tick, current = (settings.get(key, default)
+                            for key, default in (("min", 0), ("max", 100), ("tick", 1), ("value", 50)))
+                        if any(type(item) not in (int, float) or not math.isfinite(item)
+                               for item in (minimum, maximum, tick, current)):
+                            raise ValueError("Advanced slider values must be finite numbers")
+                        scale = 10 ** places
+                        def slider_units(number):
+                            scaled = number * scale
+                            if not math.isfinite(scaled) or not -(1 << 31) - .5 <= scaled <= (1 << 31) - .5:
+                                raise ValueError("Advanced slider values must fit signed 32-bit scaled storage")
+                            rounded = math.floor(scaled + .5)
+                            if not -(1 << 31) <= rounded < (1 << 31):
+                                raise ValueError("Advanced slider values must fit signed 32-bit scaled storage")
+                            tolerance = abs(scaled) * 2.220446049250313e-16 * 8 + 1e-9
+                            canonical_f32 = struct.unpack("<f", struct.pack("<f", rounded / scale))[0]
+                            if abs(scaled - rounded) > tolerance and number != canonical_f32:
+                                raise ValueError("Advanced slider values must fit the selected decimal precision")
+                            return rounded
+                        low, high, step = map(slider_units, (minimum, maximum, tick))
+                        if mode == "integer":
+                            slider_units(current)
+                        if high <= low or high - low > (1 << 31) - 1 or step <= 0:
+                            raise ValueError("Advanced slider needs an increasing 32-bit scaled range and positive tick interval")
+                        for field, default in (("disabled", False), ("showTicks", True)):
+                            if type(settings.get(field, default)) is not bool:
+                                raise ValueError("Advanced slider " + field + " must be a boolean")
                     if kind == "advancedKeyboard":
                         settings = value[kind]
                         for language_profile in trie_assets.language_profiles(settings):

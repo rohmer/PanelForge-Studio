@@ -23,7 +23,7 @@ void ValidateFeatures(const nlohmann::json &document)
         {"chart","chart"},{"table","table"},{"scale","scale"},{"keyboard","keyboard"},
         {"tabview","tabview"},{"tileview","tileview"},{"window","window"},{"messagebox","messagebox"},
         {"imagebutton","imagebutton"},{"textBox","textBox"},{"layerView","layerView"},
-        {"barcode","barcode"},{"qrcode","qrcode"},{"advancedKeyboard","advancedKeyboard"},{"clock","clock"}};
+        {"barcode","barcode"},{"qrcode","qrcode"},{"advancedKeyboard","advancedKeyboard"},{"clock","clock"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"}};
     auto walk=[&](const auto& self,const json& value)->void {
         if(value.is_object()) {
             if(value.contains("base") && value["base"].is_object()) {
@@ -34,6 +34,10 @@ void ValidateFeatures(const nlohmann::json &document)
                     if(value.contains(code)) Serialization::CodeWidgets::Normalize(code,value[code]);
                 if(value.contains("advancedKeyboard"))
                     Serialization::AdvancedKeyboard::Normalize(value["advancedKeyboard"]);
+                if(value.contains("timePicker"))
+                    Serialization::AdvancedControls::Normalize("timePicker",value["timePicker"]);
+                if(value.contains("advancedSlider"))
+                    Serialization::AdvancedControls::Normalize("advancedSlider",value["advancedSlider"]);
                 if(value.contains("clock")) {
                     const auto settings=Serialization::AdvancedControls::Normalize("clock",value["clock"]);
 #if !LVSERIAL_USE_CLOCK_COMPACT_FONT

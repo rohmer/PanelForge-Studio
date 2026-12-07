@@ -15,9 +15,16 @@
 #include "../ProjectThemes/DesignContext.h"
 #include "../Components/ComponentLibrary.h"
 #include "../ProjectThemes/ThemeGallery.h"
+#include "../Symbols/SymbolAssets.h"
+#include "../Symbols/SymbolPicker.h"
+#include "../Fonts/FontPicker.h"
+#include "../Fonts/FontSelection.h"
+#include "../Symbols/SymbolResize.h"
 #include "../Interactions/InteractionEditor.h"
+#include "PropertyWindows/AdvancedProperties.h"
 #include "../Validation/ScreenValidation.h"
 #include <Serialization/PersistentSettings.h>
+#include <Serialization/AdvancedControls.h>
 #include "ProductWindows.h"
 #include "../Utils/EditorDocking.h"
 #include "../Utils/NativeFileDialog.h"
@@ -224,6 +231,9 @@ namespace
 UI::~UI()
 {
 #if LVGL_VERSION_MAJOR >= 9
+    SymbolPicker::Close();
+    FontPicker::Close();
+    CloseScreenRename();
     FinishResizeGesture();
     DestroyResizeCursors();
 #endif
@@ -576,6 +586,9 @@ UndoHistory::State UI::CaptureHistory() const {
 }
 void UI::BeginEdit(const void* key,bool coalesce) {
     if(restoringHistory)return;
+    // Editor dialog/search drafts must not materialize an untouched page or
+    // enter project history; their Apply action owns the authored edit.
+    if(!editDepth&&((screenRenameField&&key==screenRenameField)||SymbolPicker::IsDraftControl(key)||FontPicker::IsDraftControl(key)))return;
     if(editDepth++==0) {
         editKey=key;editCoalesces=coalesce;
         if(!coalesce)history.BreakGroup();
@@ -664,6 +677,7 @@ void UI::InstallProject(Serialization::LoadedProject restored,int selection) {
                 toolTray->RefreshKeyboardBindings();
                 const auto adopted=tree->GetObjects();
                 propertyWindow->SetSelectedObject(selection>=0 && size_t(selection)<adopted.size()?adopted[selection]:simWindow->GetDrawSurface());
+                for(auto* object:adopted)if(SymbolAssets::IsButton(object))SymbolResize::Bind(object);
                 screenContentDirty=screenRecords.empty();InvalidateDocument();RefreshScreensDock();
                 toolBar->RefreshVariableContext(CachedDocument(), true);
 }
@@ -729,6 +743,19 @@ bool UI::Redo() {
     catch(const std::exception& e){std::cerr<<"Redo: "<<e.what()<<'\n';return false;}
 }
 bool UI::HandleShortcut(int key,bool control,bool shift,bool alt) {
+    if(FontPicker::IsOpen()){
+        if(!control&&!alt&&key==SDLK_ESCAPE){FontPicker::Close();return true;}
+        if(alt||key==SDLK_F5||key==SDLK_F6||(control&&(key=='n'||key=='o'||key=='s'||key=='p'||key=='f'||key=='z'||key=='y'||key=='d')))return true;
+    }else if(!Running()&&FontSelection::HandleKey(key,control,shift,alt))return true;
+    if(SymbolPicker::IsOpen()){
+        if(!control&&!alt&&key==SDLK_ESCAPE){SymbolPicker::Close();return true;}
+        if(alt||key==SDLK_F5||key==SDLK_F6||(control&&(key=='n'||key=='o'||key=='s'||key=='p'||key=='f'||key=='z'||key=='y'||key=='d')))return true;
+    }
+    if(screenRenameField){
+        if(!control&&!alt&&key==SDLK_ESCAPE){CloseScreenRename();return true;}
+        if(!control&&!alt&&(key==SDLK_RETURN||key==SDLK_KP_ENTER)){ConfirmScreenRename();return true;}
+        if(alt||key==SDLK_F5||key==SDLK_F6||(control&&(key=='n'||key=='o'||key=='s'||key=='p'||key=='f'||key=='z'||key=='y')))return true;
+    }
     if (AppUpdateWindow::ActiveWindow()) return AppUpdateWindow::HandleKey(key) || control || alt || key == SDLK_F5 || key == SDLK_F6;
     if (toolBar->VariableDialogOpen()) {
         if (key == SDLK_ESCAPE && !control && !alt) { toolBar->CancelVariableConnection(); return true; }
@@ -758,6 +785,19 @@ bool UI::HandleShortcut(int key,bool control,bool shift,bool alt) {
         if (menu) { MenuAction(std::string("menu:") + menu); return true; }
     }
     if (menuPopup) return HandleMenuKey(key, control, shift);
+    if(Running()&&!fileDialog&&!control&&!alt&&key==SDLK_ESCAPE){
+        auto* runtime=RunRuntime();auto* screen=lvgl_runtime_screen(runtime,lvgl_runtime_active_screen(runtime));
+        lv_obj_t* picker=nullptr;int popupIndex=-1;
+        const auto findPopup=[&](const auto& self,lv_obj_t* object)->void{
+            const auto* type=Serialization::AdvancedControls::Type(object);
+            if(type&&std::string(type)=="timePicker")if(auto* popup=Serialization::AdvancedControls::Part(object,"Popup")){
+                const int index=lv_obj_get_index(popup);if(!lv_obj_is_hidden(popup)&&index>popupIndex){picker=object;popupIndex=index;}
+            }
+            for(uint32_t i=0;i<lv_obj_get_child_count(object);++i)self(self,lv_obj_get_child(object,i));
+        };
+        if(screen)findPopup(findPopup,screen);
+        if(picker){ui_adv_time_close(picker);return true;}
+    }
     if(!control && !alt && (key==SDLK_F6 || (Running() && key==SDLK_ESCAPE))) {MenuAction("run-toggle");return true;}
     if(Running() && !(control && (key=='s' || key=='o' || key=='n')))return false;
     if(key==SDLK_F5 && !control && !alt && !fileDialog && !lv_obj_get_child_count(lv_layer_top())) {MenuAction("debug-screen");return true;}
@@ -789,6 +829,9 @@ bool UI::HandleShortcut(int key,bool control,bool shift,bool alt) {
 
 void UI::CloseDocument()
 {
+    SymbolPicker::Close();
+    FontPicker::Close();
+    if(!applyingDocument&&!switchingScreen)CloseScreenRename();
     FinishResizeGesture();
     if(!applyingDocument && !switchingScreen && !restoringHistory) SquareLineImportWindow::Close();
     if(propertyWindow->ShowingProjectProperties())propertyWindow->SetSelectedObject(simWindow->GetDrawSurface());
@@ -873,10 +916,21 @@ void UI::ShowFileDialog(bool save, bool binary, bool cCode, bool microPython, bo
 void UI::MenuAction(const std::string& action)
 {
     if (nativeProjectDialogOpen) return;
+    if (action == "documentation") {
+        CloseMenu();
+        CommandPalette::Close();
+        if (!SDL_OpenURL(ProductInfo::DocumentationUrl))
+            ProductWindows::Message("Documentation", std::string("Could not open the documentation in your browser.\n\nOpen this address:\n") + ProductInfo::DocumentationUrl);
+        return;
+    }
     if (action == "cut" || action == "copy" || action == "paste") {
         CloseMenu(); ClipboardAction(action); return;
     }
     FinishResizeGesture();
+#if LVGL_VERSION_MAJOR >= 9
+    if(action.rfind("menu:",0)!=0 && action.rfind("view:",0)!=0 && action!="commands" && action!="property-search" && action!="cancel-file" &&
+       !AdvancedProperties::CommitPendingSliderEdit(propertyWindow)){CloseMenu();return;}
+#endif
     if(!InteractionEditor::BeforeAction(action)){CloseMenu();return;}
     if(action!="commands"&&action!="property-search")CommandPalette::Close();
     ProductWindows::Close();
@@ -931,6 +985,7 @@ void UI::MenuAction(const std::string& action)
     else if(action=="performance")PerformanceWindow::Open({[this]{return runPreview.Metrics();},[this](bool enabled){runPreview.SetProfilingEnabled(enabled);},[this](const std::string& text,unsigned iterations){return runPreview.BenchmarkPrediction(text,iterations);},propertyWindow->GetKBGroup()});
     else if(action=="commands"||action=="property-search")OpenCommandPalette(action=="property-search");
     else if(action=="screen-add")AddScreen();
+    else if(action=="screen-rename")OpenScreenRename(screenContextTarget);
     else if(action=="screen-flow")ScreenFlowWindow::Open({[this]{return ProjectDocument();},[this](json document){ApplyDocument(std::move(document));},[this](size_t index){SelectScreen(index);},[this]{MenuAction("run-application");},propertyWindow->GetKBGroup()});
     else if(action=="problems"){EditorWindow::Show(toolBar->GetWindow());lv_tabview_set_active(toolBar->GetTabView(),2,LV_ANIM_OFF);ProblemsPanel::Refresh(problemsDock);}
     else if (action == "events-editor") InteractionEditor::Open(propertyWindow,[this]{return ProjectDocument();});
@@ -1002,7 +1057,7 @@ void UI::MenuAction(const std::string& action)
     else if (action == "delete") {FinishSelectionGesture();propertyWindow->DeleteSelectedObject();}
     else if(action=="undock")UndockSelection();
     else if (action == "exit") { closeApproved = true; SDL_Event event{}; event.type = SDL_EVENT_QUIT; SDL_PushEvent(&event); }
-    else if (action == "cancel-file") { ProductWindows::Close();if (fileDialog) {EditorWindow::ReleaseFocus(fileDialog);lv_obj_delete(fileDialog);} fileDialog = nullptr; projectPathField = nullptr; exportTarget = nullptr; pendingAction.clear(); }
+    else if (action == "cancel-file") { if(screenRenameOverlay){CloseScreenRename();return;}ProductWindows::Close();if (fileDialog) {EditorWindow::ReleaseFocus(fileDialog);lv_obj_delete(fileDialog);} fileDialog = nullptr; projectPathField = nullptr; exportTarget = nullptr; pendingAction.clear(); }
     else if (action == "save-pending")
     {
         const auto next = pendingAction; MenuAction("cancel-file");
@@ -1424,6 +1479,12 @@ void UI::FitCanvas()
 }
 bool UI::CanvasEvent(const SDL_Event &event)
 {
+    if(FontPicker::IsOpen()&&event.type==SDL_EVENT_KEY_DOWN&&
+       HandleShortcut(static_cast<int>(event.key.key),uicreator_sdl3_primary_modifier(event.key.mod),
+           (event.key.mod&SDL_KMOD_SHIFT)!=0,(event.key.mod&SDL_KMOD_ALT)!=0))return true;
+    if(!Running()&&!FontPicker::IsOpen()&&event.type==SDL_EVENT_KEY_DOWN&&
+       FontSelection::HandleKey(static_cast<int>(event.key.key),uicreator_sdl3_primary_modifier(event.key.mod),
+           (event.key.mod&SDL_KMOD_SHIFT)!=0,(event.key.mod&SDL_KMOD_ALT)!=0))return true;
     if (LinePointEvent(event)) return true;
     if (ResizeEvent(event)) return true;
     if (AppUpdateWindow::ActiveWindow()) {
@@ -1433,11 +1494,18 @@ bool UI::CanvasEvent(const SDL_Event &event)
         AppUpdateWindow::Close();
     }
     if(CommandPalette::HandleEvent(event))return true;
+    if(!Running()&&FontSelection::HandleEvent(event))return true;
+    if(screenRenameField && event.type==SDL_EVENT_KEY_DOWN &&
+       (event.key.key==SDLK_ESCAPE||event.key.key==SDLK_RETURN||event.key.key==SDLK_KP_ENTER) &&
+       !(event.key.mod&(SDL_KMOD_CTRL|SDL_KMOD_GUI|SDL_KMOD_ALT))){
+        HandleShortcut(static_cast<int>(event.key.key),false,false,false);return true;
+    }
     if (menuPopup && (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
         event.button.button == SDL_BUTTON_RIGHT) {
         if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) CloseMenu();
         return true;
     }
+    if(ScreensPanelEvent(event))return true;
     if(!menuPopup&&!fileDialog&&!Running()&&PreviewProfiles::HandleEvent(event))return true;
     if (event.type == SDL_EVENT_KEY_DOWN) swallowMenuText = false;
     if ((event.type == SDL_EVENT_TEXT_INPUT || event.type == SDL_EVENT_TEXT_EDITING) && (menuPopup || swallowMenuText)) {

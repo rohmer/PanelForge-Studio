@@ -1,6 +1,7 @@
 #pragma once
 #include "../../3rdParty/JSON/json.hpp"
 #include "InteractionEvents.h"
+#include "LVVariable.h"
 #include <lvgl/lvgl.h>
 #include <functional>
 #include <map>
@@ -14,6 +15,11 @@ using json = nlohmann::json;
 // Actions are plain data. They are never installed by the authoring loader.
 json Normalize(const json& events);
 bool ConditionMatches(const json& condition, const std::function<json(const std::string&)>& read);
+// Value sources are explicit, typed data properties; presentation fields and
+// arbitrary JSON paths are deliberately excluded.
+std::vector<VariableBindingProperty> WidgetValueProperties(const json& widget, VariableType type);
+void ValidateWidgetValueAction(const json& action, const json& widget, const VariableData& variable);
+json ReadWidgetValue(lv_obj_t* object, const std::string& property, const json& exemplar);
 
 // Resolve authored IDs to borrowed objects while editing. Deleted targets become
 // an explicit broken reference, rather than silently targeting another widget.

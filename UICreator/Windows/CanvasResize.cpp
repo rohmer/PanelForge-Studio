@@ -5,6 +5,8 @@
 #include <Serialization/LVObject.h>
 #include <Serialization/NativeStyles.h>
 #include <Serialization/ObjectSerializer.h>
+#include "../Symbols/SymbolAssets.h"
+#include "../Symbols/SymbolResize.h"
 #include <algorithm>
 #include <cmath>
 #include <type_traits>
@@ -128,10 +130,19 @@ void UI::FinishResizeGesture(bool cancel)
         if (gesture.moved) {
             if (lv_obj_is_valid(gesture.object)) {
                 if (cancel) {
+                    if(gesture.symbol)SymbolResize::Suspend(gesture.object,true);
                     if (gesture.line.is_object()) Serialization::BasicWidgets::Apply(gesture.object, gesture.line);
                     if (gesture.base.contains("nativeStyles"))
                         Serialization::NativeStyles::RemoveMissingLocalProperties(gesture.object, gesture.base["nativeStyles"]);
                     Serialization::LVObject::FromJSON(gesture.base, gesture.object);
+                    // Parent sizing also scales its symbol. Restore the exact
+                    // child snapshot after reversing the parent size so Escape
+                    // cannot leave rounding or alignment changes behind.
+                    if(gesture.symbol && lv_obj_is_valid(gesture.symbol)) {
+                        Serialization::LVObject::FromJSON(gesture.symbolBase,gesture.symbol);
+                        SymbolResize::Rebase(gesture.object);
+                    }
+                    if(gesture.symbol)SymbolResize::Suspend(gesture.object,false);
                 }
                 const auto selected = propertyWindow->SelectedObjects();
                 propertyWindow->SetSelection(selected);
@@ -225,7 +236,12 @@ bool UI::ResizeEvent(const SDL_Event& event)
     const auto objects = propertyWindow->GetObjectTree()->GetObjects();
     lv_obj_t* target = nullptr;
     unsigned edges = 0;
-    for (auto* object = hit; object && object != simWindow->GetDrawSurface(); object = lv_obj_get_parent(object)) {
+    // A button's symbol can cover its border after independent editing. Keep
+    // the selected button's handles usable even when that image is hit first.
+    for(auto* selected:propertyWindow->SelectedObjects())
+        if(SymbolAssets::IsButton(selected)&&Resizable(selected)&&Ancestor(selected,hit)&&
+           (edges=HitEdges(selected,x,y))){target=selected;break;}
+    for (auto* object = target?nullptr:hit; object && object != simWindow->GetDrawSurface(); object = lv_obj_get_parent(object)) {
         if (std::find(objects.begin(), objects.end(), object) != objects.end() && Resizable(object) &&
             (edges = HitEdges(object, x, y))) { target = object; break; }
     }
@@ -249,6 +265,11 @@ bool UI::ResizeEvent(const SDL_Event& event)
     gesture.bounds = Bounds(target);
     const auto record = Serialization::ObjectSerializer::SerializeObject(target);
     gesture.base = record.at("base");
+    if(SymbolAssets::IsButton(target)) {
+        SymbolResize::Rebase(target);
+        gesture.symbol=SymbolAssets::ButtonSymbol(target);
+        if(gesture.symbol)gesture.symbolBase=Serialization::LVObject::ToJSON(gesture.symbol);
+    }
     if (record.contains("line")) gesture.line = record.at("line");
     for (auto* parent = lv_obj_get_parent(target); parent; parent = lv_obj_get_parent(parent)) {
         gesture.parentScaleX *= lv_obj_get_style_transform_scale_x(parent, LV_PART_MAIN) / 256.0;

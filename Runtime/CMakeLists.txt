@@ -154,6 +154,21 @@ if(BUILD_TESTING AND TARGET UICreatorCodeGenFixture)
         -P "${PROJECT_SOURCE_DIR}/Tests/Integration/Runtime/Minimal/VerifyAdvancedControls.cmake")
     set_tests_properties(LVGLRuntimeAdvancedControlsMinimal PROPERTIES TIMEOUT 240 DEPENDS UICreatorAdvancedControls
         LABELS "functional;firmware;protobuf;minimal;advanced-controls")
+    add_test(NAME LVGLRuntimeTimePickerMinimal COMMAND "${CMAKE_COMMAND}"
+        "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" "-DBINARY_DIR=${PROJECT_BINARY_DIR}/minimal-time-picker-runtime"
+        "-DPROJECT_FILE=${PROJECT_BINARY_DIR}/time-picker-tests/fixture.pb"
+        "-DPYTHON=${Python3_EXECUTABLE}" "-DPARENT_GENERATOR=${CMAKE_GENERATOR}"
+        "-DPARENT_TOOLCHAIN=${CMAKE_TOOLCHAIN_FILE}" "-DPARENT_EMULATOR_SETTINGS=${controls_minimal_emulator_settings}"
+        -P "${PROJECT_SOURCE_DIR}/Tests/Integration/Runtime/Minimal/VerifyTimePicker.cmake")
+    set_tests_properties(LVGLRuntimeTimePickerMinimal PROPERTIES TIMEOUT 240 FIXTURES_REQUIRED TimePickerFixture
+        LABELS "functional;firmware;time-picker;protobuf;minimal")
+    add_test(NAME LVGLRuntimeAdvancedSliderMinimal COMMAND "${CMAKE_COMMAND}"
+        "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" "-DBINARY_DIR=${PROJECT_BINARY_DIR}/minimal-advanced-slider-runtime"
+        "-DPYTHON=${Python3_EXECUTABLE}" "-DPARENT_GENERATOR=${CMAKE_GENERATOR}"
+        "-DPARENT_TOOLCHAIN=${CMAKE_TOOLCHAIN_FILE}" "-DPARENT_EMULATOR_SETTINGS=${controls_minimal_emulator_settings}"
+        -P "${PROJECT_SOURCE_DIR}/Tests/Integration/Runtime/Minimal/VerifyAdvancedSlider.cmake")
+    set_tests_properties(LVGLRuntimeAdvancedSliderMinimal PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE
+        LABELS "functional;firmware;advanced-slider;protobuf;minimal")
     if(TARGET LVGLClockTests)
         add_test(NAME LVGLRuntimeClockMinimal COMMAND "${CMAKE_COMMAND}"
             "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" "-DBINARY_DIR=${PROJECT_BINARY_DIR}/minimal-clock"

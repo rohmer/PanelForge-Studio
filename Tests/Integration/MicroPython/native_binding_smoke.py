@@ -183,6 +183,42 @@ app.show_screen(1)
 cleanup(app)
 results.append("variable history replay, fanout, two-way events, typed validation and actions")
 
+print("Checking live widget-value actions")
+app = UI({"variables": [{"var": {"name": name, "dataType": kind, "default": initial,
+                               "history": 2}}
+                       for name, kind, initial in (("copiedText", 0, ""), ("copiedNumber", 1, 0),
+                                                   ("copiedCheck", 2, False))], "screens": [{"obj": [
+    {"oid": 1, "par": -1, "base": {"events": [{"event": "ready", "action": "set_variable",
+        "variable": "copiedText", "valueSource": "widget", "targetOid": -1,
+        "property": "/textarea/text"}]}, "textarea": {"text": "Initial"}},
+    {"oid": 2, "par": -1, "base": {"events": [
+        {"event": "clicked", "action": "set_variable", "variable": "copiedNumber",
+         "valueSource": "widget", "targetOid": 3, "targetScreen": 1, "property": "/slider/value"},
+        {"event": "clicked", "action": "set_variable", "variable": "copiedCheck",
+         "valueSource": "widget", "targetOid": 4, "property": "/base/checked"}]}, "button": {}},
+    {"oid": 4, "par": -1, "base": {}, "switch": {}}]},
+    {"obj": [{"oid": 3, "par": -1, "base": {}, "slider": {"min": 0, "max": 100, "value": 12}}]}]}).load()
+entry, button, toggle, slider = (app.get_object(screen, oid) for screen, oid in ((0, 1), (0, 2), (0, 4), (1, 3)))
+entry.set_text("Live caf\u00e9")
+entry.send_event(lv.EVENT.READY, None)
+assert app.get_variable("copiedText") == "Live caf\u00e9"
+slider.set_value(61, False)
+toggle.add_state(lv.STATE.CHECKED)
+button.send_event(lv.EVENT.CLICKED, None)
+assert app.get_variable("copiedNumber") == 61
+assert app.get_variable("copiedCheck") is True
+assert app.get_history("copiedText") == ["Live caf\u00e9"]
+print("Checking deleted widget-value source")
+slider.delete()
+button.send_event(lv.EVENT.CLICKED, None)
+assert "missing widget" in app.last_action_error()
+assert app.get_variable("copiedNumber") == 61
+assert app.get_history("copiedNumber") == [61]
+print("Checking widget-value cleanup")
+collect_and_render()
+cleanup(app)
+results.append("live widget-value actions, original event source, cross-screen reads and deleted-source protection")
+
 samples = [
     ("text", "Unicode \u00e9", {"nativeStyles": [{"selector": 0, "values": {"text_font": "montserrat_16", "text_color": 0x123456}}]}),
     ("button", {"text": "Action", "toggle": True}, {}),

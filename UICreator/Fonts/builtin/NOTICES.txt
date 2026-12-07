@@ -1,9 +1,321 @@
 # Bundled font notices
 
-The original four user-provided TTF files retain their embedded notices.
-Eight additional open-source regular faces are redistributed unmodified under
-the SIL Open Font License 1.1, with each full upstream license alongside its TTF.
-Original TTF bytes and embedded naming notices are preserved in all cases.
+The original four user-provided fonts retain their embedded notices.
+The 148 open-source regular faces are original upstream files, redistributed
+under SIL Open Font License 1.1. Full licenses are included beside each TTF.
+
+Abel Regular
+------------
+Original filename: Abel-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/abel/Abel-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: abel-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, Matthew Desmond (http://www.madtype.com | mattdesmond@gmail.com), with Reserved Font Name Abel.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Abril Fatface Regular
+---------------------
+Original filename: AbrilFatface-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/abrilfatface/AbrilFatface-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: abril-fatface-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Alata Regular
+-------------
+Original filename: Alata-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/alata/Alata-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: alata-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Alata Project Authors (https://github.com/SorkinType/Alata)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Albert Sans Regular
+-------------------
+Original filename: AlbertSans[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/albertsans/AlbertSans%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: albert-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2021 The Albert Sans Project Authors (https://github.com/usted/Albert-Sans)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Alegreya Regular
+----------------
+Original filename: Alegreya[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/alegreya/Alegreya%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: alegreya-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Alegreya Sans Regular
+---------------------
+Original filename: AlegreyaSans-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/alegreyasans/AlegreyaSans-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: alegreya-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Alfa Slab One Regular
+---------------------
+Original filename: AlfaSlabOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/alfaslabone/AlfaSlabOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: alfa-slab-one-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Allura Regular
+--------------
+Original filename: Allura-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/allura/Allura-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: allura-regular-OFL.txt)
+
+Copyright:
+Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Amatic SC Regular
+-----------------
+Original filename: AmaticSC-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/amaticsc/AmaticSC-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: amatic-sc-regular-OFL.txt)
+
+Copyright:
+Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Anton Regular
+-------------
+Original filename: Anton-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/anton/Anton-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: anton-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Architects Daughter Regular
+---------------------------
+Original filename: ArchitectsDaughter-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/architectsdaughter/ArchitectsDaughter-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: architects-daughter-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+Embedded license text:
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.  This license is copied below, and is also available with a FAQ at:  http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Embedded license URL:
+ http://scripts.sil.org/OFL
+
+Arvo Regular
+------------
+Original filename: Arvo-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/arvo/Arvo-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: arvo-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2010 Anton Koovit.
+
+Embedded license URL:
+http://www.korkork.com/license/arvo/
+
+Asap Regular
+------------
+Original filename: Asap[wdth,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/asap/Asap%5Bwdth%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: asap-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Asap Project Authors (https://github.com/Omnibus-Type/Asap)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Atkinson Hyperlegible Regular
+-----------------------------
+Original filename: AtkinsonHyperlegible-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: atkinson-hyperlegible-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 Braille Institute of America, Inc.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+B612 Mono Regular
+-----------------
+Original filename: B612Mono-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/b612mono/B612Mono-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: b612-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
 
 Badh Regular
 ------------
@@ -14,6 +326,168 @@ Copyright (c) 1994 ImageLine Incorporated. All Rights Reserved.
 
 No license text or license URL is embedded in this user-provided font.
 
+Barlow Condensed Regular
+------------------------
+Original filename: BarlowCondensed-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/barlowcondensed/BarlowCondensed-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: barlow-condensed-regular-OFL.txt)
+
+Copyright:
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Barlow Regular
+--------------
+Original filename: Barlow-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/barlow/Barlow-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: barlow-regular-OFL.txt)
+
+Copyright:
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Be Vietnam Pro Regular
+----------------------
+Original filename: BeVietnamPro-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/bevietnampro/BeVietnamPro-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: be-vietnam-pro-regular-OFL.txt)
+
+Copyright:
+Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Bebas Neue Regular
+------------------
+Original filename: BebasNeue-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/bebasneue/BebasNeue-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: bebas-neue-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Bitter Regular
+--------------
+Original filename: Bitter-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4bd3c05add902033e8d9e7f0c6258bf67e9a4814/ofl/bitter/Bitter-Regular.ttf
+Revision/version: 4bd3c05add902033e8d9e7f0c6258bf67e9a4814
+License: OFL-1.1 (full text: bitter-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, Sol Matas (www.huertatipografica.com.ar), with Reserved Font Name "Bitter"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Black Ops One Regular
+---------------------
+Original filename: BlackOpsOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/blackopsone/BlackOpsOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: black-ops-one-regular-OFL.txt)
+
+Copyright:
+Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Black-Ops)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Bodoni Moda Regular
+-------------------
+Original filename: BodoniModa[opsz,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/bodonimoda/BodoniModa%5Bopsz%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: bodoni-moda-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Bungee Regular
+--------------
+Original filename: Bungee-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/bungee/Bungee-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: bungee-regular-OFL.txt)
+
+Copyright:
+Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Cabin Regular
+-------------
+Original filename: Cabin[wdth,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/cabin/Cabin%5Bwdth%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: cabin-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Cabin Project Authors (https://github.com/impallari/Cabin)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
 Caliper Regular
 ---------------
 Original filename: 67d6b1eddb072_CaliperRegular.ttf
@@ -22,6 +496,754 @@ Copyright:
 Copyright 2002 YouWorkForThem.  All Rights Reserved. http://www.youworkforthem.com.  YWFT Administration Contact: info@youworkforthem.com
 
 No license text or license URL is embedded in this user-provided font.
+
+Caveat Regular
+--------------
+Original filename: Caveat[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/caveat/Caveat%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: caveat-regular-OFL.txt)
+
+Copyright:
+Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Charm Regular
+-------------
+Original filename: Charm-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/charm/Charm-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: charm-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Charm Project Authors (https://github.com/cadsondemak/charm)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Cinzel Regular
+--------------
+Original filename: Cinzel[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/cinzel/Cinzel%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: cinzel-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Comfortaa Regular
+-----------------
+Original filename: Comfortaa[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/comfortaa/Comfortaa%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: comfortaa-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name "Comfortaa".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Concert One Regular
+-------------------
+Original filename: ConcertOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/concertone/ConcertOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: concert-one-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, 2011 Johan Kallas (johankallas@gmail.com), Copyright (c) 2011, 2011 Mihkel Virkus (mihkelvirkus@gmail.com), with Reserved Font Name Concert.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Cookie Regular
+--------------
+Original filename: Cookie-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/cookie/Cookie-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: cookie-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011 by Ania Kruk (hello@aniakruk.com), with Reserved Font Name Cookie.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Courgette Regular
+-----------------
+Original filename: Courgette-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/courgette/Courgette-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: courgette-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2012, Sorkin Type Co (www.sorkintype.com) with Reserved Font Name "Courgette".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Crimson Pro Regular
+-------------------
+Original filename: CrimsonPro[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/crimsonpro/CrimsonPro%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: crimson-pro-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/CrimsonPro)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Cuprum Regular
+--------------
+Original filename: Cuprum[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/cuprum/Cuprum%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: cuprum-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Cuprum Project Authors (https://github.com/alexeiva/cuprum), with Reserved Font Name "Cuprum".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Cutive Mono Regular
+-------------------
+Original filename: CutiveMono-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/cutivemono/CutiveMono-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: cutive-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2012 The Cutive Project Authors (https://github.com/googlefonts/cutivemono)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Dancing Script Regular
+----------------------
+Original filename: DancingScript[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/dancingscript/DancingScript%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: dancing-script-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name "Dancing Script".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Didact Gothic Regular
+---------------------
+Original filename: DidactGothic-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/didactgothic/DidactGothic-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: didact-gothic-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Didact Gothic Project Authors (il.basso.buffo@gmail.com)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+DM Mono Regular
+---------------
+Original filename: DMMono-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/dmmono/DMMono-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: dm-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+DM Sans Regular
+---------------
+Original filename: DMSans[opsz,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: dm-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+DM Serif Display Regular
+------------------------
+Original filename: DMSerifDisplay-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: dm-serif-display-regular-OFL.txt)
+
+Copyright:
+Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+DM Serif Text Regular
+---------------------
+Original filename: DMSerifText-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/dmseriftext/DMSerifText-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: dm-serif-text-regular-OFL.txt)
+
+Copyright:
+Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Domine Regular
+--------------
+Original filename: Domine[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/domine/Domine%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: domine-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Domine Project Authors (https://github.com/googlefonts/domine)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+EB Garamond Regular
+-------------------
+Original filename: EBGaramond[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ebgaramond/EBGaramond%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: eb-garamond-regular-OFL.txt)
+
+Copyright:
+Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Epilogue Regular
+----------------
+Original filename: Epilogue[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/epilogue/Epilogue%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: epilogue-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Epilogue Project Authors (https://github.com/Etcetera-Type-Co/Epilogue)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Exo 2 Regular
+-------------
+Original filename: Exo2[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/exo2/Exo2%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: exo-2-regular-OFL.txt)
+
+Copyright:
+Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Fira Code Regular
+-----------------
+Original filename: FiraCode-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/a5b584e16d11b7895a12dcd87055ae3923476803/ofl/firacode/FiraCode-Regular.ttf
+Revision/version: a5b584e16d11b7895a12dcd87055ae3923476803
+License: OFL-1.1 (full text: fira-code-regular-OFL.txt)
+
+Copyright:
+Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
+
+Embedded license text:
+Licensed under the Open Font License, version 1.1 or later
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Fira Sans Regular
+-----------------
+Original filename: FiraSans-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/firasans/FiraSans-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: fira-sans-regular-OFL.txt)
+
+Copyright:
+Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
+
+Embedded license text:
+Licensed under the Open Font License, version 1.1 or later
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Fragment Mono Regular
+---------------------
+Original filename: FragmentMono-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/fragmentmono/FragmentMono-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: fragment-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2022 The Fragment-Mono Project Authors (https://github.com/weiweihuanghuang/fragment-mono)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Frank Ruhl Libre Regular
+------------------------
+Original filename: FrankRuhlLibre[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/frankruhllibre/FrankRuhlLibre%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: frank-ruhl-libre-regular-OFL.txt)
+
+Copyright:
+Copyright 2015 The Frank Ruhl Libre Project Authors (https://github.com/fontef/frankruhllibre)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Fugaz One Regular
+-----------------
+Original filename: FugazOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/fugazone/FugazOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: fugaz-one-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011 by LatinoType Limitada (info@latinotype.com),  with Reserved Font Names "Fugaz" and "Fugaz One"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Gabarito Regular
+----------------
+Original filename: Gabarito[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gabarito/Gabarito%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: gabarito-regular-OFL.txt)
+
+Copyright:
+Copyright 2023 The Gabarito Project Authors (https://github.com/naipefoundry/gabarito)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Gloock Regular
+--------------
+Original filename: Gloock-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gloock/Gloock-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: gloock-regular-OFL.txt)
+
+Copyright:
+Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Gloria Hallelujah Regular
+-------------------------
+Original filename: GloriaHallelujah.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gloriahallelujah/GloriaHallelujah.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: gloria-hallelujah-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+Embedded license text:
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.  This license is copied below, and is also available with a FAQ at:  http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Embedded license URL:
+ http://scripts.sil.org/OFL
+
+Great Vibes Regular
+-------------------
+Original filename: GreatVibes-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/greatvibes/GreatVibes-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: great-vibes-regular-OFL.txt)
+
+Copyright:
+Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Gruppo Regular
+--------------
+Original filename: Gruppo-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gruppo/Gruppo-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: gruppo-regular-OFL.txt)
+
+Copyright:
+Copyright 2010 The Gruppo Project Authors (https://github.com/googlefonts/GruppoFont)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Handlee Regular
+---------------
+Original filename: Handlee-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/handlee/Handlee-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: handlee-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, Admix Designs (http://www.admixdesigns.com/) with Reserved Font Name Handlee.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Hanken Grotesk Regular
+----------------------
+Original filename: HankenGrotesk[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: hanken-grotesk-regular-OFL.txt)
+
+Copyright:
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Heebo Regular
+-------------
+Original filename: Heebo[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/heebo/Heebo%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: heebo-regular-OFL.txt)
+
+Copyright:
+Copyright 2014 The Heebo Project Authors (https://github.com/OdedEzer/heebo)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Hind Regular
+------------
+Original filename: Hind-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/hind/Hind-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: hind-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+IBM Plex Mono Regular
+---------------------
+Original filename: IBMPlexMono-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ibmplexmono/IBMPlexMono-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: ibm-plex-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2017 IBM Corp. All rights reserved.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+IBM Plex Sans Regular
+---------------------
+Original filename: IBMPlexSans[wdth,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ibmplexsans/IBMPlexSans%5Bwdth%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: ibm-plex-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 IBM Corp. All rights reserved.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+IBM Plex Serif Regular
+----------------------
+Original filename: IBMPlexSerif-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ibmplexserif/IBMPlexSerif-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: ibm-plex-serif-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 IBM Corp. All rights reserved.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Inconsolata Regular
+-------------------
+Original filename: Inconsolata[wdth,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/inconsolata/Inconsolata%5Bwdth%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: inconsolata-regular-OFL.txt)
+
+Copyright:
+Copyright 2006 The Inconsolata Project Authors (https://github.com/cyrealtype/Inconsolata)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Indie Flower Regular
+--------------------
+Original filename: IndieFlower-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/indieflower/IndieFlower-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: indie-flower-regular-OFL.txt)
+
+Copyright:
+Copyright 2010 The Indie Flower Authors (kimberlygeswein.com)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
 
 Inter Regular
 -------------
@@ -59,6 +1281,116 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. Thi
 Embedded license URL:
 https://openfontlicense.org
 
+Josefin Sans Regular
+--------------------
+Original filename: JosefinSans-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/b7a64d53572d023925d0877c9101957e124f205f/ofl/josefinsans/JosefinSans-Regular.ttf
+Revision/version: b7a64d53572d023925d0877c9101957e124f205f
+License: OFL-1.1 (full text: josefin-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Jost Regular
+------------
+Original filename: Jost[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/jost/Jost%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: jost-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Kalam Regular
+-------------
+Original filename: Kalam-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/kalam/Kalam-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: kalam-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Kanit Regular
+-------------
+Original filename: Kanit-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/kanit/Kanit-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: kanit-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Karla Regular
+-------------
+Original filename: Karla[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/karla/Karla%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: karla-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Kaushan Script Regular
+----------------------
+Original filename: KaushanScript-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/kaushanscript/KaushanScript-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: kaushan-script-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com),
+Copyright (c) 2011, Igino Marini. (www.ikern.com|mail@iginomarini.com),
+with Reserved Font Name Kaushan Script.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
 Lato Regular
 ------------
 Original filename: Lato-Regular.ttf
@@ -69,10 +1401,283 @@ Revision/version: 83c62e30d87daa70216dab6b984d00d20d96d585
 License: OFL-1.1 (full text: lato-regular-OFL.txt)
 
 Copyright:
-Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name "Lato". Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL). 
+Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name "Lato". Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL).
 
 Embedded license text:
-Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name "Lato". Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL). 
+Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name "Lato". Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL).
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Lexend Regular
+--------------
+Original filename: Lexend[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/lexend/Lexend%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: lexend-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Libre Baskerville Regular
+-------------------------
+Original filename: LibreBaskerville[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/librebaskerville/LibreBaskerville%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: libre-baskerville-regular-OFL.txt)
+
+Copyright:
+Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Libre Caslon Display Regular
+----------------------------
+Original filename: LibreCaslonDisplay-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/librecaslondisplay/LibreCaslonDisplay-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: libre-caslon-display-regular-OFL.txt)
+
+Copyright:
+Copyright 2012 The Libre Caslon Display Authors (https://github.com/impallari/Libre-Caslon-Display)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Libre Caslon Text Regular
+-------------------------
+Original filename: LibreCaslonText[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/librecaslontext/LibreCaslonText%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: libre-caslon-text-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Libre Caslon Text Project Authors (https://github.com/thundernixon/Libre-Caslon)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Libre Franklin Regular
+----------------------
+Original filename: LibreFranklin-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/7e31066d2b8e8cf07c8cc563fab5d4dec9f43d5a/ofl/librefranklin/LibreFranklin-Regular.ttf
+Revision/version: 7e31066d2b8e8cf07c8cc563fab5d4dec9f43d5a
+License: OFL-1.1 (full text: libre-franklin-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2015, Impallari Type (www.impallari.com)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Lilita One Regular
+------------------
+Original filename: LilitaOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/lilitaone/LilitaOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: lilita-one-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Literata Regular
+----------------
+Original filename: Literata[opsz,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/literata/Literata%5Bopsz%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: literata-regular-OFL.txt)
+
+Copyright:
+Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Lobster Regular
+---------------
+Original filename: Lobster-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/lobster/Lobster-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: lobster-regular-OFL.txt)
+
+Copyright:
+Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Lora Regular
+------------
+Original filename: Lora[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/lora/Lora%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: lora-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Manrope Regular
+---------------
+Original filename: manrope-regular.ttf
+
+Upstream: https://github.com/googlefonts/manrope
+Source: https://raw.githubusercontent.com/googlefonts/manrope/6f81ebecdf65e4463b798cc07b16a4f8d5216917/fonts/ttf/manrope-regular.ttf
+Revision/version: 6f81ebecdf65e4463b798cc07b16a4f8d5216917
+License: OFL-1.1 (full text: manrope-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Manrope Project Authors (https://github.com/sharanda/manrope)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Marcellus Regular
+-----------------
+Original filename: Marcellus-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/marcellus/Marcellus-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: marcellus-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved
+Font Name "Marcellus"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License,
+Version 1.1. This license is available with a FAQ at:
+http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Marck Script Regular
+--------------------
+Original filename: MarckScript-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/marckscript/MarckScript-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: marck-script-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com>, Marck Fogel, with Reserved Font Names "Marck Script".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Martian Mono Regular
+--------------------
+Original filename: MartianMono[wdth,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/martianmono/MartianMono%5Bwdth%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: martian-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Martian Mono Project Authors (https://github.com/evilmartians/mono)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Maven Pro Regular
+-----------------
+Original filename: MavenPro[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/mavenpro/MavenPro%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: maven-pro-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Maven Pro Project Authors (https://github.com/m4rc1e/mavenproFont), with Reserved Font Name "Maven Pro".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Merriweather Regular
+--------------------
+Original filename: Merriweather-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/e9263a54d43d89ddcf351c5ae8ab2179f1aebc89/ofl/merriweather/Merriweather-Regular.ttf
+Revision/version: e9263a54d43d89ddcf351c5ae8ab2179f1aebc89
+License: OFL-1.1 (full text: merriweather-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather), with Reserved Font Name "Merriweather".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
 
 Embedded license URL:
 http://scripts.sil.org/OFL
@@ -104,6 +1709,60 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. Thi
 Embedded license URL:
 https://openfontlicense.org
 
+Mukta Regular
+-------------
+Original filename: Mukta-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/mukta/Mukta-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: mukta-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Mulish Regular
+--------------
+Original filename: Mulish-Regular.ttf
+
+Upstream: https://github.com/googlefonts/mulish
+Source: https://raw.githubusercontent.com/googlefonts/mulish/5503f7a18ce79870148b9f9cb8e592ac44c044c3/fonts/ttf/Mulish-Regular.ttf
+Revision/version: 5503f7a18ce79870148b9f9cb8e592ac44c044c3
+License: OFL-1.1 (full text: mulish-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Mulish Project Authors (https://github.com/googlefonts/mulish)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Noto Sans Mono Regular
+----------------------
+Original filename: NotoSansMono[wdth,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notosansmono/NotoSansMono%5Bwdth%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: noto-sans-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
 Noto Sans Regular
 -----------------
 Original filename: NotoSans-Regular.ttf
@@ -122,6 +1781,60 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. Thi
 Embedded license URL:
 https://scripts.sil.org/OFL
 
+Noto Serif Regular
+------------------
+Original filename: NotoSerif[wdth,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notoserif/NotoSerif%5Bwdth%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: noto-serif-regular-OFL.txt)
+
+Copyright:
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Nunito Regular
+--------------
+Original filename: Nunito-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/c7e2740188205a85323c7385547f6f59b4f2245a/ofl/nunito/Nunito-Regular.ttf
+Revision/version: c7e2740188205a85323c7385547f6f59b4f2245a
+License: OFL-1.1 (full text: nunito-regular-OFL.txt)
+
+Copyright:
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Nunito Sans Regular
+-------------------
+Original filename: NunitoSans-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/67c396223bad0bfb69801c5c28e410f50fe35274/ofl/nunitosans/NunitoSans-Regular.ttf
+Revision/version: 67c396223bad0bfb69801c5c28e410f50fe35274
+License: OFL-1.1 (full text: nunito-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
 OCR A Extended
 --------------
 Original filename: 679da8f53689a_OCRAExtended.ttf
@@ -130,6 +1843,24 @@ Copyright:
 Digitized data copyright The Monotype Corporation 1991-1995. All rights reserved.
 
 No license text or license URL is embedded in this user-provided font.
+
+Onest Regular
+-------------
+Original filename: Onest[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/onest/Onest%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: onest-regular-OFL.txt)
+
+Copyright:
+Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
 
 Open Sans Regular
 -----------------
@@ -149,6 +1880,610 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. Thi
 Embedded license URL:
 http://scripts.sil.org/OFL
 
+Oswald Regular
+--------------
+Original filename: Oswald[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/oswald/Oswald%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: oswald-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Outfit Regular
+--------------
+Original filename: Outfit-Regular.ttf
+
+Upstream: https://github.com/googlefonts/Outfit-Fonts
+Source: https://raw.githubusercontent.com/googlefonts/Outfit-Fonts/902773808eb372f70fb34e8946dd1ffe604efc79/fonts/ttf/Outfit-Regular.ttf
+Revision/version: 902773808eb372f70fb34e8946dd1ffe604efc79
+License: OFL-1.1 (full text: outfit-regular-OFL.txt)
+
+Copyright:
+Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Overpass Regular
+----------------
+Original filename: Overpass[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/overpass/Overpass%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: overpass-regular-OFL.txt)
+
+Copyright:
+Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Pacifico Regular
+----------------
+Original filename: Pacifico-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/pacifico/Pacifico-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: pacifico-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Parisienne Regular
+------------------
+Original filename: Parisienne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/parisienne/Parisienne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: parisienne-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved
+Font Name "Parisienne"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License,
+Version 1.1. This license is available with a FAQ at:
+http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Passion One Regular
+-------------------
+Original filename: PassionOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/passionone/PassionOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: passion-one-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name "Passion"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Patrick Hand Regular
+--------------------
+Original filename: PatrickHand-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/patrickhand/PatrickHand-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: patrick-hand-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Patua One Regular
+-----------------
+Original filename: PatuaOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/patuaone/PatuaOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: patua-one-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011 by LatinoType Limitada (info@latinotype.com),  with Reserved Font Names "Patua" and "Patua One"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Paytone One Regular
+-------------------
+Original filename: PaytoneOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/paytoneone/PaytoneOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: paytone-one-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Paytone Project Authors (https://github.com/googlefonts/paytoneFont)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Playfair Display Regular
+------------------------
+Original filename: PlayfairDisplay[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: playfair-display-regular-OFL.txt)
+
+Copyright:
+Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display".
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Plus Jakarta Sans Regular
+-------------------------
+Original filename: PlusJakartaSans[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/plusjakartasans/PlusJakartaSans%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: plus-jakarta-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Poiret One Regular
+------------------
+Original filename: PoiretOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/poiretone/PoiretOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: poiret-one-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Poppins Regular
+---------------
+Original filename: Poppins-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/poppins/Poppins-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: poppins-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Prata Regular
+-------------
+Original filename: Prata-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/prata/Prata-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: prata-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Prata Project Authors (contact@cyreal.org)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+PT Mono Regular
+---------------
+Original filename: PTM55FT.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ptmono/PTM55FT.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: pt-mono-regular-OFL.txt)
+
+Copyright:
+Copyright © 2010 ParaType Inc., ParaType Ltd. All rights reserved.
+
+Embedded license text:
+Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public), with Reserved Font Names "PT Sans", "PT Serif", "PT Mono" and "ParaType".
+
+This Font Software is licensed under the Open Font License, Version 1.1
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Embedded license URL:
+http://scripts.sil.org/OFL_web
+
+PT Sans Regular
+---------------
+Original filename: PT_Sans-Web-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ptsans/PT_Sans-Web-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: pt-sans-regular-OFL.txt)
+
+Copyright:
+Copyright © 2009 ParaType Ltd. All rights reserved.
+
+Embedded license text:
+Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public), with Reserved Font Names "PT Sans", "PT Serif" and "ParaType".
+
+This Font Software is licensed under the Open Font License, Version 1.1 This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Embedded license URL:
+http://scripts.sil.org/OFL_web
+
+PT Serif Regular
+----------------
+Original filename: PT_Serif-Web-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/ptserif/PT_Serif-Web-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: pt-serif-regular-OFL.txt)
+
+Copyright:
+Copyright © 2010 ParaType Ltd. All rights reserved.
+
+Embedded license text:
+Copyright (c) 2010, ParaType Ltd. (http://www.paratype.com/public), with Reserved Font Names "PT Sans", "PT Serif" and "ParaType".
+
+This Font Software is licensed under the Open Font License, Version 1.1 This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Embedded license URL:
+http://scripts.sil.org/OFL_web
+
+Questrial Regular
+-----------------
+Original filename: Questrial-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/questrial/Questrial-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: questrial-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Questrial Project Authors (https://github.com/googlefonts/questrial)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Quicksand Regular
+-----------------
+Original filename: Quicksand-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/d1613dfaf6eeee176319bca34ea2d51307659a1f/ofl/quicksand/Quicksand-Regular.ttf
+Revision/version: d1613dfaf6eeee176319bca34ea2d51307659a1f
+License: OFL-1.1 (full text: quicksand-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily), with Reserved Font Name “Quicksand”.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Rajdhani Regular
+----------------
+Original filename: Rajdhani-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/rajdhani/Rajdhani-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: rajdhani-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Raleway Regular
+---------------
+Original filename: Raleway-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/799331018b4fe67a33f1d001d09304b612864568/ofl/raleway/Raleway-Regular.ttf
+Revision/version: 799331018b4fe67a33f1d001d09304b612864568
+License: OFL-1.1 (full text: raleway-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2010 - 2013, Matt McInerney (matt@pixelspread.com), Pablo Impallari (impallari@gmail.com), Rodrigo Fuenzalida (hello@rfuenzalida.com) with Reserved Font Name "Raleway"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Red Hat Display Regular
+-----------------------
+Original filename: RedHatDisplay[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/redhatdisplay/RedHatDisplay%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: red-hat-display-regular-OFL.txt)
+
+Copyright:
+Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Red Hat Mono Regular
+--------------------
+Original filename: RedHatMono[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/redhatmono/RedHatMono%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: red-hat-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Red Hat Text Regular
+--------------------
+Original filename: RedHatText[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/redhattext/RedHatText%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: red-hat-text-regular-OFL.txt)
+
+Copyright:
+Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Righteous Regular
+-----------------
+Original filename: Righteous-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/righteous/Righteous-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: righteous-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved
+Font Name "Righteous"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License,
+Version 1.1. This license is available with a FAQ at:
+http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Roboto Condensed Regular
+------------------------
+Original filename: RobotoCondensed[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/robotocondensed/RobotoCondensed%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: roboto-condensed-regular-OFL.txt)
+
+Copyright:
+Copyright 2011 Google Inc. All Rights Reserved.
+
+Embedded license text:
+Licensed under the Apache License, Version 2.0
+
+Embedded license URL:
+http://www.apache.org/licenses/LICENSE-2.0
+
 Roboto Regular
 --------------
 Original filename: Roboto[wdth,wght].ttf
@@ -166,6 +2501,217 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. Thi
 
 Embedded license URL:
 https://openfontlicense.org
+
+Rubik Regular
+-------------
+Original filename: Rubik-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/7cc3227eef0c572c251388ac884c527d72cab374/ofl/rubik/Rubik-Regular.ttf
+Revision/version: 7cc3227eef0c572c251388ac884c527d72cab374
+License: OFL-1.1 (full text: rubik-regular-OFL.txt)
+
+Copyright:
+Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Russo One Regular
+-----------------
+Original filename: RussoOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/russoone/RussoOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: russo-one-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Sacramento Regular
+------------------
+Original filename: Sacramento-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/sacramento/Sacramento-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: sacramento-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved
+Font Name "Sacramento"
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License,
+Version 1.1. This license is available with a FAQ at:
+http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Sarabun Regular
+---------------
+Original filename: Sarabun-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/sarabun/Sarabun-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: sarabun-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Shadows Into Light Regular
+--------------------------
+Original filename: ShadowsIntoLight.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/shadowsintolight/ShadowsIntoLight.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: shadows-into-light-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+Embedded license text:
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.  This license is copied below, and is also available with a FAQ at:  http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Share Tech Mono Regular
+-----------------------
+Original filename: ShareTechMono-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/sharetechmono/ShareTechMono-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: share-tech-mono-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (post@carrois.com www.carrois.com), with Reserved Font Name 'Share'
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Slabo 27px Regular
+------------------
+Original filename: Slabo27px-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/slabo27px/Slabo27px-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: slabo-27px-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2013, Tiro Typeworks Ltd (www.tiro.com).
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Sora Regular
+------------
+Original filename: Sora[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/sora/Sora%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: sora-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Source Code Pro Regular
+-----------------------
+Original filename: SourceCodePro-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/85c7f10bdbca85b4bcbc2c2b3761ec60513d7a57/ofl/sourcecodepro/SourceCodePro-Regular.ttf
+Revision/version: 85c7f10bdbca85b4bcbc2c2b3761ec60513d7a57
+License: OFL-1.1 (full text: source-code-pro-regular-OFL.txt)
+
+Copyright:
+Copyright 2010, 2012 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL. This Font Software is distributed on an ‘AS IS’ BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing your use of this Font Software.
+
+Embedded license URL:
+http://www.adobe.com/type/legal.html
 
 Source Sans 3 Regular
 ---------------------
@@ -185,3 +2731,259 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1. Thi
 Embedded license URL:
 http://scripts.sil.org/OFL
 
+Source Serif 4 Regular
+----------------------
+Original filename: SourceSerif4[opsz,wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: source-serif-4-regular-OFL.txt)
+
+Copyright:
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL. This Font Software is distributed on an ‘AS IS’ BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing your use of this Font Software.
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Space Grotesk Regular
+---------------------
+Original filename: SpaceGrotesk-Regular.ttf
+
+Upstream: https://github.com/floriankarsten/space-grotesk
+Source: https://raw.githubusercontent.com/floriankarsten/space-grotesk/03507d024a01282884232081fc6011c09ff4e849/fonts/ttf/static/SpaceGrotesk-Regular.ttf
+Revision/version: 03507d024a01282884232081fc6011c09ff4e849
+License: OFL-1.1 (full text: space-grotesk-regular-OFL.txt)
+
+Copyright:
+Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Space Mono Regular
+------------------
+Original filename: SpaceMono-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/spacemono/SpaceMono-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: space-mono-regular-OFL.txt)
+
+Copyright:
+Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Spectral Regular
+----------------
+Original filename: Spectral-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/spectral/Spectral-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: spectral-regular-OFL.txt)
+
+Copyright:
+Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+
+Embedded license URL:
+https://openfontlicense.org
+
+Staatliches Regular
+-------------------
+Original filename: Staatliches-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/staatliches/Staatliches-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: staatliches-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Staatliches Project Authors (https://github.com/googlefonts/staatliches)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Syne Regular
+------------
+Original filename: Syne[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/syne/Syne%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: syne-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Titillium Web Regular
+---------------------
+Original filename: TitilliumWeb-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/titilliumweb/TitilliumWeb-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: titillium-web-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Unica One Regular
+-----------------
+Original filename: UnicaOne-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/unicaone/UnicaOne-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: unica-one-regular-OFL.txt)
+
+Copyright:
+Copyright 2012 The Unica One Project Authors (https://github.com/etunni/unica)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Urbanist Regular
+----------------
+Original filename: Urbanist[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/urbanist/Urbanist%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: urbanist-regular-OFL.txt)
+
+Copyright:
+Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+
+Embedded license URL:
+https://scripts.sil.org/OFL
+
+Varela Round Regular
+--------------------
+Original filename: VarelaRound-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/varelaround/VarelaRound-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: varela-round-regular-OFL.txt)
+
+Copyright:
+Copyright 2023 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names 'Varela' and 'Varela Round'.
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Vidaloka Regular
+----------------
+Original filename: Vidaloka-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/vidaloka/Vidaloka-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: vidaloka-regular-OFL.txt)
+
+Copyright:
+Copyright (c) 2011, Cyreal (www.cyreal.org) with Reserved Font Name "Vidaloka".
+
+Embedded license text:
+Copyright (c) 2011, Cyreal (www.cyreal.org)
+with Reserved Font Name "Vidaloka".
+
+This Font Software is licensed under the SIL Open Font License,
+Version 1.1. This license is available with a FAQ at:
+http://scripts.sil.org/OFL
+
+Embedded license URL:
+ http://scripts.sil.org/OFL
+
+Vollkorn Regular
+----------------
+Original filename: Vollkorn[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/vollkorn/Vollkorn%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: vollkorn-regular-OFL.txt)
+
+Copyright:
+Copyright 2018 The Vollkorn Project Authors (https://github.com/FAlthausen/Vollkorn-Typeface)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Work Sans Regular
+-----------------
+Original filename: WorkSans[wght].ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/worksans/WorkSans%5Bwght%5D.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: work-sans-regular-OFL.txt)
+
+Copyright:
+Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+
+Embedded license text:
+This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+Embedded license URL:
+http://scripts.sil.org/OFL
+
+Zilla Slab Regular
+------------------
+Original filename: ZillaSlab-Regular.ttf
+
+Upstream: https://github.com/google/fonts
+Source: https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/zillaslab/ZillaSlab-Regular.ttf
+Revision/version: 4662aa00aa3cbe69de11428b65ead922c2ab9683
+License: OFL-1.1 (full text: zilla-slab-regular-OFL.txt)
+
+Copyright:
+Copyright 2017, The Mozilla Foundation
+
+Embedded license text:
+Licensed under the Open Font License, version 1.1 or later.
+
+Embedded license URL:
+http://scripts.sil.org/OFL

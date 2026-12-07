@@ -1,6 +1,10 @@
 #include "InteractionActions.h"
 #include "ObjectUserData.h"
 #include "CustomWidgets.h"
+#include "AdvancedControls.h"
+#if LVSERIAL_USE_ADVANCED_KEYBOARD
+#include "AdvancedKeyboard.h"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <cctype>
@@ -81,10 +85,23 @@ json Normalize(const json& input) {
         else if (action == "navigate") { auto screen = Index(item,"screen",0); if (screen < 0) throw std::invalid_argument("Screen index cannot be negative"); record["screen"] = screen; }
         else if (action == "set_variable" || action == "increment_variable") {
             auto variable = item.value("variable", std::string{}); if (variable.empty()) throw std::invalid_argument("Select a variable for this action");
-            record["variable"] = variable; record["value"] = item.value("value", json(action == "increment_variable" ? 1 : 0));
-            if(record["value"].is_string() && record["value"].get_ref<const std::string&>().find('\0')!=std::string::npos)throw std::invalid_argument("Action values cannot contain NUL characters");
-            if (action == "increment_variable" && (!record["value"].is_number() || !std::isfinite(record["value"].get<double>()))) throw std::invalid_argument("Increment must be a finite number");
-            if(action == "increment_variable" && record["value"].is_number_unsigned() && record["value"].get<uint64_t>()>INT64_MAX)throw std::invalid_argument("Increment exceeds int64 range");
+            record["variable"] = variable;
+            const auto source=item.value("valueSource",std::string("literal"));
+            if(source!="literal"&&source!="widget")throw std::invalid_argument("Unknown variable value source");
+            if(source=="widget") {
+                if(action!="set_variable")throw std::invalid_argument("Widget values are available only for Set variable");
+                const auto property=item.value("property",std::string{});
+                if(property.empty()||property.size()>128||property.front()!='/'||property.find('\0')!=std::string::npos)
+                    throw std::invalid_argument("Select a widget value property");
+                const int target=Index(item,"targetOid",-1);if(target < -2)throw std::invalid_argument("Invalid action target ID");
+                record["valueSource"]="widget";record["targetOid"]=target;record["property"]=property;
+                if(item.contains("targetScreen")&&target!=-1) {const int screen=Index(item,"targetScreen",0);if(screen<0)throw std::invalid_argument("Target screen cannot be negative");record["targetScreen"]=screen;}
+            }else {
+                record["value"] = item.value("value", json(action == "increment_variable" ? 1 : 0));
+                if(record["value"].is_string() && record["value"].get_ref<const std::string&>().find('\0')!=std::string::npos)throw std::invalid_argument("Action values cannot contain NUL characters");
+                if (action == "increment_variable" && (!record["value"].is_number() || !std::isfinite(record["value"].get<double>()))) throw std::invalid_argument("Increment must be a finite number");
+                if(action == "increment_variable" && record["value"].is_number_unsigned() && record["value"].get<uint64_t>()>INT64_MAX)throw std::invalid_argument("Increment exceeds int64 range");
+            }
         } else {
             const int target=Index(item,"targetOid",-1);if(target < -2)throw std::invalid_argument("Invalid action target ID");record["targetOid"] = target;
             if (item.contains("targetScreen") && target!=-1) { int screen = Index(item,"targetScreen",0); if (screen < 0) throw std::invalid_argument("Target screen cannot be negative"); record["targetScreen"] = screen; }
@@ -102,6 +119,116 @@ json Normalize(const json& input) {
         output.push_back(std::move(record));
     }
     return output;
+}
+std::vector<VariableBindingProperty> WidgetValueProperties(const json& widget,VariableType type) {
+    std::vector<VariableBindingProperty> result;if(!widget.is_object())return result;
+    const auto add=[&](const std::string& path,const char* label){result.push_back({path,label,true,false});};
+    if(type==VariableType::String) {
+        if(widget.contains("text"))add("/text","Text");
+        for(const auto* kind:{"textarea","cb","advancedKeyboard","textBox"})if(widget.contains(kind))
+            add("/"+std::string(kind)+"/text",std::string(kind)=="cb"?"Caption":"Text");
+        if(widget.contains("datePicker"))add("/datePicker/date","Date (yyyy-mm-dd)");
+        if(widget.contains("timePicker"))add("/timePicker/time","Time (HH:mm)");
+    }else {
+        for(const auto* kind:{"arc","bar","slider","spinbox","textBox"})if(widget.contains(kind))add("/"+std::string(kind)+"/value","Value");
+        if(widget.contains("advancedSlider") &&
+           (widget.at("advancedSlider").value("numberType",std::string("integer"))!="float" || type==VariableType::Float))add("/advancedSlider/value","Value");
+        for(const auto* kind:{"dropdown","roller","layerView","radioGroup","menu"})if(widget.contains(kind))add("/"+std::string(kind)+"/selected","Selected value");
+        if(widget.contains("led"))add("/led/brightness","Brightness");
+        for(const auto* kind:{"checkboxButton","labeledCheckbox"})if(widget.contains(kind))add("/"+std::string(kind)+"/checked","Checked");
+        bool checkable=widget.contains("cb")||widget.contains("switch");
+        if(widget.contains("button")) {
+            const auto base=widget.value("base",json::object());const auto flags=base.is_object()?base.value("flags",json::object()):json::object();
+            checkable=flags.is_object()&&flags.value("checkable",false);
+            if(widget["button"].is_object()&&widget["button"].contains("toggle"))checkable=widget["button"].value("toggle",false);
+        }
+        if(checkable)add("/base/checked","Checked");
+    }
+    return result;
+}
+void ValidateWidgetValueAction(const json& action,const json& widget,const VariableData& variable) {
+    if(action.value("action",std::string{})!="set_variable"||action.value("valueSource",std::string{})!="widget")
+        throw std::invalid_argument("Expected a Set variable action using a widget value");
+    const auto property=action.value("property",std::string{});const auto choices=WidgetValueProperties(widget,variable.type);
+    if(std::none_of(choices.begin(),choices.end(),[&](const VariableBindingProperty& choice){return choice.path==property;}))
+        throw std::invalid_argument("The widget value property is incompatible with this variable's data type");
+}
+json ReadWidgetValue(lv_obj_t* object,const std::string& property,const json& exemplar) {
+    if(!object)throw std::invalid_argument("Action references a missing widget");
+    json raw;
+    if(property=="/base/checked")raw=bool(lv_obj_has_state(object,LV_STATE_CHECKED));
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_LABEL
+    else if(property=="/text"&&lv_obj_has_class(object,&lv_label_class))raw=lv_label_get_text(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_TEXTAREA
+    else if(property=="/textarea/text"&&lv_obj_has_class(object,&lv_textarea_class))raw=lv_textarea_get_text(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_CHECKBOX
+    else if(property=="/cb/text"&&lv_obj_has_class(object,&lv_checkbox_class))raw=lv_checkbox_get_text(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_SLIDER
+    else if(property=="/slider/value"&&lv_obj_has_class(object,&lv_slider_class))raw=lv_slider_get_value(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_ARC
+    else if(property=="/arc/value"&&lv_obj_has_class(object,&lv_arc_class))raw=lv_arc_get_value(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_BAR
+    else if(property=="/bar/value"&&lv_obj_has_class(object,&lv_bar_class))raw=lv_bar_get_value(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_SPINBOX
+    else if(property=="/spinbox/value"&&lv_obj_has_class(object,&lv_spinbox_class))raw=lv_spinbox_get_value(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_DROPDOWN
+    else if(property=="/dropdown/selected"&&lv_obj_has_class(object,&lv_dropdown_class))raw=lv_dropdown_get_selected(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_ROLLER
+    else if(property=="/roller/selected"&&lv_obj_has_class(object,&lv_roller_class))raw=lv_roller_get_selected(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LV_USE_LED
+    else if(property=="/led/brightness"&&lv_obj_has_class(object,&lv_led_class))raw=lv_led_get_brightness(object);
+#endif
+#if LVSERIAL_USE_ADVANCED_KEYBOARD
+    else if(property=="/advancedKeyboard/text"&&AdvancedKeyboard::Type(object))raw=lv_advanced_keyboard_get_text(object);
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LVSERIAL_USE_TEXTBOX
+    else if(property=="/textBox/text"&&CustomWidgets::Type(object)&&std::string(CustomWidgets::Type(object))=="textBox") {
+        auto* entry=CustomWidgets::Part(object,"Entry");if(!entry)throw std::invalid_argument("Widget value is unavailable");
+        raw=lv_textarea_get_text(entry);
+    }
+    else if(property=="/textBox/value"&&CustomWidgets::Type(object)&&std::string(CustomWidgets::Type(object))=="textBox")raw=ReadSection(object,"textBox").at("value");
+#endif
+#if !LVSERIAL_MINIMAL_RUNTIME || LVSERIAL_USE_LAYERVIEW
+    else if(property=="/layerView/selected"&&CustomWidgets::Type(object)&&std::string(CustomWidgets::Type(object))=="layerView")raw=ReadSection(object,"layerView").at("selected");
+#endif
+#if LVSERIAL_USE_RADIO_GROUP
+    else if(property=="/radioGroup/selected"&&AdvancedControls::Type(object)&&std::string(AdvancedControls::Type(object))=="radioGroup")raw=ui_adv_radio_get_selected(object);
+#endif
+#if LVSERIAL_USE_CHECKBOX_BUTTON || LVSERIAL_USE_LABELED_CHECKBOX
+    else if((property=="/checkboxButton/checked"||property=="/labeledCheckbox/checked")&&AdvancedControls::Type(object)&&property=="/"+std::string(AdvancedControls::Type(object))+"/checked")raw=ui_adv_checkbox_get_checked(object);
+#endif
+#if LVSERIAL_USE_DATE_PICKER
+    else if(property=="/datePicker/date"&&AdvancedControls::Type(object)&&std::string(AdvancedControls::Type(object))=="datePicker")raw=ui_adv_date_get_date(object);
+#endif
+#if LVSERIAL_USE_TIME_PICKER
+    else if(property=="/timePicker/time"&&AdvancedControls::Type(object)&&std::string(AdvancedControls::Type(object))=="timePicker")raw=ui_adv_time_get_time(object);
+#endif
+#if LVSERIAL_USE_ADVANCED_SLIDER
+    else if(property=="/advancedSlider/value"&&AdvancedControls::Type(object)&&std::string(AdvancedControls::Type(object))=="advancedSlider"){
+        if(ui_adv_slider_is_float(object) && !exemplar.is_number_float())throw std::invalid_argument("Float slider values require a floating-point variable");
+        raw=ui_adv_slider_is_float(object)?json(ui_adv_slider_get_value(object)):json(int64_t(ui_adv_slider_get_value(object)));
+    }
+#endif
+#if LVSERIAL_USE_MENU
+    else if(property=="/menu/selected"&&AdvancedControls::Type(object)&&std::string(AdvancedControls::Type(object))=="menu")raw=ui_adv_menu_get_selected(object);
+#endif
+    else throw std::invalid_argument("Widget value property is unavailable");
+    if(exemplar.is_string()&&raw.is_string())return raw;
+    if(raw.is_number()||raw.is_boolean()) {
+        if(exemplar.is_boolean())return raw.is_boolean()?raw:json(raw.get<double>()!=0);
+        if(exemplar.is_number_float())return raw.is_boolean()?json(raw.get<bool>()?1.0:0.0):json(raw.get<double>());
+        if(exemplar.is_number_integer())return raw.is_boolean()?json(int64_t(raw.get<bool>()?1:0)):json(raw.get<int64_t>());
+    }
+    throw std::invalid_argument("The widget value has the wrong variable data type");
 }
 bool ConditionMatches(const json& c, const std::function<json(const std::string&)>& read) {
     if (c.is_null() || c.empty()) return true;
@@ -273,7 +400,12 @@ bool Context::Execute(const std::shared_ptr<State>& state,Binding& binding,const
     if (action == "navigate") { if (!hooks.navigate || !hooks.navigate(a.at("screen"))) throw std::invalid_argument("Action references a missing screen"); return true; }
     if (action == "set_variable" || action == "increment_variable") {
         if (!hooks.write || !hooks.read) throw std::invalid_argument("Variable actions are unavailable");
-        auto variable = a.at("variable").get<std::string>(); auto value = a.at("value");
+        auto variable = a.at("variable").get<std::string>();json value;
+        if(a.value("valueSource",std::string{})=="widget") {
+            const int id=a.value("targetOid",-1);auto* target=id==-1?binding.object:hooks.object?hooks.object(a.value("targetScreen",binding.screen),id):nullptr;
+            if(!target)throw std::invalid_argument("Action references a missing widget");
+            value=ReadWidgetValue(target,a.at("property"),hooks.read(variable));
+        }else value=a.at("value");
         if (action == "increment_variable") { auto previous = hooks.read(variable); if (!previous.is_number()) throw std::invalid_argument("Increment requires a numeric variable");
             if (previous.is_number_integer() && value.is_number_integer()) { auto x = previous.get<int64_t>(), y = value.get<int64_t>(); if ((y > 0 && x > INT64_MAX-y) || (y < 0 && x < INT64_MIN-y)) throw std::invalid_argument("Variable increment overflow"); value = x+y; }
             else { double x = previous.get<double>() + value.get<double>(); if (!std::isfinite(x)) throw std::invalid_argument("Variable increment overflow"); value = x; }

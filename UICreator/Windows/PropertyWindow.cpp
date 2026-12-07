@@ -13,10 +13,13 @@
 #include "PropertyWindows/ProjectKeyboardProperties.h"
 #include "PropertyWindows/CustomProperties.h"
 #include "PropertyWindows/ImageProperties.h"
+#include "PropertyWindows/SymbolProperties.h"
+#include "PropertyWindows/BootstrapContentProperties.h"
 #include "PropertyWindows/CommonProperties.h"
 #include "PropertyWindows/PersistentSettingsProperties.h"
 #include "../Fonts/BuiltinFonts.h"
 #include "../Fonts/FontConverterWindow.h"
+#include "../Fonts/FontSelection.h"
 #include <Serialization/InteractionActions.h>
 
 lv_theme_t* PropertyWindow::activeTheme;
@@ -32,13 +35,17 @@ void StylePropertyControls(lv_obj_t* parent)
 void RefreshMirroredWidgetProperties(PropertyWindow* window, const json& record)
 {
     auto* object = window->GetSelectedObject();
+    SymbolProperties::Clear(window);
+    BootstrapContentProperties::Clear(window);
     if (CustomProperties::Supports(object)) CustomProperties::Update(window, record);
     else if (AdvancedProperties::Supports(object)) AdvancedProperties::Update(window, record);
     else if (record.contains("arc")) ArcProperties::UpdateArcProperties(window, record);
     else if (record.contains("bar")) BarProperties::UpdateBarProperties(window, record);
-    else if (record.contains("button")) BtnProperties::UpdateBtnProperties(window, record);
+    else if (record.contains("button")) {BtnProperties::UpdateBtnProperties(window, record);if(SymbolAssets::IsButton(object))SymbolProperties::Append(window);}
+    else if (SymbolAssets::IsSymbol(object)) SymbolProperties::Update(window, record);
     else if (lv_obj_get_class(object) == &lv_image_class) ImageProperties::Update(window, record);
     else BasicProperties::Update(window, record);
+    BootstrapContentProperties::Append(window);
     window->AddFontSelector();
     auto* panel = window->ObjectPropWin();
     FitEditorPropertyRows(panel->GetWindow()); StylePropertyControls(panel->GetWindow());
@@ -195,6 +202,9 @@ void PropertyWindow::SetSelectedObject(lv_obj_t* object, bool synchronizeTree, b
 {
     if (!object)
         return;
+#if LVGL_VERSION_MAJOR >= 9
+    if(!AdvancedProperties::CommitPendingSliderEdit(this))return;
+#endif
     ++refreshState->generation;
     if(projectPropertiesVisible) {
         projectPropertiesVisible = false;
@@ -236,10 +246,13 @@ void PropertyWindow::SetSelectedObject(lv_obj_t* object, bool synchronizeTree, b
     updateCommonProperties();
     RefreshPersistentSettings();
 #if LVGL_VERSION_MAJOR >= 9
+    SymbolProperties::Clear(this);
+    BootstrapContentProperties::Clear(this);
     if (CustomProperties::Supports(object) || AdvancedProperties::Supports(object))
     {
         if (CustomProperties::Supports(object)) CustomProperties::Update(this, j);
         else AdvancedProperties::Update(this, j);
+        BootstrapContentProperties::Append(this);
         AddFontSelector();
         FitEditorPropertyRows(objProps->GetWindow());
         StylePropertyControls(objProps->GetWindow());
@@ -259,6 +272,7 @@ void PropertyWindow::SetSelectedObject(lv_obj_t* object, bool synchronizeTree, b
     if(j["button"].is_object())
     {
         BtnProperties::UpdateBtnProperties(this, j);
+        if(SymbolAssets::IsButton(object))SymbolProperties::Append(this);
     }
     if (j["btnm"].is_object())
     {
@@ -267,9 +281,11 @@ void PropertyWindow::SetSelectedObject(lv_obj_t* object, bool synchronizeTree, b
 #if LVGL_VERSION_MAJOR >= 9
     if (!j["arc"].is_object() && !j["bar"].is_object() && !j["button"].is_object() && !j["btnm"].is_object())
     {
-        if (lv_obj_get_class(object) == &lv_image_class) ImageProperties::Update(this, j);
+        if (SymbolAssets::IsSymbol(object)) SymbolProperties::Update(this, j);
+        else if (lv_obj_get_class(object) == &lv_image_class) ImageProperties::Update(this, j);
         else BasicProperties::Update(this, j);
     }
+    BootstrapContentProperties::Append(this);
     AddFontSelector();
     FitEditorPropertyRows(objProps->GetWindow());
     StylePropertyControls(objProps->GetWindow());
@@ -286,10 +302,14 @@ void PropertyWindow::AddFontSelector()
     // selector still makes their Object panel useful.
     objProps->SetVisible(true);
     auto* content=lv_obj_get_child(objProps->GetWindow(),0);
-    auto* row=lv_obj_create(content);lv_obj_set_size(row,LV_PCT(100),LV_SIZE_CONTENT);lv_obj_set_style_pad_all(row,4,0);lv_obj_set_style_border_width(row,0,0);lv_obj_set_flex_flow(row,LV_FLEX_FLOW_ROW);lv_obj_set_scrollable(row,false);
+    auto* row=lv_obj_create(content);lv_obj_set_size(row,LV_PCT(100),LV_SIZE_CONTENT);lv_obj_set_style_pad_all(row,4,0);lv_obj_set_style_border_width(row,0,0);lv_obj_set_flex_flow(row,LV_FLEX_FLOW_COLUMN);lv_obj_set_scrollable(row,false);
     fontSelectorRow=row;lv_obj_add_event_cb(row,[](lv_event_t* e){static_cast<PropertyWindow*>(lv_event_get_user_data(e))->fontSelectorRow=nullptr;},LV_EVENT_DELETE,this);
     auto* label=lv_label_create(row);lv_label_set_text(label,"Font");lv_obj_set_width(label,115);
-    auto* dropdown=lv_dropdown_create(row);lv_obj_set_flex_grow(dropdown,1);EditorStyle::Control(dropdown);
+    auto* dropdown=lv_dropdown_create(row);lv_obj_set_width(dropdown,LV_PCT(100));EditorStyle::Control(dropdown);
+    FontSelection::Bind(dropdown,[this]{FontSelection::Widget(this);});
+    auto* choose=lv_button_create(row);lv_obj_set_size(choose,LV_PCT(100),EditorStyle::ControlHeight);EditorStyle::Button(choose);
+    auto* chooseLabel=lv_label_create(choose);lv_label_set_text(chooseLabel,"Choose font...");lv_obj_center(chooseLabel);
+    lv_obj_add_event_cb(choose,[](lv_event_t* event){FontSelection::Widget(static_cast<PropertyWindow*>(lv_event_get_user_data(event)));},LV_EVENT_CLICKED,this);
     bool appliedFont=false;
     auto* object=GetSelectedObject();
     for(uint32_t i=0;i<object->style_cnt;++i) {

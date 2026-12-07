@@ -1,4 +1,6 @@
 #include "MicroPythonCodeGenerator.h"
+#include "SymbolNotices.h"
+#include "FontNotices.h"
 #include "CCodeGenerator.h"
 #include "ProjectAssets.h"
 #include <Serialization/ScaleNeedleSettings.h>
@@ -374,7 +376,7 @@ struct Exporter {
         }
         if (value.contains("textBox") || value.contains("layerView"))
             throw std::invalid_argument("The Value spinner and Layer view composite widgets require C/Protobuf export; replace them with native LVGL controls for MicroPython");
-        for(const auto* type:{"radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock"})
+        for(const auto* type:{"radioGroup","checkboxButton","labeledCheckbox","datePicker","timePicker","advancedSlider","menu","clock"})
             if(value.contains(type))value[type]=Serialization::AdvancedControls::Normalize(type,value.at(type));
         if(value.contains("clock") && value["clock"].value("useCompactFont",false)) {
             const auto asset=std::string("clock_font.bin");
@@ -455,6 +457,7 @@ struct Exporter {
         for (auto& item : value.items()) canvasAssets(item.value());
     }
     Files files(json prepared, const std::string& directory, json& summary) {
+        const bool hasSymbols=CGeneration::HasFontAwesomeSymbols(prepared);
         prepared = Serialization::ProjectScreens::Device(std::move(prepared));
         CGeneration::EmbedLocalImages(prepared, source);
         Serialization::ProjectFonts::References(prepared, prepared.value("fonts", json::array()), true);
@@ -490,6 +493,7 @@ struct Exporter {
         canvasAssets(prepared);
         for (size_t index = 0; index < screenCanvases.size(); ++index)
             if (!screenCanvases[index].is_null()) prepared["screens"][index]["canvas"] = std::move(screenCanvases[index]);
+        CGeneration::AddFontNotices(output,prepared);
         for (auto* key : {"images","fonts","tries","components","componentLibrary","themes","selectedTheme","editorScreen","version","formatVersion","projectId"}) prepared.erase(key);
         json compact = {{"formatVersion", 1}, {"activeScreen", prepared.value("activeScreen", 0)},
             {"screens", std::move(prepared["screens"])}, {"variables", Serialization::LVVariable::NormalizeList(prepared.value("variables", json::array()))}};
@@ -541,6 +545,7 @@ def start():
                   " * MicroPython allocators and display-driver settings from upstream. */\n";
         for (const auto& macro : requirements) config << "#define " << macro << " 1\n";
         output["lv_conf.defaults.h"] = config.str();
+        if(hasSymbols)output["Font-Awesome-NOTICE.txt"]=CGeneration::FontAwesomeNotice();
         manifest["requiredConfiguration"] = requirements;
         manifest["warnings"].push_back("The application supplies display/input drivers and the LVGL event loop; no board pins are assumed.");
         if (!manifest["staticCodeWidgets"].empty()) manifest["warnings"].push_back("Barcode and QR widgets are exported as encoded bitmap images; re-export to change their content.");
@@ -624,10 +629,19 @@ project records, not editor sessions, saved build targets or source paths.
 
 Native LVGL 9.3 widgets, layout/style data, screen navigation, variables,
 multiple widget bindings and authored interaction actions use Python APIs.
-Radio Group, Checkbox, Checkbox nested in Label, Date Picker and Menu use native
+Radio Group, Checkbox, Checkbox nested in Label, Date Picker, Time Picker and Menu use native
 LVGL Python composites. Date Picker uses a compact button matrix and a popup
 created only on first use, with selectable first weekday, month navigation,
 Gregorian leap dates, optional date limits and ISO-backed display formatting.
+Time Picker displays the selected time in a compact field. Clicking it creates
+a wheel popup with hours/minutes and AM/PM in 12-hour mode. Done commits one
+VALUE_CHANGED event; Cancel, Escape and outside clicks discard the draft.
+Closed pickers have no popup or wheel allocation. Values use canonical 24-hour
+HH:mm with selectable minute intervals. Use `get_time_picker_time`,
+`get_time_picker_display_text`, `set_time_picker_time`, `set_time_picker_options`,
+`open_time_picker`, `close_time_picker` and `confirm_time_picker`. External
+setters validate before mutation, close any draft and stay silent. No RTC or
+timer is required.
 Menu supports nested pages, disabled items and a Back button. Read or set their
 values with `get_advanced_value(widget)` and `set_advanced_value(widget, value)`;
 use `get_advanced_part(widget, name)` for named native parts. Their root emits

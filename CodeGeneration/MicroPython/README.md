@@ -68,6 +68,12 @@ owner thread. Call `app.deinit()` before removing the display. Keep application
 logic outside the generated files. C/C++ variable symbols map to Python
 accessors; application Python updates hardware values through `set_variable`.
 The runtime uses the standard MicroPython `array` and `json`/`ujson` modules.
+Authored **Set variable** actions can use a fixed value or a live widget value.
+The latter reads the selected source property when the event runs and uses the
+normal variable setter, bindings and history. `app.last_action_error()` returns
+the latest action error (or an empty string after a successful event). An
+unavailable source or rejected value stops that event's remaining actions;
+Python exceptions do not escape through LVGL's native callback stack.
 Custom stock-keyboard layouts stay cached once per mode after `deinit()`:
 LVGL retains these pointers globally. Live UIs keep any layout snapshots they
 borrowed until their own cleanup.

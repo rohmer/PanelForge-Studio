@@ -409,6 +409,16 @@
     <MakeDir Directories="$(TargetDir)fonts\builtin" />
     <Copy SourceFiles="@(BuiltinFontFiles)" DestinationFiles="@(BuiltinFontFiles->'$(TargetDir)fonts\builtin\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
+  <Target Name="BundleDefaultFontSources" AfterTargets="Build">
+    <ItemGroup><DefaultFontSourceFiles Include="$(ProjectDir)Fonts\default-source\**\*" /></ItemGroup>
+    <MakeDir Directories="$(TargetDir)fonts\default-source" />
+    <Copy SourceFiles="@(DefaultFontSourceFiles)" DestinationFiles="@(DefaultFontSourceFiles->'$(TargetDir)fonts\default-source\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="BundleSymbolAssets" AfterTargets="Build">
+    <ItemGroup><SymbolAssetFiles Include="$(ProjectDir)Assets\FontAwesome\**\*" /></ItemGroup>
+    <MakeDir Directories="$(TargetDir)fonts\fontawesome" />
+    <Copy SourceFiles="@(SymbolAssetFiles)" DestinationFiles="@(SymbolAssetFiles->'$(TargetDir)fonts\fontawesome\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
   <ItemGroup><None Include="Fonts\builtin\**\*" /></ItemGroup>
   <Target Name="BundleFigmaPlugin" AfterTargets="Build">
     <ItemGroup>
@@ -459,6 +469,12 @@
     <ClCompile Include="Utils\NativeFileDialog.cpp" />
     <ClCompile Include="Utils\WidgetClipboard.cpp" />
     <ClCompile Include="Utils\ObjectIcons.cpp" />
+    <ClCompile Include="Symbols\SymbolAssets.cpp" />
+    <ClCompile Include="Symbols\SymbolPicker.cpp" />
+    <ClCompile Include="Fonts\FontPicker.cpp" />
+    <ClCompile Include="Fonts\FontSelection.cpp" />
+    <ClCompile Include="Fonts\FontSources.cpp" />
+    <ClCompile Include="Symbols\SymbolResize.cpp" />
     <ClInclude Include="Utils\EditorFocus.h" />
     <ClInclude Include="Utils\EditorIcons.h" />
     <ClInclude Include="Utils\EditorSpinbox.h" />
@@ -467,6 +483,15 @@
     <ClInclude Include="Utils\NativeFileDialog.h" />
     <ClInclude Include="Utils\WidgetClipboard.h" />
     <ClInclude Include="Utils\ObjectIcons.h" />
+    <ClInclude Include="Symbols\SymbolAssets.h" />
+    <ClInclude Include="Symbols\SymbolPicker.h" />
+    <ClInclude Include="Fonts\FontPicker.h" />
+    <ClInclude Include="Fonts\FontSelection.h" />
+    <ClInclude Include="Fonts\FontSources.h" />
+    <ClInclude Include="Symbols\SymbolResize.h" />
+    <ClInclude Include="Windows\PropertyWindows\SymbolProperties.h" />
+    <ClCompile Include="Windows\PropertyWindows\BootstrapContentProperties.cpp" />
+    <ClInclude Include="Windows\PropertyWindows\BootstrapContentProperties.h" />
     <ClInclude Include="Utils\NativeFileDialogUI.h" />
   </ItemGroup>
 </Project>

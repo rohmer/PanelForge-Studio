@@ -52,7 +52,52 @@
         {"oid": 37, "par": -1, "base": {"events": [
           {"event": "ready", "action": "code", "handler": "on_delete_custom_entry", "code": "lv_obj_delete((lv_obj_t *)lv_event_get_current_target(event));"},
           {"event": "ready", "action": "set_variable", "variable": "caption", "value": "Unreachable after entry deletion"}
-        ]}, "textBox": {"numeric": false, "text": "disposable", "showButtons": false}}
+        ]}, "textBox": {"numeric": false, "text": "disposable", "showButtons": false}},
+        {"oid": 40, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": -1, "property": "/slider/value"},
+          {"event": "pressed", "action": "set_variable", "variable": "copiedFloat", "valueSource": "widget", "targetOid": -1, "property": "/slider/value"},
+          {"event": "released", "action": "set_variable", "variable": "copiedBool", "valueSource": "widget", "targetOid": -1, "property": "/slider/value"}
+        ]}, "slider": {"min": 0, "max": 1000, "value": 27}},
+        {"oid": 41, "par": -1, "base": {"events": [
+          {"event": "ready", "action": "set_variable", "variable": "copiedText", "valueSource": "widget", "targetOid": -1, "property": "/textarea/text"}
+        ]}, "textarea": {"text": "Source entry"}},
+        {"oid": 42, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedBool", "valueSource": "widget", "targetOid": -1, "property": "/base/checked"}
+        ]}, "switch": {}},
+        {"oid": 43, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": -1, "property": "/dropdown/selected"}
+        ]}, "dropdown": {"options": "First\nSecond\nThird", "selected": 0}},
+        {"oid": 44, "par": -1, "base": {"events": [
+          {"event": "clicked", "action": "set_variable", "variable": "copiedText", "valueSource": "widget", "targetOid": 41, "property": "/textarea/text"},
+          {"event": "pressed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": 40, "property": "/slider/value", "condition": {"variable": "enabled", "op": "truthy"}},
+          {"event": "released", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": 47, "property": "/led/brightness"},
+          {"event": "focused", "action": "set_variable", "variable": "copiedText", "valueSource": "widget", "targetOid": 48, "property": "/text"}
+        ]}, "button": {}},
+        {"oid": 45, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": -1, "property": "/textBox/value"}
+        ]}, "textBox": {"numeric": true, "value": 7, "min": -100, "max": 100, "showButtons": false}},
+        {"oid": 46, "par": -1, "base": {"events": [
+          {"event": "ready", "action": "set_variable", "variable": "copiedText", "valueSource": "widget", "targetOid": -1, "property": "/textBox/text"}
+        ]}, "textBox": {"numeric": false, "text": "Custom source", "showButtons": false}},
+        {"oid": 47, "par": -1, "base": {}, "led": {"brightness": 11}},
+        {"oid": 48, "par": -1, "base": {}, "text": "Label source"},
+        {"oid": 49, "par": -1, "base": {"events": [
+          {"event": "clicked", "action": "set_variable", "variable": "copiedText", "valueSource": "widget", "targetOid": -1, "property": "/cb/text"},
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedBool", "valueSource": "widget", "targetOid": -1, "property": "/base/checked"}
+        ]}, "cb": {"text": "Checkbox source"}},
+        {"oid": 50, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": -1, "property": "/arc/value"},
+          {"event": "released", "action": "set_variable", "variable": "copiedDateTime", "valueSource": "widget", "targetOid": -1, "property": "/arc/value"}
+        ]}, "arc": {"min": 0, "max": 100, "value": 13}},
+        {"oid": 51, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": -1, "property": "/bar/value"}
+        ]}, "bar": {"min": 0, "max": 100, "value": 17}},
+        {"oid": 52, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": -1, "property": "/spinbox/value"}
+        ]}, "spinbox": {"min": -1000, "max": 1000, "value": 23}},
+        {"oid": 53, "par": -1, "base": {"events": [
+          {"event": "value_changed", "action": "set_variable", "variable": "copiedNumber", "valueSource": "widget", "targetOid": -1, "property": "/roller/selected"}
+        ]}, "roller": {"options": "First\nSecond\nThird", "selected": 0}}
       ]
     },
     {
@@ -61,6 +106,9 @@
       "obj": [{"oid": 20, "par": -1, "base": {"coords": {"x": 10, "y": 10, "width": 100, "height": 48}, "events": [
         {"event": "clicked", "action": "show", "targetScreen": 0, "targetOid": 10},
         {"event": "clicked", "action": "navigate", "screen": 0}
+      ]}, "button": {}},
+      {"oid": 21, "par": -1, "base": {"events": [
+        {"event": "clicked", "action": "set_variable", "variable": "copiedText", "valueSource": "widget", "targetScreen": 0, "targetOid": 41, "property": "/textarea/text"}
       ]}, "button": {}}]
     }
   ],
@@ -68,6 +116,11 @@
     {"var": {"name": "count", "dataType": 1, "default": 0, "history": 5, "oid": -1, "property": ""}},
     {"var": {"name": "enabled", "dataType": 2, "default": true, "history": 5, "oid": -1, "property": ""}},
     {"var": {"name": "caption", "dataType": 0, "default": "Before", "history": 5, "oid": 10, "screen": 0, "property": "text"}},
-    {"var": {"name": "temperature", "dataType": 3, "default": 0.0, "history": 5, "oid": -1, "property": ""}}
+    {"var": {"name": "temperature", "dataType": 3, "default": 0.0, "history": 5, "oid": -1, "property": ""}},
+    {"var": {"name": "copiedNumber", "dataType": 1, "default": 0, "history": 5, "oid": -1, "property": "", "code": {"cType": "uint8_t"}}},
+    {"var": {"name": "copiedFloat", "dataType": 3, "default": 0.0, "history": 5, "oid": -1, "property": ""}},
+    {"var": {"name": "copiedBool", "dataType": 2, "default": false, "history": 5, "oid": -1, "property": ""}},
+    {"var": {"name": "copiedText", "dataType": 0, "default": "", "history": 5, "oid": -1, "property": ""}},
+    {"var": {"name": "copiedDateTime", "dataType": 4, "default": 0, "history": 5, "oid": -1, "property": ""}}
   ]
 }

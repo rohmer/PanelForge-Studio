@@ -337,6 +337,38 @@
       "svg": "svg/widget.clock.svg"
     },
     {
+      "family": "widgets",
+      "id": 41,
+      "key": "widget.symbol",
+      "name": "Symbol",
+      "primitives": 11,
+      "svg": "svg/widget.symbol.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 42,
+      "key": "widget.symbol_button",
+      "name": "Symbol Button",
+      "primitives": 13,
+      "svg": "svg/widget.symbol_button.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 43,
+      "key": "widget.time_picker",
+      "name": "Time picker",
+      "primitives": 13,
+      "svg": "svg/widget.time_picker.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 44,
+      "key": "widget.advanced_slider",
+      "name": "Advanced Slider",
+      "primitives": 11,
+      "svg": "svg/widget.advanced_slider.svg"
+    },
+    {
       "family": "bootstrap",
       "id": 0,
       "key": "bootstrap.accordion",

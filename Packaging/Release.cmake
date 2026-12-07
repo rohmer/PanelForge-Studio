@@ -84,6 +84,7 @@ install(FILES "${PROJECT_SOURCE_DIR}/Runtime/pico/README.md" DESTINATION docs/Ru
 install(FILES "${PROJECT_SOURCE_DIR}/EDITOR_WORKFLOWS.md" DESTINATION docs)
 install(FILES "${PROJECT_SOURCE_DIR}/Docs/CI.md" DESTINATION docs/Docs)
 install(FILES "${PROJECT_SOURCE_DIR}/Docs/Themes-and-components.md" DESTINATION docs/Docs)
+install(FILES "${PROJECT_SOURCE_DIR}/Docs/Symbol-widgets.md" DESTINATION docs/Docs)
 install(FILES "${PROJECT_SOURCE_DIR}/Docs/Responsive-previews.md" "${PROJECT_SOURCE_DIR}/Docs/Professional-workflows.md" DESTINATION docs/Docs)
 install(FILES "${PROJECT_SOURCE_DIR}/Packaging/WINDOWS.md" DESTINATION docs/Packaging)
 install(FILES "${PROJECT_SOURCE_DIR}/Runtime/PERFORMANCE.md" DESTINATION docs/Runtime)

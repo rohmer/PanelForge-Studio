@@ -16,19 +16,6 @@
 namespace {
 namespace Input=EditorInputTest;
 namespace Design=Serialization::ProjectDesign;
-struct Theme {const char* id;const char* name;};
-constexpr Theme additions[]={
-    {"contrast-light","Signal Paper"},{"contrast-dark","Signal Night"},
-    {"blueprint-light","Blueprint"},{"blueprint-dark","Blueprint Night"},
-    {"copper-light","Kiln"},{"copper-dark","Copper Foundry"},
-    {"arctic-light","Glacier"},{"arctic-dark","Polar Night"},
-    {"citrus-light","Citrus Grove"},{"citrus-dark","Citrus After Dark"},
-    {"editorial-light","Editorial"},{"editorial-dark","Edition Night"},
-    {"paper-ink","Paper Ink"},{"black-glass","Black Glass"},
-    {"vault-light","Vault"},{"vault-dark","Vault Night"},
-    {"bloom-light","Bloom"},{"bloom-dark","Bloom Night"},
-    {"studio-light","Studio"},{"studio-dark","Studio Night"},
-    {"estate-light","Estate"},{"estate-dark","Estate Night"}};
 json Record(int id,int parent,int x,int y,int width,int height){
     return {{"oid",id},{"par",parent},{"base",{{"name","Theme widget "+std::to_string(id)},{"drag",true},{"coords",{{"x",x},{"y",y},{"width",width},{"height",height}}}}}};
 }
@@ -102,7 +89,7 @@ void CheckThemeGallery(UI& editor,SdlSimulator& simulator,const std::filesystem:
     const auto initial=editor.ProjectDocument();editor.ApplyDocument(Fixture());editor.SelectObjectIds({0});const auto original=editor.ProjectDocument();
     const auto revision=editor.DocumentRevision();const auto history=editor.HistoryLogicalBytes();auto* display=lv_display_get_default();auto* group=lv_group_get_default();
     editor.MenuAction("theme-gallery");auto* gallery=Gallery();auto* cards=lv_obj_get_child(EditorWindow::Content(gallery),0);
-    Input::Require(Design::Presets().size()==36&&lv_obj_get_child_count(cards)==36,"The gallery must expose all 36 theme cards");
+    Input::Require(Design::Presets().size()>=66&&lv_obj_get_child_count(cards)==Design::Presets().size(),"The gallery must expose every built-in theme card");
     for(const auto& preset:Design::Presets()){auto* card=Card(gallery,preset.at("id").get_ref<const std::string&>().c_str());Passive(lv_obj_get_child(card,1));}
     const auto overview=std::to_string(Design::Presets().size())+" coordinated palettes, including light, dark and high-contrast styles. Theme changes are included in project files and device exports.";
     Input::Require(Input::FindLabel(gallery,overview.c_str()),"Theme gallery shows an outdated hardcoded theme count");
@@ -112,18 +99,19 @@ void CheckThemeGallery(UI& editor,SdlSimulator& simulator,const std::filesystem:
     Input::Click(Card(gallery,"vault-dark"),simulator);
     Input::Require(lv_dropdown_get_selected(PreviewSource(gallery))==1,"Changing the palette reset the selected preview content");Source(gallery,0,simulator);
     std::set<uint64_t> images;json report=json::array();
-    for(const auto& theme:additions){
-        Input::Require(Design::Preset(theme.id).at("name")==theme.name,"A newly added palette changed its expected identity");Input::Click(Card(gallery,theme.id),simulator);
-        const auto hash=PreviewHash(gallery);Input::Require(images.insert(hash).second,std::string(theme.id)+": sample-control preview repeats another palette");
+    for(const auto& theme:Design::Presets()){
+        const auto id=theme.at("id").get<std::string>(),name=theme.at("name").get<std::string>();
+        Input::Click(Card(gallery,id.c_str()),simulator);
+        const auto hash=PreviewHash(gallery);Input::Require(images.insert(hash).second,id+": sample-control preview repeats another palette");
         Input::Require(editor.ProjectDocument()==original&&editor.DocumentRevision()==revision&&editor.HistoryLogicalBytes()==history,"Selecting a theme preview changed the authored project or history");
         Input::Require(lv_display_get_default()==display&&lv_group_get_default()==group,"A theme preview replaced the editor display or keyboard group");
-        report.push_back({{"id",theme.id},{"name",theme.name},{"previewHash",hash}});
+        report.push_back({{"id",id},{"name",name},{"previewHash",hash}});
     }
     if(!outputDirectory.empty())Capture(simulator,outputDirectory/"gallery.bmp");Click(gallery,"Cancel preview",simulator);
     Input::Require(!Input::WindowFromTitle("Theme gallery")&&editor.ProjectDocument()==original,"Cancelling the gallery applied a preview theme");
-    for(const auto* id:{"arctic-light","black-glass","contrast-dark"}){
+    for(const auto* id:{"lagoon-light","aurora-dark","contrast-dark"}){
         editor.MenuAction("theme-gallery");gallery=Gallery();Input::Click(Card(gallery,id),simulator);
-        if(std::string(id)=="arctic-light")Source(gallery,1,simulator);
+        if(std::string(id)=="lagoon-light")Source(gallery,1,simulator);
         const auto selectedSize=PreviewSize(gallery);Click(gallery,"Preview and apply...",simulator);
         auto* review=Input::WindowFromTitle("Preview project theme");Input::Require(review,"Theme confirmation did not open");PreviewHash(review);
         Input::Require(PreviewSize(review)==selectedSize&&PreviewColors(review)>16,"Theme confirmation did not use the populated sample/current-screen source");
@@ -155,5 +143,5 @@ void CheckThemeGallery(UI& editor,SdlSimulator& simulator,const std::filesystem:
     ProjectThemeWindow::Close();Input::Require(editor.Undo()&&editor.ProjectDocument()==empty,"Undo did not restore the empty project after applying the palette");
     if(!outputDirectory.empty()){std::ofstream output(outputDirectory/"theme-gallery.json");output<<json{{"count",Design::Presets().size()},{"previewed",report}}.dump(2);Input::Require(bool(output),"Cannot write theme preview verification report");}
     editor.ApplyDocument(initial);
-    std::cout<<"36 theme cards and 22 distinct passive previews; sample/current-screen selection, empty-project samples, token updates, confirmation, cancel, Undo and authored-content protection passed\n";
+    std::cout<<Design::Presets().size()<<" theme cards and "<<report.size()<<" distinct passive previews; sample/current-screen selection, empty-project samples, token updates, confirmation, cancel, Undo and authored-content protection passed\n";
 }

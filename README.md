@@ -33,6 +33,13 @@ alternate characters. See the [keyboard guide](UICreator/AdvancedKeyboard.md).
 Every widget has an **Events** section for built-in actions and C/C++ callbacks.
 Use the [Events guide](UICreator/Events.md) to add handlers and export them.
 
+## Documentation
+
+Read the [PanelForge Studio Wiki](https://github.com/rohmer/PanelForge-Studio/wiki) for getting started,
+the widget catalog, events, variables, Advanced Keyboard, assets, exports, and
+runtime integration. The pages include navigation and screenshots for GitHub Wiki;
+see the [documentation source](Docs/Wiki/Home.md) and [publishing and maintenance](Docs/WIKI.md).
+
 ## Download and build
 
 Get the matching installer from [GitHub Releases](https://github.com/rohmer/PanelForge-Studio/releases).

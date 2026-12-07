@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>Advanced Slider</title>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <rect x="10" y="2" width="12" height="8" rx="2" fill="none" stroke="#65AFFF" stroke-width="1.6"/>
+  <path d="M13 6L19 6" fill="none" stroke="#D6E5F5" stroke-width="1.5"/>
+  <path d="M3 18L29 18" fill="none" stroke="#D6E5F5" stroke-width="2.4"/>
+  <path d="M3 18L18 18" fill="none" stroke="#45D6B3" stroke-width="2.4"/>
+  <circle cx="18" cy="18" r="3.2" fill="#45D6B3" stroke="#45D6B3" stroke-width="1.2"/>
+  <circle cx="18" cy="18" r="1.2" fill="#D6E5F5" stroke="none" stroke-width="0"/>
+  <path d="M3 24L3 27" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+  <path d="M9.5 24L9.5 26" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+  <path d="M16 24L16 27" fill="none" stroke="#65AFFF" stroke-width="1.4"/>
+  <path d="M22.5 24L22.5 26" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+  <path d="M29 24L29 27" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+</g>
+</svg>

@@ -6,6 +6,7 @@
 #include <set>
 #include <map>
 #include <stdexcept>
+#include <cmath>
 
 #define UI_ADV_USE_RADIO_GROUP LVSERIAL_USE_RADIO_GROUP
 #define UI_ADV_USE_CHECKBOX_BUTTON LVSERIAL_USE_CHECKBOX_BUTTON
@@ -13,6 +14,8 @@
 #define UI_ADV_USE_DATE_PICKER LVSERIAL_USE_DATE_PICKER
 #define UI_ADV_USE_MENU LVSERIAL_USE_MENU
 #define UI_ADV_USE_CLOCK LVSERIAL_USE_CLOCK
+#define UI_ADV_USE_TIME_PICKER LVSERIAL_USE_TIME_PICKER
+#define UI_ADV_USE_ADVANCED_SLIDER LVSERIAL_USE_ADVANCED_SLIDER
 #define UI_ADV_CLOCK_COMPACT_FONT LVSERIAL_USE_CLOCK_COMPACT_FONT
 #include "AdvancedControlsRuntime.h"
 
@@ -60,6 +63,16 @@ class AdvancedControls {
 #if LVSERIAL_USE_DATE_PICKER
         if(std::string(type)=="datePicker") record["date"]=ui_adv_date_get_date(object);
 #endif
+#if LVSERIAL_USE_TIME_PICKER
+        if(std::string(type)=="timePicker") record["time"]=ui_adv_time_get_time(object);
+#endif
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        if(std::string(type)=="advancedSlider"){
+            record["numberType"]=ui_adv_slider_is_float(object)?"float":"integer";
+            record["decimalPlaces"]=ui_adv_slider_get_decimal_places(object);
+            record["value"]=ui_adv_slider_is_float(object)?json(ui_adv_slider_get_value(object)):json(int64_t(ui_adv_slider_get_value(object)));
+        }
+#endif
 #if LVSERIAL_USE_MENU
         if(std::string(type)=="menu") record["selected"]=ui_adv_menu_get_selected(object);
 #endif
@@ -70,7 +83,52 @@ public:
     {
         if(!input.is_object()) throw std::invalid_argument("Advanced control properties must be an object");
         auto record=input;
-        if(type=="clock") {
+        if(type=="advancedSlider") {
+            const auto numberType=Text(input,"numberType","integer",16);
+            if(numberType!="integer" && numberType!="float")throw std::invalid_argument("Slider number type must be integer or float");
+            const bool floating=numberType=="float";
+            const unsigned places=(unsigned)Integer(input,"decimalPlaces",floating?2:0,0,6);
+            const unsigned precision=floating?places:0;
+            const auto number=[&](const char* key,double fallback){
+                const auto found=input.find(key);if(found==input.end())return fallback;
+                if(!found->is_number() || !std::isfinite(found->get<double>()))throw std::invalid_argument(std::string("Slider ")+key+" must be a finite number");
+                return found->get<double>();
+            };
+            const double minimum=number("min",0),maximum=number("max",100),tick=number("tick",1),value=number("value",50);
+            int32_t low,high,step,current;
+            if(!ui_adv_slider_number_grid(minimum,maximum,tick,precision,&low,&high,&step))
+                throw std::invalid_argument("Slider needs increasing bounds, a positive tick, and values that fit its decimal precision and 32-bit scaled range");
+            if(!floating && !ui_adv_slider_to_units(value,0,&current))throw std::invalid_argument("Integer slider values must be whole 32-bit numbers");
+            const auto scale=ui_adv_slider_scale(precision);
+            const auto snapped=ui_adv_slider_snap_number(value,minimum,maximum,tick,precision);
+            if(!ui_adv_slider_to_units(snapped,precision,&current))throw std::invalid_argument("Slider value is outside its supported range");
+            record["numberType"]=numberType;record["decimalPlaces"]=precision;
+            record["min"]=floating?json(double(low)/scale):json(low);
+            record["max"]=floating?json(double(high)/scale):json(high);
+            record["tick"]=floating?json(double(step)/scale):json(step);
+            record["value"]=floating?json(double(current)/scale):json(current);
+            for(const auto* key:{"disabled","showTicks"}) {
+                if(input.contains(key)&&!input.at(key).is_boolean())throw std::invalid_argument(std::string("Advanced slider ")+key+" must be a checkbox value");
+                record[key]=input.value(key,std::string(key)=="showTicks");
+            }
+        } else if(type=="timePicker") {
+            record["time"]=Text(input,"time","09:30",5);
+            for(const auto* key:{"use24Hour","disabled"}){
+                if(input.contains(key) && !input.at(key).is_boolean())
+                    throw std::invalid_argument(std::string("Time picker ")+key+" must be a checkbox value");
+                record[key]=input.value(key,false);
+            }
+            const auto step=Integer(input,"minuteStep",1,1,30);record["minuteStep"]=step;
+            if(step!=1 && step!=5 && step!=10 && step!=15 && step!=20 && step!=30)
+                throw std::invalid_argument("Minute interval must be 1, 5, 10, 15, 20 or 30");
+            const auto time=record.at("time").get<std::string>();
+            if(time.size()!=5 || time[2]!=':' || time[0]<'0' || time[0]>'9' || time[1]<'0' || time[1]>'9' ||
+               time[3]<'0' || time[3]>'9' || time[4]<'0' || time[4]>'9' ||
+               ((time[0]-'0')*10+time[1]-'0')>23 || ((time[3]-'0')*10+time[4]-'0')>59)
+                throw std::invalid_argument("Time must be a valid 24-hour HH:mm value (00:00 to 23:59)");
+            if(((time[3]-'0')*10+time[4]-'0')%step)
+                throw std::invalid_argument("Selected minutes must match the minute interval");
+        } else if(type=="clock") {
             for(const auto* key:{"use24Hour","showDate","useCompactFont"}) {
                 if(input.contains(key) && !input.at(key).is_boolean())
                     throw std::invalid_argument(std::string("Clock ")+key+" must be a checkbox value");
@@ -152,6 +210,12 @@ public:
 
     static const char* Type(lv_obj_t* object)
     {
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_ADVANCED_SLIDER
+        if(ui_adv_slider_state(object))return "advancedSlider";
+#endif
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_TIME_PICKER
+        if(ui_adv_time_state(object))return "timePicker";
+#endif
 #if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_CLOCK
         if(ui_adv_clock_state(object))return "clock";
 #endif
@@ -183,6 +247,12 @@ public:
 
     static lv_obj_t* Part(lv_obj_t* object,const std::string& name)
     {
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_ADVANCED_SLIDER
+        if(ui_adv_slider_state(object))return ui_adv_slider_part(object,name.c_str());
+#endif
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_TIME_PICKER
+        if(ui_adv_time_state(object))return ui_adv_time_part(object,name.c_str());
+#endif
 #if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_CLOCK
         if(ui_adv_clock_state(object))return ui_adv_clock_part(object,name.c_str());
 #endif
@@ -197,8 +267,42 @@ public:
         const auto* type=Type(object);
         if(!type) throw std::invalid_argument("Advanced control disabled or unavailable in this runtime");
         auto previous=ReadSection(object,type),merged=previous;
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_ADVANCED_SLIDER
+        if(std::string(type)=="advancedSlider"){
+            merged["min"]=ui_adv_slider_get_minimum(object);merged["max"]=ui_adv_slider_get_maximum(object);
+            merged["tick"]=ui_adv_slider_get_tick(object);merged["value"]=ui_adv_slider_get_value(object);
+            merged["disabled"]=ui_adv_slider_get_disabled(object);merged["showTicks"]=ui_adv_slider_get_show_ticks(object);
+            merged["numberType"]=ui_adv_slider_is_float(object)?"float":"integer";merged["decimalPlaces"]=ui_adv_slider_get_decimal_places(object);
+        }
+#endif
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_TIME_PICKER
+        if(std::string(type)=="timePicker"){
+            merged["time"]=ui_adv_time_get_time(object);merged["use24Hour"]=ui_adv_time_get_use_24_hour(object);
+            merged["minuteStep"]=ui_adv_time_get_minute_step(object);merged["disabled"]=ui_adv_time_get_disabled(object);
+        }
+#endif
         merged.update(incoming);
         const auto record=Normalize(type,merged);
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_ADVANCED_SLIDER
+        if(std::string(type)=="advancedSlider"){
+            const bool floating=record.at("numberType")=="float";
+            const bool applied=floating?ui_adv_slider_configure_number(object,record.at("min").get<double>(),record.at("max").get<double>(),
+                record.at("tick").get<double>(),record.at("value").get<double>(),record.at("decimalPlaces").get<unsigned>(),record.at("disabled").get<bool>(),record.at("showTicks").get<bool>()):
+                ui_adv_slider_configure(object,record.at("min").get<int32_t>(),record.at("max").get<int32_t>(),record.at("tick").get<int32_t>(),
+                record.at("value").get<int32_t>(),record.at("disabled").get<bool>(),record.at("showTicks").get<bool>());
+            if(!applied)
+                throw std::runtime_error("Advanced slider was deleted or unavailable while applying its settings");
+            PreserveSection(object,type,record);return;
+        }
+#endif
+#if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_TIME_PICKER
+        if(std::string(type)=="timePicker"){
+            if(!ui_adv_time_configure(object,record.at("time").get_ref<const std::string&>().c_str(),
+                record.at("use24Hour").get<bool>(),record.at("minuteStep").get<unsigned>(),record.at("disabled").get<bool>()))
+                throw std::runtime_error("Time picker was deleted or unavailable while applying its settings");
+            PreserveSection(object,type,record);return;
+        }
+#endif
 #if LVGL_VERSION_MAJOR >= 9 && LVSERIAL_USE_CLOCK
         if(std::string(type)=="clock") {
 #if !LVSERIAL_USE_CLOCK_COMPACT_FONT
@@ -275,6 +379,12 @@ public:
         if(!parent) parent=lv_screen_active();
         lv_obj_t* object=nullptr;
 #if LVGL_VERSION_MAJOR >= 9
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        if(type=="advancedSlider")object=ui_adv_slider_create(parent);
+#endif
+#if LVSERIAL_USE_TIME_PICKER
+        if(type=="timePicker")object=ui_adv_time_create(parent,"09:30",false,1,false);
+#endif
 #if LVSERIAL_USE_CLOCK
         if(type=="clock")object=ui_adv_clock_create(parent);
 #endif
@@ -307,6 +417,20 @@ public:
         const auto* type=Type(object);
         if(!type) throw std::invalid_argument("Object is not an advanced control");
         auto record=ReadSection(object,type);
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        if(std::string(type)=="advancedSlider"){
+            record["min"]=ui_adv_slider_get_minimum(object);record["max"]=ui_adv_slider_get_maximum(object);
+            record["tick"]=ui_adv_slider_get_tick(object);record["value"]=ui_adv_slider_get_value(object);
+            record["disabled"]=ui_adv_slider_get_disabled(object);record["showTicks"]=ui_adv_slider_get_show_ticks(object);
+            record["numberType"]=ui_adv_slider_is_float(object)?"float":"integer";record["decimalPlaces"]=ui_adv_slider_get_decimal_places(object);
+        }
+#endif
+#if LVSERIAL_USE_TIME_PICKER
+        if(std::string(type)=="timePicker"){
+            record["time"]=ui_adv_time_get_time(object);record["use24Hour"]=ui_adv_time_get_use_24_hour(object);
+            record["minuteStep"]=ui_adv_time_get_minute_step(object);record["disabled"]=ui_adv_time_get_disabled(object);
+        }
+#endif
 #if LVSERIAL_USE_CLOCK
         if(std::string(type)=="clock") {
             record["use24Hour"]=ui_adv_clock_get_use_24_hour(object);
@@ -330,7 +454,7 @@ public:
     }
     static lv_obj_t* FromJSON(const json& record)
     {
-        for(const auto* type:{"radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock"}) {
+        for(const auto* type:{"radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock","timePicker","advancedSlider"}) {
             if(!record.contains(type)) continue;
             const auto normalized=Normalize(type,record.at(type));
             auto* object=Create(type);

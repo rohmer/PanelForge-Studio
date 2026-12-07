@@ -5,8 +5,10 @@
 #include "../Utils/EditorWindow.h"
 #include "../Utils/CommandPalette.h"
 #include "../Utils/EditorControls.h"
+#include "../Utils/EditorTextInput.h"
 #include "../Utils/EditorIcons.h"
 #include "../Interactions/InteractionEditor.h"
+#include "PropertyWindows/AdvancedProperties.h"
 #include "../Screens/ScreenFlowWindow.h"
 #include <fstream>
 #ifdef _WIN32
@@ -43,7 +45,17 @@ void UI::ApplyMetadata(json patch){
 }
 bool UI::SelectScreen(size_t index){
     FinishResizeGesture();
-    if(index>=ScreenCount())return false;if(index==editingScreen){propertyWindow->SetSelectedObject(simWindow->GetDrawSurface());RefreshScreensDock();return true;}
+    if(index>=ScreenCount())return false;
+#if LVGL_VERSION_MAJOR >= 9
+    if(!AdvancedProperties::CommitPendingSliderEdit(propertyWindow))return false;
+#endif
+    if(index==editingScreen){
+        // Re-selecting the current page is a view change, including the first
+        // click of a rename gesture. Inspector refreshes must not author defaults.
+        const bool previous=restoringHistory;restoringHistory=true;
+        try{propertyWindow->SetSelectedObject(simWindow->GetDrawSurface());RefreshScreensDock();restoringHistory=previous;return true;}
+        catch(...){restoringHistory=previous;throw;}
+    }
     if(!InteractionEditor::ApplyPending())return false;
     auto doc=ProjectDocument();Serialization::ProjectScreens::Select(doc,index);
     auto loaded=Serialization::Project::FromJSON(doc);
@@ -62,9 +74,95 @@ void UI::RenameScreen(size_t screen,const std::string& name){auto doc=ProjectDoc
 void UI::MoveScreen(size_t screen,size_t target){auto doc=ProjectDocument();Serialization::ProjectScreens::Move(doc,screen,target);ApplyDocument(std::move(doc));}
 void UI::DeleteScreen(size_t screen){auto doc=ProjectDocument();Serialization::ProjectScreens::Remove(doc,screen);ApplyDocument(std::move(doc));}
 void UI::SetStartScreen(size_t screen){auto doc=ProjectDocument();Serialization::ProjectScreens::SetStart(doc,screen);ApplyDocument(std::move(doc));}
+bool UI::ScreensPanelEvent(const SDL_Event& event){
+    if(event.type!=SDL_EVENT_MOUSE_BUTTON_DOWN || !screensDock || !lv_obj_is_visible(screensDock) ||
+       Running() || fileDialog || menuPopup || restoringHistory || editDepth || nativeProjectDialogOpen ||
+       lv_obj_get_child_count(lv_layer_top()))return false;
+    const bool context=event.button.button==SDL_BUTTON_RIGHT;
+    if(!context && (event.button.button!=SDL_BUTTON_LEFT || event.button.clicks<2))return false;
+    lv_point_t point{static_cast<int>(event.button.x),static_cast<int>(event.button.y)};
+    auto* hit=lv_indev_search_obj(lv_layer_sys(),&point);
+    if(!hit)hit=lv_indev_search_obj(lv_screen_active(),&point);
+    auto* content=EditorWindow::Content(screensDock);bool inside=false;
+    for(auto* parent=hit;parent;parent=lv_obj_get_parent(parent))if(parent==content){inside=true;break;}
+    if(!inside)return false;
+    size_t target=size_t(-1);
+    for(size_t i=0;i<screenDockRows.size();++i)
+        for(auto* parent=hit;parent;parent=lv_obj_get_parent(parent))
+            if(parent==screenDockRows[i]){target=i;break;}
+    if(context){screenContextTarget=target;OpenMenu("Screens context",point.x,point.y,true);return true;}
+    if(target>=ScreenCount())return false;
+    // Selecting a screen rebuilds its row after the first click. SDL's click
+    // count survives that replacement, unlike an LVGL double-click callback.
+    if(target==editingScreen || SelectScreen(target))OpenScreenRename(target);
+    return true;
+}
+void UI::OpenScreenRename(size_t screen){
+    if(screen>=ScreenCount() || Running() || fileDialog || restoringHistory || editDepth ||
+       nativeProjectDialogOpen || lv_obj_get_child_count(lv_layer_top()))return;
+    if(!InteractionEditor::ApplyPending())return;
+    screenRenameTarget=screen;
+    const auto name=screenRecords.empty()?std::string("Screen"):screenRecords[screen].value("name",std::string("Screen"));
+    screenRenameIdentity=screenRecords.empty()?std::string{}:screenRecords[screen].value("id",std::string{});
+    screenRenameOriginalName=name;screenRenameProject=clipboardProjectToken;
+    screenRenameOverlay=lv_obj_create(lv_layer_top());lv_obj_remove_style_all(screenRenameOverlay);
+    lv_obj_set_size(screenRenameOverlay,LV_PCT(100),LV_PCT(100));
+    lv_obj_set_style_bg_color(screenRenameOverlay,lv_color_black(),0);lv_obj_set_style_bg_opa(screenRenameOverlay,LV_OPA_40,0);
+    lv_obj_set_scrollable(screenRenameOverlay,false);lv_obj_set_event_bubble(screenRenameOverlay,false);
+    fileDialog=EditorWindow::Create(screenRenameOverlay);
+    EditorWindow::SetTitle(fileDialog,"Rename screen");EditorWindow::SetCloseHandler(fileDialog,[this]{CloseScreenRename();});
+    lv_obj_set_size(fileDialog,(std::min)(480,lv_display_get_horizontal_resolution(nullptr)-24),260);lv_obj_center(fileDialog);
+    auto* content=EditorWindow::Content(fileDialog);lv_obj_set_style_pad_all(content,16,0);
+    lv_obj_set_style_pad_row(content,10,0);lv_obj_set_flex_flow(content,LV_FLEX_FLOW_COLUMN);
+    auto* label=lv_label_create(content);lv_label_set_text(label,"Screen name");
+    screenRenameField=lv_textarea_create(content);lv_textarea_set_one_line(screenRenameField,true);
+    lv_textarea_set_max_length(screenRenameField,120);lv_textarea_set_placeholder_text(screenRenameField,"Screen name");
+    lv_obj_set_size(screenRenameField,LV_PCT(100),38);EditorStyle::Control(screenRenameField);
+    lv_textarea_set_text(screenRenameField,name.c_str());
+    BindEditorControl(propertyWindow->GetKBGroup(),screenRenameField);
+    lv_obj_add_event_cb(screenRenameField,[](lv_event_t* event){static_cast<UI*>(lv_event_get_user_data(event))->ConfirmScreenRename();},LV_EVENT_READY,this);
+    fileStatus=EditorStyle::Help(content,"Press Enter to rename or Escape to cancel.");
+    auto* row=lv_obj_create(content);lv_obj_remove_style_all(row);lv_obj_set_size(row,LV_PCT(100),36);
+    lv_obj_set_flex_flow(row,LV_FLEX_FLOW_ROW);lv_obj_set_style_pad_column(row,10,0);
+    auto* rename=lv_button_create(row);EditorStyle::Button(rename);lv_obj_set_size(rename,112,36);lv_obj_set_click_focusable(rename,false);
+    label=lv_label_create(rename);lv_label_set_text(label,"Rename");lv_obj_center(label);
+    lv_obj_add_event_cb(rename,[](lv_event_t* event){static_cast<UI*>(lv_event_get_user_data(event))->ConfirmScreenRename();},LV_EVENT_CLICKED,this);
+    auto* cancel=lv_button_create(row);EditorStyle::Button(cancel);lv_obj_set_size(cancel,112,36);lv_obj_set_click_focusable(cancel,false);
+    label=lv_label_create(cancel);lv_label_set_text(label,"Cancel");lv_obj_center(label);
+    lv_obj_add_event_cb(cancel,[](lv_event_t* event){static_cast<UI*>(lv_event_get_user_data(event))->CloseScreenRename();},LV_EVENT_CLICKED,this);
+    FocusEditorControl(propertyWindow->GetKBGroup(),screenRenameField);
+    HandleEditorTextShortcut(propertyWindow->GetKBGroup(),'a');
+}
+void UI::ConfirmScreenRename(){
+    if(!screenRenameField)return;
+    try{
+        std::string name=lv_textarea_get_text(screenRenameField);
+        const auto first=name.find_first_not_of(" \t\r\n");
+        if(first==std::string::npos)throw std::invalid_argument("Enter a screen name.");
+        name=name.substr(first,name.find_last_not_of(" \t\r\n")-first+1);
+        Serialization::ProjectScreens::ValidateName(name);
+        // Typing into editor-only fields can advance the document revision.
+        // Check the actual target identity so typing cannot invalidate its dialog.
+        if(screenRenameTarget>=ScreenCount() || screenRenameProject!=clipboardProjectToken ||
+           screenRenameIdentity!=(screenRecords.empty()?std::string{}:screenRecords[screenRenameTarget].value("id",std::string{})))
+            throw std::invalid_argument("The project changed. Cancel and rename the screen again.");
+        const auto current=screenRecords.empty()?std::string("Screen"):screenRecords[screenRenameTarget].value("name",std::string("Screen"));
+        if(current!=screenRenameOriginalName)throw std::invalid_argument("The screen name changed. Cancel and try again.");
+        if(name!=current)RenameScreen(screenRenameTarget,name);
+        CloseScreenRename();
+    }catch(const std::exception& error){if(screenRenameField)lv_label_set_text(fileStatus,error.what());}
+}
+void UI::CloseScreenRename(){
+    if(!screenRenameOverlay)return;
+    auto* overlay=screenRenameOverlay;
+    EditorWindow::ReleaseFocus(fileDialog);
+    screenRenameOverlay=nullptr;screenRenameField=nullptr;fileDialog=nullptr;fileStatus=nullptr;
+    screenRenameIdentity.clear();screenRenameOriginalName.clear();screenRenameProject.clear();
+    lv_obj_delete(overlay);
+}
 void UI::RefreshScreensDock(){
     ScreenFlowWindow::Refresh();
-    if(!screensDock)return;auto* content=EditorWindow::Content(screensDock);lv_obj_clean(content);
+    if(!screensDock)return;auto* content=EditorWindow::Content(screensDock);screenDockRows.clear();lv_obj_clean(content);
     lv_obj_set_flex_flow(content,LV_FLEX_FLOW_COLUMN);lv_obj_set_style_pad_row(content,5,0);
     auto* project=lv_button_create(content);lv_obj_set_size(project,LV_PCT(100),36);
     lv_obj_set_click_focusable(project,false);lv_obj_set_style_shadow_width(project,0,0);
@@ -77,15 +175,19 @@ void UI::RefreshScreensDock(){
     auto* screens=lv_label_create(content);lv_label_set_text(screens,"Screens");
     for(size_t i=0;i<ScreenCount();++i){
         auto* button=lv_button_create(content);lv_obj_set_size(button,LV_PCT(100),32);lv_obj_set_click_focusable(button,false);lv_obj_set_style_shadow_width(button,0,0);
+        screenDockRows.push_back(button);
         const bool selected=i==editingScreen&&!propertyWindow->ShowingProjectProperties();
         lv_obj_set_state(button,LV_STATE_CHECKED,selected);lv_obj_set_style_bg_color(button,lv_color_hex(selected?0x32683e:0x343e49),0);
-        const auto name=screenRecords.empty()?std::string("Screen"):screenRecords[i].value("name",std::string("Screen"));auto* text=lv_label_create(button);lv_label_set_text(text,name.c_str());EditorIcons::Set(button,i==startScreen?"screen-home":"select-screen",false,18);
+        const auto name=screenRecords.empty()?std::string("Screen"):screenRecords[i].value("name",std::string("Screen"));auto* text=lv_label_create(button);lv_label_set_text(text,name.c_str());lv_label_set_long_mode(text,LV_LABEL_LONG_MODE_DOTS);EditorIcons::Set(button,i==startScreen?"screen-home":"select-screen",false,18);
         struct Selection{UI* ui;size_t screen;};
         lv_obj_add_event_cb(button,[](lv_event_t* event){auto* data=static_cast<Selection*>(lv_event_get_user_data(event));if(lv_event_get_code(event)==LV_EVENT_DELETE)delete data;else if(lv_event_get_code(event)==LV_EVENT_CLICKED)data->ui->SelectScreen(data->screen);},LV_EVENT_ALL,new Selection{this,i});
     }
 }
 void UI::SaveProjectTo(const std::filesystem::path& path){
     if(path.empty())throw std::invalid_argument("Choose a project file");
+#if LVGL_VERSION_MAJOR >= 9
+    if(!AdvancedProperties::CommitPendingSliderEdit(propertyWindow))throw std::invalid_argument("Finish the Advanced Slider range edit before saving");
+#endif
     auto doc=ProjectDocument();if(Serialization::ProjectScreens::Multiple(doc)){doc.erase("obj");doc.erase("canvas");}
     EditorSession::WriteAtomic(path,doc.dump(2));projectPath=path.u8string();hasProjectPath=true;MarkSaved();
 }

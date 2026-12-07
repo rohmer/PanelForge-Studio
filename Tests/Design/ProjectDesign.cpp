@@ -24,8 +24,9 @@ json& Member(json& doc,const std::string& instance,int member)
 }
 void CheckProjectDesignCore()
 {
-    Require(D::Presets().size()>=36,"Theme gallery needs at least thirty-six palettes");
+    Require(D::Presets().size()>=66,"Theme gallery needs at least sixty-six palettes");
     std::set<std::string> ids,names,palettes;
+    size_t presetIndex=0;
     for(const auto& p:D::Presets()){
         const auto id=p.at("id").get<std::string>(),name=p.at("name").get<std::string>();
         Require(!id.empty()&&id.front()!='-'&&id.back()!='-'&&id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-")==std::string::npos,"Theme ID is not a stable lowercase slug");
@@ -40,6 +41,8 @@ void CheckProjectDesignCore()
             Require(t.at(metric).is_number_integer()&&t.at(metric).get<int>()>=0&&t.at(metric).get<int>()<=128,"Theme geometry token is outside supported bounds");
         Require(Contrast(t.at("text").get<unsigned>(),t.at("surface").get<unsigned>())>=4.5,"Theme body text lacks contrast");
         Require(Contrast(t.at("onPrimary").get<unsigned>(),t.at("primary").get<unsigned>())>=4.5,"Theme button text lacks contrast");
+        if(presetIndex++>=36)for(const auto* foreground:{"text","muted"})for(const auto* background:{"background","surface"})
+            Require(Contrast(t.at(foreground).get<unsigned>(),t.at(background).get<unsigned>())>=4.5,"An added palette's body or secondary text lacks contrast");
     }
     for(const auto* legacy:{"slate-light","slate-dark","ocean-light","ocean-dark","forest-light","forest-dark","amber-light","amber-dark","violet-light","violet-dark","rose-light","rose-dark","mono-light","mono-dark"})
         Require(ids.count(legacy)!=0,"An existing saved-project theme ID was removed");
@@ -64,7 +67,8 @@ void CheckProjectDesignCore()
             Require(Contrast(t.at(foreground).get<unsigned>(),t.at(background).get<unsigned>())>=minimum,"New palette body or secondary text lacks promised contrast");
         Require(Contrast(t.at("onPrimary").get<unsigned>(),t.at("primary").get<unsigned>())>=minimum,"New palette action text lacks promised contrast");
     }
-    for(const auto* id:{"vault-light","vault-dark","bloom-light","bloom-dark","studio-light","studio-dark","estate-light","estate-dark"}){
+    for(const auto& preset:D::Presets()){
+        const auto id=preset.at("id").get<std::string>();
         auto card=Record(0,-1,12,12),button=Record(1,0,20,20),label=Record(2,0,20,110),code=Record(3,0,200,20);
         button["button"]={{"text","Save settings"}};label["text"]="Device name";
         code["qrcode"]={{"data","Device identity"},{"dark",0x000000},{"light",0xffffff}};

@@ -4,7 +4,7 @@ Open **Assets > Theme gallery** to choose a project palette. Each tile contains 
 
 The details panel starts with **Sample controls**: native LVGL buttons, a text field, dropdown, slider, switch, checkbox and progress bar. This provides a useful preview even when your project is empty. Use **Preview content > Your current screen** to inspect your own design in the chosen palette. Both previews use an isolated native runtime and follow shared-token edits. Choosing a palette or switching previews does not change the project. **Preview and apply** opens a larger review of the selected preview content with **Apply preview** and **Cancel preview**. Applying changes only your project's palette; sample controls are never inserted into your design. The direct Apply commands remain available after inspecting the preview. Closing or cancelling a preview discards its candidate, and applying creates an undoable change. Project-wide theme changes resolve shared tokens on every screen.
 
-The gallery includes 36 palettes:
+The gallery includes 66 palettes:
 
 | Palette | Appearance | Character |
 | --- | --- | --- |
@@ -44,8 +44,40 @@ The gallery includes 36 palettes:
 | Studio Night | Dark | Ink purple, lilac, apricot |
 | Estate | Light | Stone white, deep forest, brass |
 | Estate Night | Dark | Evergreen, pale sage, understated brass |
+| Lagoon | Light | Seafoam, porcelain, deep turquoise |
+| Lagoon Night | Dark | Blue-green, luminous seafoam, warm sand |
+| Olive Terrace | Light | Chalk white, olive, terracotta |
+| Olive Twilight | Dark | Earthy olive, pale citron, soft peach |
+| Marina | Light | Waterfront white, tailored navy, coral |
+| Marina Night | Dark | Harbor blue, cool blue, pale coral |
+| Aubergine Silk | Light | Mauve, aubergine, eucalyptus |
+| Aubergine Night | Dark | Rich plum, orchid, silver green |
+| Saffron Canvas | Light | Golden cream, burnt saffron, cobalt |
+| Saffron Dusk | Dark | Bronze, glowing saffron, powder blue |
+| Cobalt Grid | Light | Cobalt, cool white, mulberry |
+| Cobalt Midnight | Dark | Saturated navy, luminous blue, soft pink |
+| Orchid Air | Light | Orchid white, magenta, peacock blue |
+| Orchid Ink | Dark | Inky violet, orchid, bright aqua |
+| Dune | Light | Desert ivory, toasted caramel, oasis teal |
+| Dune Night | Dark | Sandy charcoal, pale caramel, mist blue |
+| Juniper | Light | Botanical white, deep juniper, muted heather |
+| Juniper Night | Dark | Blue green, mint, heather |
+| Ceramic Mosaic | Light | Glazed ivory, ceramic blue, warm earth |
+| Mosaic Night | Dark | Slate-blue ceramics, pale blue, peach |
+| Graphite | Light | Cool gray, steel, restrained red |
+| Graphite Night | Dark | Graphite, brushed silver, soft red |
+| Matcha | Light | Pistachio paper, matcha green, dusty rose |
+| Matcha Night | Dark | Leaf green, soft pistachio, rose |
+| Merlot | Light | Soft rose paper, deep wine, antique gold |
+| Merlot Night | Dark | Velvet wine, pale rose, champagne |
+| Aurora | Light | Luminous white, iris, jade |
+| Aurora Night | Dark | Twilight blue, luminous iris, northern-light mint |
+| Cloudberry | Light | Apricot white, berry copper, soft plum |
+| Cloudberry Night | Dark | Warm cocoa, peach, misty plum |
 
 Vault, Bloom, Studio and Estate each include light and dark variants. These eight original palettes take inspiration from the finance dashboards, AI workspaces, wellness sites and real-estate templates in the [Dribbble UI Template gallery](https://dribbble.com/tags/ui-template). Their colors and native LVGL styling are original interpretations; they do not bundle artwork or template assets from the gallery. Each new palette keeps body and secondary text readable on its background and surfaces, and provides contrasting button text.
+
+The 30 additional original palettes form 15 light/dark families: Lagoon, Olive Terrace, Marina, Aubergine, Saffron, Cobalt, Orchid, Dune, Juniper, Mosaic, Graphite, Matcha, Merlot, Aurora and Cloudberry. They range from square technical panels to rounded botanical and warm editorial styles. Each new palette provides at least 4.5:1 contrast for body and muted text on both canvas and card surfaces, and for text on primary buttons. These token-level checks do not replace checking your authored images, overlays and local color overrides.
 
 Each palette defines background, surface, text, muted text, primary, accent, success, warning, error, border, and text-on-primary colors, plus spacing and corner radius. The **Shared design tokens** controls let you edit the chosen palette. Enter colors as `#RRGGBB` and sizes as decimal values from 0 to 128. **Update shared token** changes participating widgets together, including widgets themed by an earlier selection-only operation with that palette.
 

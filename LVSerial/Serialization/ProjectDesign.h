@@ -1,4 +1,5 @@
 #pragma once
+#include "SymbolSettings.h"
 #include "ChartSettings.h"
 #include "ImageFitSettings.h"
 
@@ -65,6 +66,36 @@ inline const json& Presets()
         add("studio-dark","Studio Night","Ink-purple workspace, lilac actions and warm apricot highlights",true,0x1b102e,0x2c1c47,0xf8f0ff,0xc3add9,0xc6a2ff,0xffb277,0x95dfb9,0xf3ce88,0xffa2c4,0x695080,0x2b104c,16,12);
         add("estate-light","Estate","Stone-white cards, deep forest actions and brass details",false,0xf2f0e9,0xfffdf8,0x27362e,0x5b6b60,0x235b44,0x9c703c,0x2d6d45,0x8a5f11,0xb43840,0xc2c6b7,0xffffff,4,16);
         add("estate-dark","Estate Night","Layered evergreen, pale sage actions and understated brass",true,0x16231e,0x26392f,0xeef4e9,0xb4c4b5,0xb3d1ac,0xd9b786,0x9fd1ac,0xe7ca8b,0xf0b0a8,0x5e7563,0x1b3524,4,16);
+        add("lagoon-light","Lagoon","Fresh seafoam, porcelain cards and deep turquoise actions",false,0xf0faf8,0xffffff,0x163b3b,0x48696b,0x00756d,0x956032,0x256c49,0x845711,0xad3548,0xb9d9d4,0xffffff,12,12);
+        add("lagoon-dark","Lagoon Night","Blue-green depth, luminous seafoam and warm sand details",true,0x071e21,0x103438,0xe8fff7,0xa4c4c0,0x5de0c8,0xe6bd92,0x91dbaf,0xf0cf86,0xffa8b3,0x397779,0x082e2d,12,12);
+        add("terrace-light","Olive Terrace","Chalk-white terraces with olive controls and terracotta details",false,0xf5f5e9,0xfffff8,0x343b23,0x636943,0x5d652b,0x936036,0x24623e,0x845400,0xad3545,0xcbd0af,0xffffff,8,14);
+        add("terrace-dark","Olive Twilight","Earthy olive layers with pale citron and soft peach",true,0x1e2217,0x303722,0xf5f8e9,0xbec79e,0xd5d894,0xe4b68c,0xa2d7ab,0xf0d38f,0xf9a9ad,0x71805a,0x282c14,8,14);
+        add("marina-light","Marina","White waterfront cards, tailored navy and coral accents",false,0xeff4fc,0xffffff,0x1b304e,0x526783,0x174a81,0xae474d,0x286c4f,0x895b10,0xb2334b,0xc0cfe3,0xffffff,10,16);
+        add("marina-dark","Marina Night","Harbor-blue panels with cool blue actions and pale coral",true,0x09172e,0x152b46,0xeef4ff,0xafc0db,0x8ab8ff,0xffb8a7,0x8fd4b4,0xf1cb7f,0xffadbd,0x526b8b,0x102344,10,16);
+        add("aubergine-light","Aubergine Silk","Silky mauve surfaces with aubergine controls and eucalyptus",false,0xf6eff4,0xfffbfd,0x3c2337,0x725469,0x772c67,0x386c5f,0x2c704e,0x865a10,0xb22c4d,0xdac4d6,0xffffff,18,14);
+        add("aubergine-dark","Aubergine Night","Rich plum layers, orchid actions and silver-green details",true,0x1f1120,0x341f37,0xfcedff,0xc8a7ca,0xdba6e1,0xafcdae,0x90d5ad,0xe8c882,0xf4a6bd,0x755479,0x34163b,18,14);
+        add("saffron-light","Saffron Canvas","Golden cream, burnt saffron actions and cobalt details",false,0xfff7e6,0xfffdf6,0x413319,0x776137,0x89520a,0x244e8a,0x2d6c42,0x855300,0xb13729,0xdbcfad,0xffffff,6,14);
+        add("saffron-dark","Saffron Dusk","Warm bronze panels with glowing saffron and powder blue",true,0x261e10,0x3b2f18,0xfff2d5,0xd2bd91,0xffd184,0x9dbdff,0x9dddac,0xf2d096,0xffaaa0,0x80683f,0x3c290b,6,14);
+        add("cobalt-light","Cobalt Grid","Precise cobalt controls, cool white and mulberry accents",false,0xf0f4ff,0xffffff,0x172754,0x4e6089,0x214ac4,0x8e3c70,0x226848,0x8b5908,0xb52e4d,0xbac8ea,0xffffff,4,12);
+        add("cobalt-dark","Cobalt Midnight","Saturated navy, luminous blue controls and soft pink details",true,0x0d1733,0x1a2a51,0xedf2ff,0xafbcdf,0x9abaff,0xf6a7ce,0x8dd8b9,0xf4d08d,0xffa4ad,0x536ca1,0x14245e,4,12);
+        add("orchid-light","Orchid Air","Airy orchid white, confident magenta and peacock blue",false,0xfbf0fa,0xfffbff,0x432340,0x7b5375,0x952d89,0x14747c,0x256d4f,0x8a5e10,0xb52f47,0xdfbddd,0xffffff,16,12);
+        add("orchid-dark","Orchid Ink","Inky violet surfaces, orchid highlights and bright aqua",true,0x251329,0x3c2442,0xfceeff,0xcaaace,0xe6a1df,0x87dbe0,0x98dfb4,0xf4d387,0xffacb3,0x7c5480,0x421945,16,12);
+        add("dune-light","Dune","Desert ivory, toasted caramel actions and oasis teal",false,0xfaf4ec,0xfffdf8,0x49382b,0x78614f,0x946131,0x146c79,0x286a4a,0x885c0b,0xb23734,0xd8c4ad,0xffffff,10,16);
+        add("dune-dark","Dune Night","Sandy charcoal, pale caramel controls and mist-blue details",true,0x261e18,0x3d3025,0xfff0dc,0xc9b39a,0xe7bd8a,0x94d8e3,0xa0d6ab,0xf0d28d,0xf5aaa4,0x816d54,0x3c291a,10,16);
+        add("juniper-light","Juniper","Fresh botanical whites with deep juniper and muted heather",false,0xeff7f5,0xfbfffd,0x193e34,0x4d6e63,0x256a55,0x7d4d87,0x286e4a,0x875b12,0xb1364b,0xbad4ca,0xffffff,12,10);
+        add("juniper-dark","Juniper Night","Dense blue-green surfaces with mint and heather highlights",true,0x10231f,0x1e3932,0xe8fbf3,0xa9c9ba,0x91d5b6,0xd0b3e0,0x91d5b6,0xeed18b,0xffa6af,0x4b7a65,0x12382b,12,10);
+        add("mosaic-light","Ceramic Mosaic","Glazed ivory, ceramic blue actions and warm earthen accents",false,0xf7f2e9,0xfffef9,0x273449,0x606979,0x244d83,0x9e4b2e,0x2e704e,0x885f0a,0xac3244,0xc7cbcf,0xffffff,3,14);
+        add("mosaic-dark","Mosaic Night","Slate-blue ceramics with pale blue and peach highlights",true,0x18212e,0x29374a,0xf2f5ff,0xb2bed0,0x99c1f2,0xf1b28d,0x9dd9b6,0xefd18e,0xf3a5b0,0x62718a,0x142d4b,3,14);
+        add("graphite-light","Graphite","Cool grayscale panels, steel actions and a restrained red accent",false,0xf1f3f4,0xffffff,0x23292e,0x58636b,0x455561,0xa43843,0x286b4c,0x865c11,0xb53743,0xbcc6cc,0xffffff,0,10);
+        add("graphite-dark","Graphite Night","Graphite layers, brushed silver controls and soft red details",true,0x15181b,0x272e34,0xf3f6fa,0xb4c0ca,0xc6d3dd,0xff9f9a,0x9bd6b1,0xefd28a,0xffa8b5,0x697782,0x22303b,0,10);
+        add("matcha-light","Matcha","Pistachio-tinted paper, matcha green and dusty rose details",false,0xf3f7ed,0xfdfff8,0x293c22,0x5e7050,0x4d6c31,0x875d69,0x286e3c,0x805e10,0xaf3644,0xc7d5b8,0xffffff,20,14);
+        add("matcha-dark","Matcha Night","Leaf-green panels, soft pistachio actions and rose accents",true,0x1b2418,0x2b3925,0xf2fae9,0xbccda8,0xbbdb93,0xdfb4c6,0x9fd5a3,0xefd393,0xf9aab1,0x687f55,0x293d1b,20,14);
+        add("merlot-light","Merlot","Soft rose paper, deep wine actions and antique gold details",false,0xfaf0f2,0xfffcfd,0x4c2331,0x805666,0x8a2947,0x7b631d,0x256d49,0x855909,0xb42a38,0xdec1ca,0xffffff,6,12);
+        add("merlot-dark","Merlot Night","Velvety wine panels, pale rose actions and champagne details",true,0x29141d,0x412330,0xfff0f5,0xcfa9b8,0xefa9c4,0xdcc58b,0x97d6b4,0xf0d28f,0xffa4ae,0x84586a,0x491c30,6,12);
+        add("aurora-light","Aurora","Cool luminous whites, iris controls and jade accents",false,0xf0f5ff,0xfcfdff,0x243257,0x56688b,0x5a3fa8,0x166b66,0x1f6b4a,0x885b12,0xb43857,0xc4cfe7,0xffffff,14,14);
+        add("aurora-dark","Aurora Night","Twilight blue, luminous iris and northern-light mint",true,0x10172b,0x202b45,0xeef3ff,0xafc0de,0xb4b0ff,0x8bdecc,0x94dcb4,0xf0d28d,0xf9aabb,0x5a7091,0x272050,14,14);
+        add("cloudberry-light","Cloudberry","Apricot-white panels, berry-copper actions and soft plum",false,0xfff2e9,0xfffaf5,0x492f2d,0x7f5a56,0x9c4d36,0x654e91,0x286d4b,0x865812,0xb23543,0xe2c4b5,0xffffff,18,16);
+        add("cloudberry-dark","Cloudberry Night","Warm cocoa, peach actions and misty plum details",true,0x291b1c,0x402a2c,0xfff0e7,0xcfaeaa,0xf3b68f,0xc7b4ed,0x9cdcb4,0xf4d28f,0xffaeb6,0x845c59,0x4d251c,18,16);
         return all;
     }();
     return themes;
@@ -446,7 +477,7 @@ inline void Materialize(json& doc,bool stripAuthoring=false)
     ChartSettings::NormalizeDocument(doc);
     ImageFitSettings::NormalizeDocument(doc);
     if(!doc.is_object())return;
-    if(stripAuthoring)ProjectKeyboard::Materialize(doc);
+    if(stripAuthoring){ProjectKeyboard::Materialize(doc);SymbolSettings::ForDevice(doc);}
     if(doc.contains("canvas"))ResolveTheme(doc["canvas"],doc);
     if(doc.contains("obj")&&doc["obj"].is_array()) {
         for(auto& record:doc["obj"])ResolveTheme(record,doc);

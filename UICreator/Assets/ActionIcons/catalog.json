@@ -925,6 +925,16 @@
       ],
       "primitives": 5,
       "svg": "svg/action.cut.svg"
+    },
+    {
+      "id": 90,
+      "key": "action.documentation",
+      "name": "Documentation",
+      "aliases": [
+        "documentation"
+      ],
+      "primitives": 15,
+      "svg": "svg/action.documentation.svg"
     }
   ]
 }

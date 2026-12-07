@@ -174,14 +174,15 @@ namespace Serialization
         for(const auto& type:types)for(const auto& option:LVVariable::BindingProperties(widget,Type(type))){
             const auto& path=option.path;
             const bool checked=path=="/base/checked"||path=="/checkboxButton/checked"||path=="/labeledCheckbox/checked";
-            const bool data=checked?option.readable:path=="/text"||path=="/textarea/text"||path=="/textBox/text"||path=="/textBox/value"||path=="/cb/text"||path=="/datePicker/date"||
+            const bool data=checked?option.readable:path=="/text"||path=="/textarea/text"||path=="/textBox/text"||path=="/textBox/value"||path=="/cb/text"||path=="/datePicker/date"||path=="/timePicker/time"||
                 path=="/arc/value"||path=="/bar/value"||path=="/slider/value"||path=="/spinbox/value"||path=="/dropdown/selected"||path=="/roller/selected"||
                 path=="/radioGroup/selected"||path=="/menu/selected"||path=="/layerView/selected"||path=="/led/brightness";
             if(!data)continue;
             if(checked&&type!="bool")continue;
             if((path=="/textarea/text"||path=="/textBox/text")&&Type(type)!=VariableType::String)continue;
             if(path=="/datePicker/date"&&type!="date"&&type!="string")continue;
-            if(!checked&&Leaf(path)!="text"&&path!="/datePicker/date"&&type=="bool")continue;
+            if(path=="/timePicker/time"&&type!="time"&&type!="string")continue;
+            if(!checked&&Leaf(path)!="text"&&path!="/datePicker/date"&&path!="/timePicker/time"&&type=="bool")continue;
             if(Leaf(path)=="selected"&&type!="int64"&&type!="uint64")continue;
             auto found=std::find_if(result.begin(),result.end(),[&](const PropertyChoice& item){return item.path==path;});
             if(found==result.end()){
@@ -192,7 +193,7 @@ namespace Serialization
         }
         for(auto& property:result){
             const bool checked=Leaf(property.path)=="checked";
-            const auto preferred=property.path=="/datePicker/date"?"date":checked?"bool":(Leaf(property.path)=="text"?"string":"int64");
+            const auto preferred=property.path=="/datePicker/date"?"date":property.path=="/timePicker/time"?"time":checked?"bool":(Leaf(property.path)=="text"?"string":"int64");
             const auto first=std::find(property.types.begin(),property.types.end(),preferred);
             if(first!=property.types.end())std::rotate(property.types.begin(),first,first+1);
         }
@@ -310,6 +311,9 @@ namespace Serialization
             if(widget.contains("menu"))add("/menu/selected","Selected item",true);
         }
         if(type==VariableType::String && widget.contains("datePicker"))add("/datePicker/date","Date (yyyy-mm-dd)",true);
+        if(type==VariableType::String && widget.contains("timePicker"))add("/timePicker/time","Time (HH:mm)",true);
+        if(numeric && widget.contains("advancedSlider") &&
+           (widget.at("advancedSlider").value("numberType",std::string("integer"))!="float" || type==VariableType::Float))add("/advancedSlider/value","Value",true);
         if(widget.contains("text"))add("/text","Text");
         if(widget.contains("textarea"))add("/textarea/text","Text",!numeric);
         if(widget.contains("cb"))add("/cb/text","Caption");

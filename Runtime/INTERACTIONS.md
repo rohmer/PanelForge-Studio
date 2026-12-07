@@ -1,13 +1,13 @@
 # Authored interactions
 
-Use **Events and actions** in the editor to give the selected widget behavior. Select a saved action, choose **Clicked**, **Value changed**, or **Ready / Enter**, fill in the relevant fields, and choose **Save action**. Actions run in their displayed order. Use **Run screen** to interact with an isolated copy of the design; returning to Design discards runtime values and visibility changes.
+Use **Edit events and code...** in a widget's properties to open **Widget events**. Choose **Add action**, select its **When** event and **Behavior**, fill in the relevant fields, and choose **Apply changes**. Actions run in their displayed order. Use **Run (F6)** to interact with an isolated copy of the design; returning to Design discards runtime values and visibility changes.
 
 Supported actions:
 
 | Action | Fields |
 | --- | --- |
 | Navigate to screen | Screen number, starting at 1 in the editor |
-| Set variable | Project variable and a value of its declared type |
+| Set variable | Project variable, then **Fixed value** or **Widget value**; choose the source widget and compatible data property for a live value |
 | Increment variable | Integer or floating point variable and numeric increment |
 | Show, hide, or toggle widget | Target widget; **This widget** targets the event source |
 | Validate text box | Text area or Text Box target, required flag, optional numeric minimum and maximum |
@@ -15,6 +15,8 @@ Supported actions:
 A condition can restrict any action to a variable comparison: equals, does not equal, greater than, less than, or true/nonempty. Values accept JSON literals (`3`, `true`, `"hello"`) and plain text. Define project variables before using variable actions or conditions. An invalid required/numeric value highlights the text box with a red border, scrolls it into view, and stops the remaining actions for that event. Validation reserves `LV_STATE_USER_4` on its target. Optional empty fields pass validation; nonempty bounded fields must contain a finite number.
 
 All runtime actions run on the LVGL thread. No script interpreter is involved. Variable actions use the existing typed setters, bindings, and history. Integer increments reject overflow. Reentrant action events caused by a variable setter are suppressed. Deleted object handles become null; actions report an unavailable target instead of accessing freed objects.
+
+For **Set variable > Widget value**, **This widget** reads the widget that owns the event. Select another source widget to copy a text box when a Save button is clicked, for example. The value is read when the event runs, so later edits are included automatically. Only compatible data properties are offered: text for string variables; numeric values, selections and checked states for numeric or boolean variables. A widget value updates the variable through its usual setter, including validation, history and other connected widgets. It does not install a continuous variable binding.
 
 ## Portable project records
 
@@ -37,7 +39,7 @@ Bindings are stored in the widget's `base.events` array and survive JSON, Protob
 }
 ```
 
-Events are `clicked`, `value_changed`, and `ready`. Actions are `navigate` (`screen`, zero based), `set_variable` and `increment_variable` (`variable`, `value`), `show`, `hide`, `toggle`, and `validate` (`targetOid`, optional `targetScreen`). Object targets normally belong to the event source's screen. Conditions use `variable`, `op` (`eq`, `ne`, `gt`, `lt`, `truthy`), and `value`.
+Events are `clicked`, `value_changed`, and `ready`. Actions are `navigate` (`screen`, zero based), `set_variable` and `increment_variable` (`variable`, `value`), `show`, `hide`, `toggle`, and `validate` (`targetOid`, optional `targetScreen`). A live Set variable record uses `valueSource: "widget"`, `targetOid` (`-1` for this widget), optional `targetScreen`, and a canonical `property` such as `/textarea/text` or `/slider/value`; it has no literal `value`. Omitting `valueSource` retains the existing fixed-value behavior. Object targets normally belong to the event source's screen. Conditions use `variable`, `op` (`eq`, `ne`, `gt`, `lt`, `truthy`), and `value`.
 
 ## Runtime and C export
 

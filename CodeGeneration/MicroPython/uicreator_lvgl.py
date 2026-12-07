@@ -114,6 +114,7 @@ class UI:
         self._records = {}
         self._updating = False
         self._dispatching = False
+        self._action_error = ""
         self._previous_screen = None
         self._advanced = None
         self.active_screen = -1
@@ -458,7 +459,7 @@ class UI:
         for unsupported in ("advancedKeyboard", "textBox", "layerView"):
             if unsupported in record:
                 raise ValueError("Widget is not supported by the upstream MicroPython binding: " + unsupported)
-        for kind in ("radioGroup", "checkboxButton", "labeledCheckbox", "datePicker", "menu", "clock"):
+        for kind in ("radioGroup", "checkboxButton", "labeledCheckbox", "datePicker", "timePicker", "advancedSlider", "menu", "clock"):
             if kind in record:
                 if self._advanced is None:
                     from uicreator_advanced import Controls
@@ -500,10 +501,51 @@ class UI:
             raise ValueError("This UI has no advanced controls")
         return self._advanced.get(obj)
 
+    def configure_advanced_slider(self, obj, minimum, maximum, tick, value,
+                                  disabled=False, show_ticks=True, number_type=None, decimal_places=None):
+        if self._advanced is None:
+            raise ValueError("This UI has no Advanced Sliders")
+        return self._advanced.slider_options(obj, minimum, maximum, tick, value, disabled, show_ticks, number_type, decimal_places)
+
     def set_advanced_value(self, obj, value):
         if self._advanced is None:
             raise ValueError("This UI has no advanced controls")
         self._advanced.set(obj, value)
+
+    def get_time_picker_time(self, obj):
+        if self._advanced is None or self._advanced._find(obj)[0] != "timePicker":
+            raise ValueError("Object is not a time picker")
+        return self._advanced.get(obj)
+
+    def get_time_picker_display_text(self, obj):
+        if self._advanced is None or self._advanced._find(obj)[0] != "timePicker":
+            raise ValueError("Object is not a time picker")
+        return self._advanced.part(obj, "Label").get_text()
+
+    def open_time_picker(self, obj):
+        if self._advanced is None:
+            raise ValueError("This UI has no time pickers")
+        return self._advanced.open_time(obj)
+
+    def close_time_picker(self, obj):
+        if self._advanced is None:
+            raise ValueError("This UI has no time pickers")
+        return self._advanced.close_time(obj)
+
+    def confirm_time_picker(self, obj):
+        if self._advanced is None:
+            raise ValueError("This UI has no time pickers")
+        return self._advanced.confirm_time(obj)
+
+    def set_time_picker_time(self, obj, value):
+        if self._advanced is None or self._advanced._find(obj)[0] != "timePicker":
+            raise ValueError("Object is not a time picker")
+        self._advanced.set(obj, value)
+
+    def set_time_picker_options(self, obj, use_24_hour=False, minute_step=1, disabled=False):
+        if self._advanced is None:
+            raise ValueError("This UI has no time pickers")
+        self._advanced.time_options(obj, use_24_hour, minute_step, disabled)
 
     def set_clock_format(self, obj, use_24_hour=False, show_date=False):
         if self._advanced is None:
@@ -1101,11 +1143,16 @@ class UI:
                 direction = binding.get("direction", "two-way")
                 targets.append((obj, path, direction))
                 target_record = self._records[binding.get("screen", 0), binding["oid"]]
+                if path == "/advancedSlider/value" and target_record.get("advancedSlider", {}).get("numberType", "integer") == "float" and definition.get("dataType", 1) != 3:
+                    raise ValueError("A Float slider requires a Float variable")
                 if direction != "to-widget" and self._readable(path, target_record):
                     def read(event, variable=name, target=obj, property=path):
                         if not self._updating:
                             value = self._read(target, property)
                             kind = self._definitions[variable]["dataType"]
+                            if property == "/advancedSlider/value" and self._advanced._find(target)[1]["numberType"] == "float" and kind != 3:
+                                self._action_error = "A Float slider requires a Float variable"
+                                return
                             if kind == 0:
                                 value = _text(value)
                             elif kind in (1, 4):
@@ -1148,6 +1195,10 @@ class UI:
 
     def get_variable(self, name):
         return self.variables[name]
+
+    def last_action_error(self):
+        """Latest authored action failure, or an empty string on success."""
+        return self._action_error
 
     def get_history_count(self, name):
         return len(self._histories[name][0])
@@ -1197,10 +1248,10 @@ class UI:
         if leaf == "checked":
             return "cb" in record or "switch" in record or "checkboxButton" in record or "labeledCheckbox" in record or ("button" in record and
                 (record["button"].get("toggle", False) or record.get("base", {}).get("flags", {}).get("checkable", False)))
-        return leaf in ("value", "selected", "text", "date") and path != "/text"
+        return leaf in ("value", "selected", "text", "date", "time") and path != "/text"
 
     def _advanced_path(self, path):
-        return path in ("/radioGroup/selected", "/menu/selected", "/checkboxButton/checked", "/labeledCheckbox/checked", "/datePicker/date")
+        return path in ("/radioGroup/selected", "/menu/selected", "/checkboxButton/checked", "/labeledCheckbox/checked", "/datePicker/date", "/timePicker/time", "/advancedSlider/value")
 
     def _read(self, obj, path):
         if self._advanced_path(path):
@@ -1208,9 +1259,59 @@ class UI:
         leaf = path.rsplit("/", 1)[-1]
         if leaf == "checked":
             return bool(obj.has_state(lv.STATE.CHECKED))
-        if leaf in ("value", "selected", "text"):
+        if path == "/text":
+            return _call(obj, "get_text")
+        if leaf in ("value", "selected", "text", "brightness"):
             return _call(obj, "get_" + leaf)
         raise ValueError("Widget property is not readable: " + path)
+
+    def _widget_value_source(self, action, screen, oid):
+        name = action.get("variable")
+        if name not in self._definitions:
+            raise ValueError("Action references a missing variable: " + str(name))
+        kind = self._definitions[name]["dataType"]
+        target_id = action.get("targetOid", -1)
+        target_screen = screen if target_id == -1 else action.get("targetScreen", screen)
+        if type(target_id) is not int or target_id < -1 or type(target_screen) is not int or target_screen < 0:
+            raise ValueError("Action references a missing widget")
+        target_id = oid if target_id == -1 else target_id
+        record = self._records.get((target_screen, target_id))
+        if record is None:
+            raise ValueError("Action references a missing widget")
+        path = action.get("property", "")
+        if path == "/advancedSlider/value" and record.get("advancedSlider", {}).get("numberType", "integer") == "float" and kind != 3:
+            raise ValueError("A Float slider requires a Float variable")
+        paths = []
+        if kind == 0:
+            for widget, property in (("text", "/text"), ("textarea", "/textarea/text"),
+                                     ("cb", "/cb/text"), ("datePicker", "/datePicker/date"),
+                                     ("timePicker", "/timePicker/time")):
+                if widget in record:
+                    paths.append(property)
+        else:
+            if "cb" in record or "switch" in record or ("button" in record and
+                    (record["button"].get("toggle", False) or record.get("base", {}).get("flags", {}).get("checkable", False))):
+                paths.append("/base/checked")
+            for widget, property in (("arc", "value"), ("bar", "value"), ("slider", "value"), ("advancedSlider", "value"),
+                                     ("spinbox", "value"), ("dropdown", "selected"),
+                                     ("roller", "selected"), ("led", "brightness"),
+                                     ("checkboxButton", "checked"), ("labeledCheckbox", "checked"),
+                                     ("radioGroup", "selected"), ("menu", "selected")):
+                if widget in record:
+                    paths.append("/" + widget + "/" + property)
+        if path not in paths:
+            raise ValueError("Unsupported widget value for this variable data type: " + str(path))
+        target = self.get_object(target_screen, target_id)
+        # Retain only the live object and validated scalar metadata. The source
+        # records are released after loading, and values are read on each event.
+        source = [target, path, kind]
+        delete_event = getattr(lv.EVENT, "DELETE", None)
+        if delete_event is not None:
+            def deleted(event):
+                if event.get_target_obj() == event.get_current_target_obj():
+                    source[0] = None
+            self._on(target, deleted, delete_event)
+        return source
 
     def _write(self, obj, path, value):
         if self._advanced_path(path):
@@ -1238,6 +1339,15 @@ class UI:
     def _bind_events(self, obj, screen, oid, actions):
         if not actions:
             return
+        widget_values = {}
+        for index, action in enumerate(actions):
+            if not action.get("enabled", True):
+                continue
+            source = action.get("valueSource", "literal")
+            if source not in ("literal", "widget") or (source == "widget" and action.get("action") != "set_variable"):
+                raise ValueError("Widget values are supported only by Set variable actions")
+            if source == "widget":
+                widget_values[index] = self._widget_value_source(action, screen, oid)
         codes = {lv.EVENT.CLICKED: "clicked", lv.EVENT.VALUE_CHANGED: "value_changed", lv.EVENT.READY: "ready"}
         def dispatch(event):
             if self._dispatching or self._updating:
@@ -1248,11 +1358,17 @@ class UI:
             if event_name is None:
                 return
             self._dispatching = True
+            self._action_error = ""
             try:
-                for action in actions:
-                    if action.get("event", "clicked") == event_name and self._condition(action.get("condition")):
-                        if not self._action(obj, screen, action):
+                for index, action in enumerate(actions):
+                    if action.get("enabled", True) and action.get("event", "clicked") == event_name and self._condition(action.get("condition")):
+                        if not self._action(obj, screen, action, widget_values.get(index)):
                             break
+            except (ValueError, KeyError, RuntimeError) as error:
+                # Do not unwind a Python exception through LVGL's native event
+                # stack. Match C/runtime actions: stop this event and retain a
+                # useful error while leaving the variable/history unchanged.
+                self._action_error = str(error)
             finally:
                 self._dispatching = False
         self._on(obj, dispatch, lv.EVENT.ALL)
@@ -1271,13 +1387,32 @@ class UI:
             return actual != expected
         return actual > expected if op == "gt" else actual < expected
 
-    def _action(self, source, screen, action):
+    def _action(self, source, screen, action, widget_value=None):
         kind = action["action"]
         if kind == "navigate":
             self.show_screen(action["screen"])
             return True
         if kind in ("set_variable", "increment_variable"):
-            value = action.get("value", 1 if kind == "increment_variable" else 0)
+            if widget_value is not None:
+                target, path, data_type = widget_value
+                if target is None:
+                    raise ValueError("Action references a missing widget")
+                if path == "/advancedSlider/value" and self._advanced._find(target)[1]["numberType"] == "float" and data_type != 3:
+                    raise ValueError("A Float slider requires a Float variable")
+                value = self._read(target, path)
+                if data_type == 0:
+                    if not isinstance(value, str):
+                        raise ValueError("Widget value has the wrong data type")
+                elif data_type in (1, 4):
+                    value = int(value)
+                elif data_type == 2:
+                    value = bool(value)
+                elif data_type == 3:
+                    value = float(value)
+            elif action.get("valueSource") == "widget":
+                raise ValueError("Action references an unavailable widget value")
+            else:
+                value = action.get("value", 1 if kind == "increment_variable" else 0)
             if kind == "increment_variable":
                 value += self.get_variable(action["variable"])
             self.set_variable(action["variable"], value)

@@ -8,12 +8,20 @@ option(LVGL_PB_CODES_TEST "Exercise a barcode/QR profile instead of a label-only
 option(LVGL_PB_ADVANCED_KEYBOARD_TEST "Exercise the portable Advanced Keyboard profile" OFF)
 option(LVGL_PB_ADVANCED_CONTROLS_TEST "Exercise the advanced control composites profile" OFF)
 option(LVGL_PB_CLOCK_TEST "Exercise a clock-only profile with label as its only widget primitive" OFF)
+option(LVGL_PB_TIME_PICKER_TEST "Exercise a time-picker-only profile with roller and label primitives" OFF)
+option(LVGL_PB_ADVANCED_SLIDER_TEST "Exercise an advanced-slider-only profile with slider and label primitives" OFF)
 if((LVGL_PB_CODES_TEST AND LVGL_PB_ADVANCED_KEYBOARD_TEST) OR
    (LVGL_PB_ADVANCED_CONTROLS_TEST AND (LVGL_PB_CODES_TEST OR LVGL_PB_ADVANCED_KEYBOARD_TEST)) OR
-   (LVGL_PB_CLOCK_TEST AND (LVGL_PB_CODES_TEST OR LVGL_PB_ADVANCED_KEYBOARD_TEST OR LVGL_PB_ADVANCED_CONTROLS_TEST)))
+   (LVGL_PB_CLOCK_TEST AND (LVGL_PB_CODES_TEST OR LVGL_PB_ADVANCED_KEYBOARD_TEST OR LVGL_PB_ADVANCED_CONTROLS_TEST)) OR
+   (LVGL_PB_TIME_PICKER_TEST AND (LVGL_PB_CODES_TEST OR LVGL_PB_ADVANCED_KEYBOARD_TEST OR LVGL_PB_ADVANCED_CONTROLS_TEST OR LVGL_PB_CLOCK_TEST)) OR
+   (LVGL_PB_ADVANCED_SLIDER_TEST AND (LVGL_PB_CODES_TEST OR LVGL_PB_ADVANCED_KEYBOARD_TEST OR LVGL_PB_ADVANCED_CONTROLS_TEST OR LVGL_PB_CLOCK_TEST OR LVGL_PB_TIME_PICKER_TEST)))
     message(FATAL_ERROR "Select one minimal component test profile")
 endif()
-if(LVGL_PB_CLOCK_TEST)
+if(LVGL_PB_ADVANCED_SLIDER_TEST)
+    add_executable(LVGLMinimalRuntimeConsumer AdvancedSliderConsumer.cpp)
+elseif(LVGL_PB_TIME_PICKER_TEST)
+    add_executable(LVGLMinimalRuntimeConsumer TimePickerConsumer.cpp)
+elseif(LVGL_PB_CLOCK_TEST)
     add_executable(LVGLMinimalRuntimeConsumer ClockConsumer.cpp)
 elseif(LVGL_PB_ADVANCED_CONTROLS_TEST)
     add_executable(LVGLMinimalRuntimeConsumer AdvancedControlsConsumer.cpp)

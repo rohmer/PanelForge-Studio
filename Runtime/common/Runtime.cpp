@@ -317,12 +317,27 @@ bool AdvancedBinding(const VariableBindingState& binding)
 {
     return ((binding.type=="radioGroup" || binding.type=="menu") && binding.property=="selected") ||
         ((binding.type=="checkboxButton" || binding.type=="labeledCheckbox") && binding.property=="checked") ||
-        (binding.type=="datePicker" && binding.property=="date");
+        (binding.type=="datePicker" && binding.property=="date") ||
+        (binding.type=="timePicker" && binding.property=="time") ||
+        (binding.type=="advancedSlider" && binding.property=="value");
 }
 json AdvancedBindingRecord(const VariableBindingState& binding, const json& value)
 {
     json record;
-    if(binding.object) record=Serialization::AdvancedControls::ToJSON(binding.object).at(binding.type);
+    if(binding.object) {
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        if(binding.type=="advancedSlider") {
+            // Dragging must not serialize native styles or font bitmaps to
+            // read scalar settings. Keep this hot path independent of
+            // the widget's font size and preserve live reconfiguration.
+            record={{"min",ui_adv_slider_get_minimum(binding.object)},{"max",ui_adv_slider_get_maximum(binding.object)},
+                {"tick",ui_adv_slider_get_tick(binding.object)},{"value",ui_adv_slider_get_value(binding.object)},
+                {"disabled",ui_adv_slider_get_disabled(binding.object)},{"showTicks",ui_adv_slider_get_show_ticks(binding.object)},
+                {"numberType",ui_adv_slider_is_float(binding.object)?"float":"integer"},{"decimalPlaces",ui_adv_slider_get_decimal_places(binding.object)}};
+        }else
+#endif
+        record=Serialization::AdvancedControls::ToJSON(binding.object).at(binding.type);
+    }
     else {
         const auto& objects=binding.variable->owner->screens.at(binding.definition.screen)->definition.at("obj");
         const auto found=std::find_if(objects.begin(),objects.end(),[&](const json& object){
@@ -330,6 +345,24 @@ json AdvancedBindingRecord(const VariableBindingState& binding, const json& valu
         });
         if(found==objects.end()) throw std::invalid_argument("Advanced binding references a missing widget");
         record=found->at(binding.type);
+    }
+    if(binding.type=="advancedSlider") {
+        record=Serialization::AdvancedControls::Normalize(binding.type,record);
+        const bool floating=record.at("numberType")=="float";
+        if(floating && binding.variable->definition.type!=Serialization::VariableType::Float)
+            throw std::invalid_argument("Float sliders require a floating-point variable");
+        const double numeric=value.is_boolean()?double(value.get<bool>()):value.get<double>();
+        const unsigned places=record.at("decimalPlaces").get<unsigned>();
+        const double minimum=record.at("min"),maximum=record.at("max"),tick=record.at("tick");
+        if(!ui_adv_slider_valid_number(numeric,minimum,maximum,tick,places))
+            throw std::invalid_argument("Advanced slider value must be in range and aligned to its tick interval");
+        int32_t units;if(!ui_adv_slider_value_units(numeric,minimum,maximum,tick,places,&units))throw std::invalid_argument("Slider value does not fit its decimal precision");
+        const double canonical=double(units)/ui_adv_slider_scale(places);
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        if(binding.object && !ui_adv_slider_accepts_value(binding.object,canonical))
+            throw std::invalid_argument("Advanced slider value is unavailable");
+#endif
+        record["value"]=floating?json(canonical):json(units);return record;
     }
     record[binding.property]=value;
     auto normalized=Serialization::AdvancedControls::Normalize(binding.type,record);
@@ -360,6 +393,14 @@ void Apply(VariableBindingState &v, const json& x)
         return int32_t(n);
     };
     if(AdvancedBinding(v)) {
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        if(v.type=="advancedSlider") {
+            const auto record=AdvancedBindingRecord(v,x);
+            if(!ui_adv_slider_set_value(v.object,record.at("value").get<double>()))
+                throw std::invalid_argument("Advanced slider value is unavailable");
+            return;
+        }
+#endif
         Serialization::AdvancedControls::Apply(v.object,AdvancedBindingRecord(v,x));
         return;
     }
@@ -684,6 +725,15 @@ void SettingsTimer(lv_timer_t* timer)
     if(!pending){runtime->settings_timer=nullptr;lv_timer_delete(timer);}
 }
 json ReadVariable(const VariableBindingState& v) {
+#if LVSERIAL_USE_ADVANCED_SLIDER
+    if(v.type=="advancedSlider" && v.property=="value"){
+        if(ui_adv_slider_is_float(v.object)){
+            if(v.variable->definition.type!=Serialization::VariableType::Float)throw std::invalid_argument("Float sliders require a floating-point variable");
+            return ui_adv_slider_get_value(v.object);
+        }
+        return int64_t(ui_adv_slider_get_value(v.object));
+    }
+#endif
     if(AdvancedBinding(v)) return Serialization::AdvancedControls::ToJSON(v.object).at(v.type).at(v.property);
     if((v.type=="textBox"&&(v.property=="text"||v.property=="value")) || (v.type=="layerView"&&v.property=="selected"))
         return Serialization::ObjectSerializer::SerializeObject(v.object)[v.type][v.property];
@@ -743,7 +793,7 @@ void Changed(lv_event_t *e)
         Assign(*v, std::move(x), true);
         v->owner->updating = false;
         const bool final=binding->property=="checked" || binding->type=="dropdown" || binding->type=="roller" ||
-            binding->type=="radioGroup" || binding->type=="menu" || binding->type=="datePicker" || binding->type=="layerView";
+            binding->type=="radioGroup" || binding->type=="menu" || binding->type=="datePicker" || binding->type=="timePicker" || binding->type=="layerView";
         if(final && v->persistent && v->owner->settings_provider)FlushSettings(*v->owner,false,v);
     }
     catch (const std::exception &error)
@@ -776,7 +826,7 @@ void Bind(VariableBindingState &v)
             {"text","label"},{"textarea","textarea"},{"textBox","textBox"},{"layerView","layerView"},
             {"advancedKeyboard","advancedKeyboard"},{"cb","checkbox"},{"arc","arc"},{"bar","bar"},
             {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},
-            {"datePicker","datePicker"},{"menu","menu"},{"clock","clock"},
+            {"datePicker","datePicker"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"},{"menu","menu"},{"clock","clock"},
             {"slider","slider"},{"spinbox","spinbox"},{"dropdown","dropdown"},{"roller","roller"},{"led","led"}})
             if(record->contains(kind.first)){v.type=kind.second;break;}
     } else v.type = Serialization::ObjectSerializer::TypeName(v.object);
@@ -1543,6 +1593,24 @@ extern "C"
                 if(!loaded.persistent)loaded.definition.defaultValue=nullptr;
                 loaded.definition.extra.erase("default");
                 runtime->updating = false;
+            }
+            // Validate dynamic value sources against authored records, including
+            // lazy screens that have not been instantiated yet. Never validate
+            // by executing a getter: the value is sampled only when its event runs.
+            for(size_t si=0;si<runtime->screens.size();++si)for(const auto& widget:runtime->screens[si]->definition.at("obj")) {
+                const auto base=widget.value("base",json::object());
+                for(const auto& action:base.value("events",json::array())) {
+                    if(!action.value("enabled",true)||action.value("valueSource",std::string{})!="widget")continue;
+                    const auto variable=std::find_if(runtime->variables.begin(),runtime->variables.end(),[&](const std::unique_ptr<Variable>& candidate){return candidate->definition.name==action.at("variable");});
+                    if(variable==runtime->variables.end())throw std::invalid_argument("Action references a missing variable: "+action.at("variable").get<std::string>());
+                    const int id=action.value("targetOid",-1);
+                    const size_t targetScreen=id==-1?si:action.value("targetScreen",si);
+                    if(targetScreen>=runtime->screens.size())throw std::invalid_argument("Action references a missing screen");
+                    const auto& records=runtime->screens[targetScreen]->definition.at("obj");
+                    const auto target=std::find_if(records.begin(),records.end(),[&](const json& candidate){return candidate.at("oid")== (id==-1?widget.at("oid"):json(id));});
+                    if(target==records.end())throw std::invalid_argument("Action references a missing widget");
+                    Serialization::InteractionActions::ValidateWidgetValueAction(action,*target,(*variable)->definition);
+                }
             }
             runtime->initialized=true;
             for(size_t si=0;si<runtime->screens.size();++si)if(runtime->screens[si]->object)InstallInteractions(*runtime,si);

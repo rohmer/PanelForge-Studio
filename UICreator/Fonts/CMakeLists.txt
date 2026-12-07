@@ -8,6 +8,8 @@ endif()
 add_custom_target(UICreatorBuiltinFontAssets
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/builtin"
         "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts/builtin"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/default-source"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts/default-source"
     VERBATIM)
 if(BUILD_TESTING)
     find_package(Python3 3.10 COMPONENTS Interpreter REQUIRED)

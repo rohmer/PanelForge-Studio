@@ -1106,5 +1106,19 @@
       ["line",11,21,28,4,"primary",1.8],
       ["circle",16,16,1.4,"none","blue",1.6]
     ]
+  },
+  {
+    "id": 90,
+    "key": "action.documentation",
+    "name": "Documentation",
+    "aliases": ["documentation"],
+    "commands": [
+      ["polyline",[[16,7],[10,4],[3,4],[3,26],[10,26],[16,29],[16,7]],"primary",1.8],
+      ["polyline",[[16,7],[22,4],[29,4],[29,26],[22,26],[16,29]],"primary",1.8],
+      ["line",7,10,12,12,"accent",1.8],
+      ["line",7,15,12,17,"muted",1.6],
+      ["line",20,12,25,10,"accent",1.8],
+      ["line",20,17,25,15,"muted",1.6]
+    ]
   }
 ]

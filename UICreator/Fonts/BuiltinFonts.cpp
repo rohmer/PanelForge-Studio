@@ -3,7 +3,7 @@
 
 namespace BuiltinFonts {
 namespace {
-struct Definition { const char *id, *name, *filename; };
+struct Definition { const char *id, *name, *filename, *category; };
 constexpr Definition definitions[] = {
 #include "BuiltinFontData.inc"
 };
@@ -17,7 +17,7 @@ const std::vector<Entry>& Catalog() {
         std::vector<Entry> result;
         result.reserve(sizeof(definitions)/sizeof(*definitions));
         for(const auto& definition:definitions)
-            result.push_back({definition.id,definition.name,folder/definition.filename});
+            result.push_back({definition.id,definition.name,folder/definition.filename,definition.category?definition.category:"Sans serif"});
         return result;
     }();
     return catalog;

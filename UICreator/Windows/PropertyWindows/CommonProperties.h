@@ -3,6 +3,8 @@
 #include "../PropertyWindow.h"
 #include "../../Utils/EditorControls.h"
 #include "../../Utils/EditorStyle.h"
+#include "../../Fonts/FontSelection.h"
+#include "../../Fonts/FontSources.h"
 #include <Serialization/NativeStyles.h>
 #include <algorithm>
 #include <charconv>
@@ -332,7 +334,32 @@ inline void RenderStyles(const ContextPtr& context,const json& initialBase)
         const auto current=initialValues.value("text_font",json());size_t selected=current=="default"?1:0;
         for(const auto& font:context->window->Fonts().ToJSON()){names.push_back(font.at("name").get<std::string>());values.push_back(font.at("font"));if(values.back()==current)selected=values.size()-1;}
         if(!current.is_null()&&selected==0){names.push_back("Current imported font");values.push_back(current);selected=values.size()-1;}
-        Choice(context,context->styleBody,"Part / state font",names,selected,[context,values,selector](lv_obj_t* field,size_t index){if(index>=values.size())return;Change(context,field,[&](json& base){if(values[index].is_null())EraseStyle(base,selector,"text_font");else {SetStyle(base,selector,"text_font",values[index]);if(selector==0)base.erase("fontId");}});});
+        auto* fontChoice=Choice(context,context->styleBody,"Part / state font",names,selected,[context,values,selector](lv_obj_t* field,size_t index){if(index>=values.size())return;Change(context,field,[&](json& base){if(values[index].is_null())EraseStyle(base,selector,"text_font");else {SetStyle(base,selector,"text_font",values[index]);if(selector==0)base.erase("fontId");}});});
+        auto chooseFont=[context,selector,current]{
+            if(!Active(context))return;
+            FontPicker::Options options;options.properties=context->window;options.owner=context->styleBody;options.target=context->owner;
+            options.resolveSource=[context](const FontPicker::Selection& choice,const lv_font_t* font){return FontSources::Resolve(context->window,choice,font);};
+            options.defaultFont=FontSelection::InheritedFont(context->live?context->live:context->owner,selector);
+            if(current.is_object())options.currentFont=&Serialization::LVFont::FromJSON(current);
+            else if(current=="default")options.currentFont=LV_FONT_DEFAULT;
+            options.size=options.defaultFont?options.defaultFont->line_height:24;options.requiredSymbols=FontSelection::RequiredSymbols(context->owner);
+            for(const auto& record:context->window->Fonts().ToJSON())if(record.at("font")==current)options.currentProjectId=record.at("id").get<std::string>();
+            options.apply=[context,selector](const FontPicker::Selection& selection){
+                if(!Active(context)||context->window->GetSelectedObject()!=context->owner||selection.kind=="custom")return;
+                try{
+                    EditorEdit::Scope edit(context->owner);
+                    const auto id=FontSelection::EnsureFont(context->window,selection);auto base=context->read();
+                    if(id.empty())EraseStyle(base,selector,"text_font");
+                    else {SetStyle(base,selector,"text_font",context->window->Fonts().Record(id).at("font"));if(selector==0)base.erase("fontId");}
+                    context->apply(base);Status(context,"Saved. Undo is available.");RefreshStylesLater(context);
+                }catch(const std::exception& error){Status(context,error.what());}
+            };
+            FontPicker::Open(std::move(options));
+        };
+        FontSelection::Bind(fontChoice,chooseFont);
+        auto* choose=lv_button_create(context->styleBody);lv_obj_set_size(choose,LV_PCT(100),EditorStyle::ControlHeight);EditorStyle::Button(choose);
+        auto* caption=lv_label_create(choose);lv_label_set_text(caption,"Choose font...");lv_obj_center(caption);
+        lv_obj_add_event_cb(choose,[](lv_event_t* event){auto* action=static_cast<std::function<void()>*>(lv_event_get_user_data(event));if(lv_event_get_code(event)==LV_EVENT_DELETE)delete action;else if(lv_event_get_code(event)==LV_EVENT_CLICKED){auto invoke=*action;invoke();}},LV_EVENT_ALL,new std::function<void()>(std::move(chooseFont)));
     }
     if(!context->stylesOnly&&(context->category==0||context->category==7)) {
         const std::vector<std::string> keys=context->category==0?std::vector<std::string>{"bg_image_src"}:std::vector<std::string>{"arc_image_src","bitmap_mask_src"};

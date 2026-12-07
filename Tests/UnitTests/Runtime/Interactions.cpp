@@ -11,6 +11,7 @@
 #include <Serialization/Page.h>
 #include <Serialization/Protobuf.h>
 #include <Serialization/CustomWidgets.h>
+#include <Serialization/AdvancedControls.h>
 #include <Serialization/Xml.h>
 #if __has_include(<src/core/lv_obj_event_private.h>)
 #include <src/core/lv_obj_event_private.h>
@@ -253,3 +254,124 @@ TEST_CASE("Advanced drawing callbacks enable and release their opt-in flags", "[
 #endif
     lv_obj_delete(source);
 }
+
+namespace {
+json WidgetValueAction(const char* variable,const char* property,int target=-1,const char* event="clicked") {
+    return {{"event",event},{"action","set_variable"},{"variable",variable},{"valueSource","widget"},{"targetOid",target},{"property",property}};
+}
+json WidgetValueDocument() {
+    auto trigger=Widget(7,"button",0,0,100,40),slider=Widget(9,"slider",0,50,140,30),entry=Widget(10,"textarea",0,90,140,40),toggle=Widget(11,"switch",150,0,60,35);
+    slider["slider"]={{"min",0},{"max",300},{"value",12}};entry["textarea"]={{"text","Initial"}};
+    auto count=WidgetValueAction("count","/slider/value",9);count["condition"]={{"variable","enabled"},{"op","truthy"}};
+    trigger["base"]["events"]=json::array({count,WidgetValueAction("caption","/textarea/text",10),WidgetValueAction("measured","/slider/value",9),WidgetValueAction("checked","/base/checked",11)});
+    entry["base"]["events"]=json::array({WidgetValueAction("caption","/textarea/text",-1,"ready")});
+    slider["base"]["events"]=json::array({WidgetValueAction("small","/slider/value",-1,"ready")});
+    Serialization::VariableData integer;integer.name="count";integer.history=8;integer.extra["bindings"]=json::array({{{"oid",12},{"property","/text"},{"direction","to-widget"}}});
+    Serialization::VariableData text;text.name="caption";text.type=Serialization::VariableType::String;text.defaultValue="";
+    Serialization::VariableData real;real.name="measured";real.type=Serialization::VariableType::Float;real.defaultValue=0.0;
+    Serialization::VariableData checked;checked.name="checked";checked.type=Serialization::VariableType::Boolean;checked.defaultValue=false;
+    auto enabled=checked;enabled.name="enabled";enabled.defaultValue=true;
+    auto small=integer;small.name="small";small.extra={{"code",{{"cType","int8_t"}}}};
+    auto output=Widget(12,"text",150,50,100,35);output["text"]="0";
+    return {{"canvas",{{"width",320},{"height",240}}},{"obj",json::array({trigger,slider,entry,toggle,output})},
+        {"variables",json::array({Serialization::LVVariable::ToJSON(integer),Serialization::LVVariable::ToJSON(text),Serialization::LVVariable::ToJSON(real),Serialization::LVVariable::ToJSON(checked),Serialization::LVVariable::ToJSON(enabled),Serialization::LVVariable::ToJSON(small)})}};
+}
+}
+TEST_CASE("Set variable samples live widget data on dispatch and uses validated setters", "[runtime][interactions][widget-value]") {
+    auto runtime=LoadCode(WidgetValueDocument());
+    auto object=[&](int oid){return lvgl_runtime_object(runtime.get(),0,oid);};
+    lv_slider_set_value(object(9),47,LV_ANIM_OFF);lv_textarea_set_text(object(10),"Live value");lv_obj_add_state(object(11),LV_STATE_CHECKED);
+    lv_obj_send_event(object(7),LV_EVENT_CLICKED,nullptr);
+    lvgl_runtime_value_t value{};
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"count",&value));CHECK(value.integer_value==47);CHECK(lvgl_runtime_history_count(runtime.get(),"count")==1);
+    CHECK(std::string(lv_label_get_text(object(12)))=="47");
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"caption",&value));CHECK(std::string(value.string_value)=="Live value");
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"measured",&value));CHECK(value.real_value==47.0);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"checked",&value));CHECK(value.boolean_value);
+    lv_textarea_set_text(object(10),"This widget after editing");lv_obj_send_event(object(10),LV_EVENT_READY,nullptr);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"caption",&value));CHECK(std::string(value.string_value)=="This widget after editing");
+    value.type=LVGL_RUNTIME_BOOLEAN;value.boolean_value=false;REQUIRE(lvgl_runtime_set_variable(runtime.get(),"enabled",&value));
+    lv_slider_set_value(object(9),89,LV_ANIM_OFF);lv_obj_send_event(object(7),LV_EVENT_CLICKED,nullptr);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"count",&value));CHECK(value.integer_value==47);CHECK(lvgl_runtime_history_count(runtime.get(),"count")==1);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"measured",&value));CHECK(value.real_value==89.0);
+    lv_obj_send_event(object(9),LV_EVENT_READY,nullptr);REQUIRE(lvgl_runtime_get_variable(runtime.get(),"small",&value));CHECK(value.integer_value==89);
+    lv_slider_set_value(object(9),200,LV_ANIM_OFF);lv_obj_send_event(object(9),LV_EVENT_READY,nullptr);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"small",&value));CHECK(value.integer_value==89);CHECK(lvgl_runtime_history_count(runtime.get(),"small")==1);CHECK(std::strlen(lvgl_runtime_error(runtime.get()))>0);
+    value.type=LVGL_RUNTIME_BOOLEAN;value.boolean_value=true;REQUIRE(lvgl_runtime_set_variable(runtime.get(),"enabled",&value));
+    lv_obj_delete(object(9));lv_obj_send_event(object(7),LV_EVENT_CLICKED,nullptr);
+    CHECK(std::strstr(lvgl_runtime_error(runtime.get()),"missing widget")!=nullptr);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"count",&value));CHECK(value.integer_value==47);
+}
+TEST_CASE("Widget value action schema retains references and exact paths across codecs", "[runtime][interactions][widget-value]") {
+    using namespace Serialization;
+    auto action=WidgetValueAction("caption","/textarea/text",90);action["value"]="Stale value must be ignored";
+    const auto normalized=InteractionActions::Normalize(json::array({action}));CHECK_FALSE(normalized[0].contains("value"));CHECK(normalized[0].at("valueSource")=="widget");
+    auto source=Widget(50,"button",0,0,100,35),target=Widget(90,"textarea",0,50,140,40);source["base"]["events"]=normalized;
+    auto objects=Page::FromJSON({{"obj",json::array({source,target})}});REQUIRE(objects.size()==2);
+    auto saved=Page::ToJSON({objects[1],objects[0]});CHECK(saved["obj"][1]["base"]["events"][0]["targetOid"]==0);CHECK(saved["obj"][1]["base"]["events"][0]["property"]=="/textarea/text");
+    const auto protobuf=Protobuf::Encode(EntityKind::Project,"project",saved);CHECK(Protobuf::Decode(protobuf).data.at("obj")[1].at("base").at("events")==saved["obj"][1]["base"]["events"]);
+#if LVSERIAL_USE_XML
+    CHECK(Xml::Decode(Xml::Encode(EntityKind::Project,"project",saved)).data.at("obj")[1].at("base").at("events")==saved["obj"][1]["base"]["events"]);
+#endif
+    lv_obj_delete(objects[1]);saved=Page::ToJSON({objects[0]});CHECK(saved["obj"][0]["base"]["events"][0]["targetOid"]==-2);lv_obj_delete(objects[0]);
+    auto invalid=action;invalid["valueSource"]="expression";CHECK_THROWS(InteractionActions::Normalize(json::array({invalid})));
+    invalid=action;invalid["action"]="increment_variable";CHECK_THROWS(InteractionActions::Normalize(json::array({invalid})));
+    invalid=action;invalid["property"]="";CHECK_THROWS(InteractionActions::Normalize(json::array({invalid})));
+    invalid=action;invalid["targetScreen"]=-1;CHECK_THROWS(InteractionActions::Normalize(json::array({invalid})));
+    VariableData integer;integer.name="count";auto slider=Widget(9,"slider",0,0,100,35);
+    CHECK_NOTHROW(InteractionActions::ValidateWidgetValueAction(WidgetValueAction("count","/slider/value"),slider,integer));
+    CHECK_THROWS(InteractionActions::ValidateWidgetValueAction(WidgetValueAction("count","/textarea/value"),slider,integer));
+    integer.type=VariableType::String;integer.defaultValue="";CHECK(InteractionActions::WidgetValueProperties(slider,integer.type).empty());
+    CHECK_THROWS(InteractionActions::ValidateWidgetValueAction(WidgetValueAction("count","/slider/value"),slider,integer));
+}
+TEST_CASE("Runtime rejects unavailable and incompatible widget value sources before installing actions", "[runtime][interactions][widget-value]") {
+    auto document=WidgetValueDocument();auto& action=document["obj"][0]["base"]["events"][0];
+    SECTION("Missing source") {action["targetOid"]=999;}
+    SECTION("Missing variable") {action["variable"]="missing";}
+    SECTION("Wrong widget type") {action["property"]="/spinbox/value";}
+    SECTION("Incompatible destination") {action["variable"]="caption";}
+    SECTION("Invalid source screen") {action["targetScreen"]=99;}
+    const auto bytes=Serialization::Protobuf::Encode(Serialization::EntityKind::Project,"project",document);lvgl_runtime_t* runtime=nullptr;char error[512]{};
+    CHECK_FALSE(lvgl_runtime_load_memory(bytes.data(),bytes.size(),nullptr,&runtime,error,sizeof error));CHECK(runtime==nullptr);CHECK(std::strlen(error)>0);
+}
+TEST_CASE("Widget value readers preserve typed numeric conversions and reject unrelated paths", "[runtime][interactions][widget-value]") {
+    using namespace Serialization;
+    auto* slider=lv_slider_create(lv_screen_active());lv_slider_set_value(slider,42,LV_ANIM_OFF);
+    CHECK(InteractionActions::ReadWidgetValue(slider,"/slider/value",false)==json(true));
+    CHECK(InteractionActions::ReadWidgetValue(slider,"/slider/value",int64_t(0))==json(int64_t(42)));
+    const auto real=InteractionActions::ReadWidgetValue(slider,"/slider/value",0.0);CHECK(real.is_number_float());CHECK(real==42.0);
+    CHECK_THROWS(InteractionActions::ReadWidgetValue(slider,"/slider/value",std::string{}));
+    CHECK_THROWS(InteractionActions::ReadWidgetValue(slider,"/spinbox/value",int64_t(0)));
+    CHECK_THROWS(InteractionActions::ReadWidgetValue(slider,"/base/coords/width",int64_t(0)));
+    lv_slider_set_value(slider,0,LV_ANIM_OFF);CHECK(InteractionActions::ReadWidgetValue(slider,"/slider/value",true)==json(false));lv_obj_delete(slider);
+    auto* checkbox=lv_checkbox_create(lv_screen_active());lv_obj_add_state(checkbox,LV_STATE_CHECKED);
+    CHECK(InteractionActions::ReadWidgetValue(checkbox,"/base/checked",int64_t(0))==json(int64_t(1)));
+    const auto checked=InteractionActions::ReadWidgetValue(checkbox,"/base/checked",0.0);CHECK(checked.is_number_float());CHECK(checked==1.0);lv_obj_delete(checkbox);
+    CHECK(InteractionActions::WidgetValueProperties({{"container",json::object()}},VariableType::Integer).empty());
+}
+
+#if LVSERIAL_USE_ADVANCED_SLIDER
+TEST_CASE("Float slider bindings and actions preserve fractions and reject lossy assignments", "[runtime][advanced-slider][float]") {
+    auto slider=Widget(20,"advancedSlider",0,0,240,90);
+    slider["advancedSlider"]={{"numberType","float"},{"decimalPlaces",2},{"min",0},{"max",1.03},{"tick",.1},{"value",.3}};
+    slider["base"]["events"]=json::array({WidgetValueAction("copy","/advancedSlider/value")});
+    slider["base"]["events"][0]["event"]="value_changed";
+    const json binding={{"screen",0},{"oid",20},{"property","/advancedSlider/value"},{"direction","two-way"}};
+    const json definition={{"name","level"},{"dataType",3},{"default",.3},{"history",4},{"bindings",json::array({binding})}};
+    json level={{"var",definition}};
+    json copy={{"var",{{"name","copy"},{"dataType",3},{"default",0.0},{"history",4}}}};
+    json document={{"canvas",{{"width",320},{"height",240}}},{"obj",json::array({slider})},{"variables",json::array({level,copy})}};
+    auto runtime=LoadCode(document);auto* root=lvgl_runtime_object(runtime.get(),0,20);REQUIRE(root);
+    auto* native=Serialization::AdvancedControls::Part(root,"Slider");REQUIRE(native);
+    lv_slider_set_value(native,64,LV_ANIM_OFF);lv_obj_send_event(native,LV_EVENT_VALUE_CHANGED,nullptr);
+    lvgl_runtime_value_t value{};REQUIRE(lvgl_runtime_get_variable(runtime.get(),"level",&value));CHECK(value.real_value==.6);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"copy",&value));CHECK(value.real_value==.6);
+    CHECK(lvgl_runtime_history_count(runtime.get(),"level")==1);CHECK(std::string(ui_adv_slider_get_display_text(root))=="0.60");
+    value.type=LVGL_RUNTIME_FLOAT;value.real_value=(double).7f;REQUIRE(lvgl_runtime_set_variable(runtime.get(),"level",&value));CHECK(ui_adv_slider_get_value(root)==.7);
+    const auto history=lvgl_runtime_history_count(runtime.get(),"level");value.real_value=.71;
+    CHECK_FALSE(lvgl_runtime_set_variable(runtime.get(),"level",&value));CHECK(lvgl_runtime_history_count(runtime.get(),"level")==history);CHECK(ui_adv_slider_get_value(root)==.7);
+    auto invalid=document;invalid["variables"][1]["var"]["dataType"]=1;invalid["variables"][1]["var"]["default"]=0;
+    const auto bytes=Serialization::Protobuf::Encode(Serialization::EntityKind::Project,"project",invalid);
+    lvgl_runtime_t* rejected=nullptr;char error[256]{};CHECK_FALSE(lvgl_runtime_load_memory(bytes.data(),bytes.size(),nullptr,&rejected,error,sizeof error));CHECK(rejected==nullptr);
+}
+#endif

@@ -157,7 +157,7 @@ inline bool UsesTextEntry(const nlohmann::json& record,const std::string& event)
 inline std::vector<const EventDefinition*> ForWidget(const nlohmann::json& record)
 {
     uint32_t groups = Common;
-    for(const auto* type : {"arc", "slider", "bar", "dropdown", "roller", "checkbox", "cb", "switch", "button", "buttonMatrix", "buttonmatrix", "btnm", "calendar", "cal", "table", "chart", "tabview", "tileview", "spinbox", "textarea", "keyboard", "textBox", "colorwheel", "colorPicker", "radioGroup", "checkboxButton", "labeledCheckbox", "datePicker", "menu", "layerView", "imagebutton", "knob"})
+    for(const auto* type : {"arc", "slider", "bar", "dropdown", "roller", "checkbox", "cb", "switch", "button", "buttonMatrix", "buttonmatrix", "btnm", "calendar", "cal", "table", "chart", "tabview", "tileview", "spinbox", "textarea", "keyboard", "textBox", "colorwheel", "colorPicker", "radioGroup", "checkboxButton", "labeledCheckbox", "datePicker", "timePicker", "advancedSlider", "menu", "layerView", "imagebutton", "knob"})
         if(record.contains(type)) groups |= Value;
     for(const auto* type : {"textarea", "textBox", "keyboard"}) if(record.contains(type)) groups |= Text | Ready;
     for(const auto* type : {"spinbox", "messagebox", "msgbox", "calendar", "cal"}) if(record.contains(type)) groups |= Ready;

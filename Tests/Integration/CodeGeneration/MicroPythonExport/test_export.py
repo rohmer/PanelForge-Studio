@@ -49,6 +49,10 @@ def main():
                                       'code': {'cType': 'int32_t', 'symbol': 'private_sensor'},
                                       'bindings': [{'screen': 0, 'oid': 3, 'property': '/slider/value', 'direction': 'two-way'},
                                                    {'screen': 0, 'oid': 2, 'property': '/text', 'direction': 'to-widget'}]}}]}
+    project['variables'].append({'var': {'name': 'copiedCaption', 'dataType': 0, 'default': '', 'history': 2}})
+    widget_action = {'event': 'clicked', 'action': 'set_variable', 'variable': 'copiedCaption',
+                     'valueSource': 'widget', 'targetOid': 4, 'property': '/textarea/text'}
+    project['screens'][0]['obj'].append({'oid': 900, 'par': -1, 'base': {'events': [widget_action]}, 'button': {}})
     source = args.output / 'fixture.json'
     source.write_text(json.dumps(project), encoding='utf-8')
     destination = args.output / 'generated'
@@ -64,6 +68,14 @@ def main():
     encoded = json.dumps(exported)
     assert 'deviceTargets' not in exported and 'private_sensor' not in encoded and 'sourceData' not in encoded
     records = exported['screens'][0]['obj']
+    assert records[-1]['base']['events'] == [widget_action]
+    assert 'value' not in records[-1]['base']['events'][0]
+    malformed = copy.deepcopy(project)
+    malformed['screens'][0]['obj'][-1]['base']['events'][0]['property'] = '/slider/value'
+    invalid_action = args.output / 'invalid-widget-value.json'
+    invalid_action.write_text(json.dumps(malformed), encoding='utf-8')
+    rejected = run(args.codegen, '--format', 'micropython', invalid_action, args.output / 'invalid-widget-value', ok=False)
+    assert 'incompatible' in rejected.stderr.lower() or 'incompatible' in rejected.stdout.lower()
     assert records[1]['base']['coords']['width'] == {'percent': 90}
     assert records[3]['textarea']['inputMode'] == 'uppercase'
     assert 'qrcode' not in records[4] and 'barcode' not in records[5]
@@ -160,6 +172,10 @@ def main():
         {'oid': 3, 'par': -1, 'base': {}, 'labeledCheckbox': {'text': '2 Queen', 'description': 'Breakfast'}},
         {'oid': 4, 'par': -1, 'base': {}, 'datePicker': {'date': '2028-02-29', 'format': 'dd/mm/yyyy', 'firstDay': 1}},
         {'oid': 5, 'par': -1, 'base': {}, 'menu': {'selected': 1}},
+        {'oid': 6, 'par': -1, 'base': {}, 'timePicker': {'time': '09:30', 'minuteStep': 5, 'use24Hour': False}},
+        {'oid': 7, 'par': -1, 'base': {}, 'advancedSlider': {'min': -5, 'max': 102, 'tick': 10, 'value': 45}},
+        {'oid': 8, 'par': -1, 'base': {}, 'advancedSlider': {'numberType': 'float', 'decimalPlaces': 2,
+            'min': -1.5, 'max': 1.05, 'tick': 0.1, 'value': 0.0}},
     ]}
     advanced_source = args.output / 'advanced.json'
     advanced_source.write_text(json.dumps(advanced), encoding='utf-8')
@@ -172,6 +188,14 @@ def main():
     assert advanced_export[3]['datePicker']['date'] == '2028-02-29'
     assert advanced_export[3]['datePicker']['firstDay'] == 1
     assert advanced_export[4]['menu']['selected'] == 1
+    assert advanced_export[5]['timePicker']['time'] == '09:30'
+    assert advanced_export[5]['timePicker']['minuteStep'] == 5
+    assert advanced_export[6]['advancedSlider']['tick'] == 10
+    assert advanced_export[6]['advancedSlider']['value'] == 45
+    assert advanced_export[7]['advancedSlider']['numberType'] == 'float'
+    assert advanced_export[7]['advancedSlider']['decimalPlaces'] == 2
+    assert advanced_export[7]['advancedSlider']['tick'] == 0.1
+    assert '#define LV_USE_SLIDER 1' in (advanced_destination / 'lv_conf.defaults.h').read_text()
     assert (advanced_destination / 'uicreator_advanced.py').read_bytes() == (args.source_root / 'CodeGeneration/MicroPython/uicreator_advanced.py').read_bytes()
     print('MicroPython native CLI, assets, interactive advanced controls, static QR/barcode, PB input and no-write rejection checks passed')
 

@@ -160,4 +160,21 @@
     ["line",7,15,9,15,"muted",1.6], ["polyline",[[16,9],[16,15],[21,18]],"accent",2.2], ["circle",16,15,1.5,"none","accent",0],
     ["rect",10,26,12,4,1.5,"blue","none",1.5], ["line",13,28,19,28,"primary",1.2]
   ]}
+,
+  {"id":41,"key":"widget.symbol","name":"Symbol","commands":[["polyline",[[16,3],[19.6,11.4],[28.7,12.2],[21.8,18.2],[23.9,27],[16,22.2],[8.1,27],[10.2,18.2],[3.3,12.2],[12.4,11.4],[16,3]],"accent",1.9],["circle",16,15.5,2,"none","primary",0]]},
+  {"id":42,"key":"widget.symbol_button","name":"Symbol Button","commands":[["rect",3,6,26,21,5,"primary","none",1.8],["polyline",[[12,10],[14.2,14.4],[19,15],[15.5,18.2],[16.5,23],[12,20.8],[7.5,23],[8.5,18.2],[5,15],[9.8,14.4],[12,10]],"accent",1.4],["line",22,13,26,13,"blue",1.8],["line",22,18,26,18,"blue",1.8]]},
+  {"id":43,"key":"widget.time_picker","name":"Time picker","commands":[
+    ["rect",2,3,28,26,4,"primary","none",1.7], ["rect",4.5,12.5,23,7,2,"none","blue",0],
+    ["line",12,7,12,25,"muted",1.2], ["line",22,7,22,25,"muted",1.2],
+    ["line",6.5,8,9,8,"muted",1.4], ["line",15,8,19,8,"muted",1.4],
+    ["line",6.5,16,9,16,"primary",2], ["line",15,16,19,16,"primary",2], ["line",25,15,25,17,"accent",1.5],
+    ["line",6.5,24,9,24,"muted",1.4], ["line",15,24,19,24,"muted",1.4], ["circle",10.5,15,0.6,"none","accent",0], ["circle",10.5,17,0.6,"none","accent",0]
+  ]},
+  {"id":44,"key":"widget.advanced_slider","name":"Advanced Slider","commands":[
+    ["rect",10,2,12,8,2,"blue","none",1.6], ["line",13,6,19,6,"primary",1.5],
+    ["line",3,18,29,18,"primary",2.4], ["line",3,18,18,18,"accent",2.4],
+    ["circle",18,18,3.2,"accent","accent",1.2], ["circle",18,18,1.2,"none","primary",0],
+    ["line",3,24,3,27,"muted",1.4], ["line",9.5,24,9.5,26,"muted",1.4],
+    ["line",16,24,16,27,"blue",1.4], ["line",22.5,24,22.5,26,"muted",1.4], ["line",29,24,29,27,"muted",1.4]
+  ]}
 ]

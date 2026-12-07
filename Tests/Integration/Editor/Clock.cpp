@@ -134,7 +134,7 @@ void CheckClockEditor(UI& editor,SdlSimulator& simulator,const std::filesystem::
     const auto fontId=properties->Fonts().Add("Clock typography",custom);properties->SetSelectedObject(object);Input::Drain(simulator);
     auto* fontChoice=Input::FindField(properties->ObjectPropWin()->GetWindow(),"Font",&lv_dropdown_class);Input::Require(fontChoice,"Clock Font selector is missing");
     unsigned fontIndex=1;for(const auto& entry:properties->Fonts().ToJSON()){if(entry.at("id")==fontId)break;++fontIndex;}
-    Choose(fontChoice,fontIndex,simulator);Input::Drain(simulator);object=properties->GetSelectedObject();
+    lv_dropdown_set_selected(fontChoice,fontIndex);lv_obj_send_event(fontChoice,LV_EVENT_VALUE_CHANGED,nullptr);Input::Drain(simulator);object=properties->GetSelectedObject();
     const auto* selectedFont=properties->Fonts().Get(fontId);
     Input::Require(FontLibrary::Selection(object)==fontId&&lv_obj_get_style_text_font(ClockLabel(object),LV_PART_MAIN)==selectedFont,"Clock did not apply its project font");
     ToggleCompact(properties,simulator);object=properties->GetSelectedObject();

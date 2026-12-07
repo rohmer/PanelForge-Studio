@@ -30,10 +30,13 @@ struct Window {
     lv_obj_t *root,*sourceLabel,*sourcePicker,*summary,*list,*detail,*empty,*search,*event,*eventHelp,*action,*enabled;
     lv_obj_t *target,*screen,*variable,*value,*required,*minimum,*maximum,*conditionVariable,*conditionOp,*conditionValue,*conditionFields;
     lv_obj_t *targetFields,*screenFields,*variableFields,*validationFields,*codeFields,*bodyFields,*handler,*language,*code,*signature;
+    lv_obj_t *valueSource,*valueSourceFields,*fixedValueFields,*widgetValueFields,*valueWidget,*valueProperty,*valueHelp;
     lv_obj_t *pointerFields,*pointerInput,*pointerHelp,*status,*apply,*discard;
     lv_obj_t* source=nullptr; lv_timer_t* timer=nullptr;
     std::vector<lv_obj_t*> objects,watched,rowLabels; std::vector<std::string> variables,eventNames;
     std::vector<json> targets,history; std::vector<size_t> choiceIndices;
+    std::vector<Serialization::VariableBindingProperty> valueProperties;
+    std::map<std::string,Serialization::VariableData> variableDefinitions;
     std::map<lv_obj_t*,Draft> drafts;
     json actions=json::array(),baseline=json::array(),sourceRecord=json::object(); size_t selected=0,historyPosition=0;
     bool loading=false,pointer=false,originalPointer=false;
@@ -108,6 +111,8 @@ void ShowFields(Window* w) {
     lv_obj_set_hidden(w->codeFields,!native);lv_obj_set_hidden(w->bodyFields,!native||choice.external);
     lv_obj_set_hidden(w->targetFields,id!="show"&&id!="hide"&&id!="toggle"&&id!="validate");
     lv_obj_set_hidden(w->screenFields,id!="navigate");lv_obj_set_hidden(w->variableFields,id!="set_variable"&&id!="increment_variable");lv_obj_set_hidden(w->validationFields,id!="validate");
+    const bool widgetValue=id=="set_variable"&&lv_dropdown_get_selected(w->valueSource)==1;
+    lv_obj_set_hidden(w->valueSourceFields,id!="set_variable");lv_obj_set_hidden(w->fixedValueFields,widgetValue);lv_obj_set_hidden(w->widgetValueFields,!widgetValue);
     lv_obj_set_hidden(w->conditionFields,lv_dropdown_get_selected(w->conditionVariable)==0);
     const auto* event=Events::Find(SelectedEvent(w));lv_label_set_text(w->eventHelp,event?event->description:"");
     const bool entry=Events::UsesTextEntry(w->sourceRecord,SelectedEvent(w));
@@ -138,7 +143,33 @@ void UpdateTargets(Window* w,const json& action) {
         json target={{"targetOid",id}};if(action.contains("targetScreen"))target["targetScreen"]=action["targetScreen"];
         w->targets.push_back(std::move(target));selected=uint32_t(w->targets.size()-1);
     }
-    lv_dropdown_set_options(w->target,options.c_str());lv_dropdown_set_selected(w->target,selected);
+    for(auto* field:{w->target,w->valueWidget}){lv_dropdown_set_options(field,options.c_str());lv_dropdown_set_selected(field,selected);}
+}
+json ValueWidgetRecord(Window* w,const json& reference) {
+    const int id=reference.value("targetOid",-1);if(id==-1)return w->source?Serialization::ObjectSerializer::SerializeObject(w->source):json::object();
+    const auto document=w->document();const size_t current=document.value("editorScreen",document.value("activeScreen",size_t(0)));
+    const size_t screen=reference.value("targetScreen",current);
+    if(screen==current&&id>=0&&size_t(id)<w->objects.size())return Serialization::ObjectSerializer::SerializeObject(w->objects[size_t(id)]);
+    const auto screens=document.contains("screens")?document.at("screens"):json::array({document});
+    if(screen<screens.size())for(const auto& record:screens[screen].value("obj",json::array()))if(record.value("oid",-1)==id)return record;
+    return json::object();
+}
+json ValueWidgetReference(Window* w) {
+    const auto selected=lv_dropdown_get_selected(w->valueWidget);return selected<w->targets.size()?w->targets[selected]:json{{"targetOid",-2}};
+}
+void UpdateValueProperties(Window* w,const std::string& property,bool preserveMissing) {
+    const bool previous=w->loading;w->loading=true;w->valueProperties.clear();
+    const auto selected=lv_dropdown_get_selected(w->variable);
+    const auto variable=selected<w->variables.size()?w->variableDefinitions.find(w->variables[selected]):w->variableDefinitions.end();
+    const auto widget=ValueWidgetRecord(w,ValueWidgetReference(w));
+    if(variable!=w->variableDefinitions.end()&&!widget.empty())w->valueProperties=Serialization::InteractionActions::WidgetValueProperties(widget,variable->second.type);
+    std::string options;uint32_t index=0;bool found=false;
+    for(size_t i=0;i<w->valueProperties.size();++i){const auto& choice=w->valueProperties[i];if(!options.empty())options+='\n';options+=choice.label;if(choice.path==property){index=uint32_t(i);found=true;}}
+    const bool missing=preserveMissing&&!property.empty()&&!found;
+    if(missing){if(!options.empty())options+='\n';options+="Unavailable property: "+property;index=uint32_t(w->valueProperties.size());w->valueProperties.push_back({property,"Unavailable property",false,false});}
+    lv_dropdown_set_options(w->valueProperty,options.empty()?"(No compatible properties)":options.c_str());lv_dropdown_set_selected(w->valueProperty,index);lv_obj_set_disabled(w->valueProperty,options.empty());
+    lv_label_set_text(w->valueHelp,missing?"The saved property is unavailable for this widget and variable. Choose a compatible property before applying.":variable==w->variableDefinitions.end()?"Create a project variable first.":widget.empty()?"The source widget is missing. Choose an available widget.":w->valueProperties.empty()?"This widget has no values compatible with the selected variable. Choose another source widget or variable.":"Reads the widget's current value when this event runs. Other variable bindings remain unchanged.");
+    w->loading=previous;
 }
 json ReadForm(Window* w) {
     const auto& choice=choices[SelectedChoice(w)];json result={{"event",SelectedEvent(w)},{"action",choice.id}};
@@ -149,7 +180,9 @@ json ReadForm(Window* w) {
             const auto screen=value.get<int64_t>();result["screen"]=screen>0?screen-1:-1;
         }else result["screen"]=value;
     }
-    else if(action=="set_variable"||action=="increment_variable") {const auto i=lv_dropdown_get_selected(w->variable);result["variable"]=i<w->variables.size()?w->variables[i]:"";result["value"]=Parse(lv_textarea_get_text(w->value));}
+    else if(action=="set_variable"||action=="increment_variable") {const auto i=lv_dropdown_get_selected(w->variable);result["variable"]=i<w->variables.size()?w->variables[i]:"";
+        if(action=="set_variable"&&lv_dropdown_get_selected(w->valueSource)==1){result["valueSource"]="widget";result.update(ValueWidgetReference(w));const auto selected=lv_dropdown_get_selected(w->valueProperty);result["property"]=selected<w->valueProperties.size()?w->valueProperties[selected].path:std::string{};}
+        else result["value"]=Parse(lv_textarea_get_text(w->value));}
     else {const auto index=lv_dropdown_get_selected(w->target);result.update(index<w->targets.size()?w->targets[index]:json{{"targetOid",-1}});
         if(action=="validate") {result["required"]=lv_obj_has_state(w->required,LV_STATE_CHECKED);
             for(auto field:{std::make_pair("min",w->minimum),std::make_pair("max",w->maximum)})if(*lv_textarea_get_text(field.second))result[field.first]=Parse(lv_textarea_get_text(field.second));}}
@@ -168,6 +201,7 @@ void LoadAction(Window* w,bool resetHistory=true) {
         lv_textarea_set_text(w->screen,action.contains("screen")&&action["screen"].is_number_integer()?std::to_string(action["screen"].get<int64_t>()+1).c_str():"1");
         auto variable=[&](lv_obj_t* field,const std::string& name,bool optional){const auto it=std::find(w->variables.begin(),w->variables.end(),name);lv_dropdown_set_selected(field,it==w->variables.end()?0:uint32_t(it-w->variables.begin())+(optional?1:0));};
         variable(w->variable,action.value("variable",std::string{}),false);lv_textarea_set_text(w->value,action.value("value",json(1)).dump().c_str());lv_obj_set_state(w->required,LV_STATE_CHECKED,action.value("required",true));
+        lv_dropdown_set_selected(w->valueSource,action.value("valueSource",std::string{})=="widget"?1:0);UpdateValueProperties(w,action.value("property",std::string{}),true);
         lv_textarea_set_text(w->minimum,action.contains("min")?action["min"].dump().c_str():"");lv_textarea_set_text(w->maximum,action.contains("max")?action["max"].dump().c_str():"");
         const auto condition=action.value("condition",json::object());variable(w->conditionVariable,condition.value("variable",std::string{}),true);uint32_t op=0;for(uint32_t i=0;i<5;++i)if(condition.value("op",std::string("eq"))==operators[i])op=i;
         lv_dropdown_set_selected(w->conditionOp,op);lv_textarea_set_text(w->conditionValue,condition.value("value",json(true)).dump().c_str());
@@ -205,8 +239,8 @@ void Refresh(Window* w) {
     if(std::find(w->watched.begin(),w->watched.end(),w->source)==w->watched.end()){lv_obj_add_event_cb(w->source,SourceDeleted,LV_EVENT_DELETE,w);w->watched.push_back(w->source);}
     w->sourceRecord=Serialization::ObjectSerializer::SerializeObject(w->source);
     lv_label_set_text(w->sourceLabel,Name(w->source,size_t(found-w->objects.begin())).c_str());w->loading=true;
-    const auto document=w->document();w->variables.clear();std::string variables;
-    for(const auto& variable:document.value("variables",json::array())){const auto name=Serialization::LVVariable::FromJSON(variable).name;if(!name.empty()){if(!variables.empty())variables+='\n';variables+=name;w->variables.push_back(name);}}
+    const auto document=w->document();w->variables.clear();w->variableDefinitions.clear();std::string variables;
+    for(const auto& variable:document.value("variables",json::array())){const auto definition=Serialization::LVVariable::FromJSON(variable);const auto& name=definition.name;if(!name.empty()){if(!variables.empty())variables+='\n';variables+=name;w->variables.push_back(name);w->variableDefinitions.emplace(name,definition);}}
     lv_dropdown_set_options(w->variable,variables.empty()?"(No variables)":variables.c_str());lv_dropdown_set_options(w->conditionVariable,("Always"+(variables.empty()?std::string{}:"\n"+variables)).c_str());w->loading=false;
     const auto draft=w->drafts.find(w->source);
     if(draft!=w->drafts.end()){w->actions=draft->second.actions;w->baseline=draft->second.baseline;w->selected=draft->second.selected;w->pointer=draft->second.pointer;w->originalPointer=draft->second.originalPointer;}
@@ -219,6 +253,11 @@ bool Apply(Window* w) {
         auto normalized=Serialization::InteractionActions::Normalize(w->actions);
         const auto document=w->document();const size_t count=document.contains("screens")?document["screens"].size():1;
         for(const auto& action:normalized)if(action.value("action",std::string{})=="navigate"&&action.at("screen").get<size_t>()>=count)throw std::invalid_argument("The destination screen does not exist");
+        for(const auto& action:normalized)if(action.value("enabled",true)&&action.value("valueSource",std::string{})=="widget"){
+            const auto variable=w->variableDefinitions.find(action.at("variable").get<std::string>());if(variable==w->variableDefinitions.end())throw std::invalid_argument("Select an existing variable for this action");
+            const auto widget=ValueWidgetRecord(w,action);if(widget.empty())throw std::invalid_argument("The source widget does not exist");
+            Serialization::InteractionActions::ValidateWidgetValueAction(action,widget,variable->second);
+        }
         if(Saved(w,w->source)!=w->baseline)throw std::invalid_argument("This widget's events changed elsewhere. Discard changes to reload them before applying.");
         const bool pointerChanged=w->pointer!=w->originalPointer;
         {EditorEdit::Scope edit;std::map<int,lv_obj_t*> objects;for(size_t i=0;i<w->objects.size();++i)objects.emplace(int(i),w->objects[i]);Serialization::InteractionActions::SetEvents(w->source,normalized,objects);lv_obj_set_clickable(w->source,w->pointer);}
@@ -253,6 +292,8 @@ void Edited(lv_event_t* event) {
             w->loading=true;lv_textarea_set_text(w->handler,SuggestedHandler(w).c_str());
             if(!choices[SelectedChoice(w)].external&&!*lv_textarea_get_text(w->code))lv_textarea_set_text(w->code,"/* Add your event code here. */");w->loading=false;
         }
+        const auto* edited=lv_event_get_current_target_obj(event);
+        if(edited==w->variable||edited==w->valueWidget||edited==w->valueSource||edited==w->action)UpdateValueProperties(w,w->actions[w->selected].value("property",std::string{}),false);
         w->pointer=lv_obj_has_state(w->pointerInput,LV_STATE_CHECKED);w->actions[w->selected]=ReadForm(w);ShowFields(w);MarkDirty(w);
         const json snapshot={{"action",w->actions[w->selected]},{"pointer",w->pointer}};
         if(w->history.empty()||w->history[w->historyPosition]!=snapshot){w->history.resize(w->historyPosition+1);w->history.push_back(snapshot);if(w->history.size()>32)w->history.erase(w->history.begin());w->historyPosition=w->history.size()-1;}
@@ -345,7 +386,10 @@ void Open(PropertyWindow* properties,std::function<json()> document) {
     Label(w->bodyFields,"The function signature is generated for you. Use event to access the widget and event parameters. Tab inserts four spaces.",true);
     Label(w->codeFields,"C/C++ bodies run in compiled exports and include ui.h. For application headers or full source files, choose Call application function and implement the callback in your app including ui_events.h. F6 traces requests; protobuf/XML apps register native handlers.",true);
     w->targetFields=Column(w->detail);w->target=Select(w,w->targetFields,"Target widget","This widget");w->screenFields=Column(w->detail);w->screen=Input(w,w->screenFields,"Destination screen (starts at 1)","1");
-    w->variableFields=Column(w->detail);w->variable=Select(w,w->variableFields,"Variable","(No variables)");w->value=Input(w,w->variableFields,"Value (JSON or plain text)","1");
+    w->variableFields=Column(w->detail);w->variable=Select(w,w->variableFields,"Variable","(No variables)");
+    w->valueSourceFields=Column(w->variableFields);w->valueSource=Select(w,w->valueSourceFields,"Value source","Fixed value\nWidget value");
+    w->fixedValueFields=Column(w->variableFields);w->value=Input(w,w->fixedValueFields,"Value (JSON or plain text)","1");
+    w->widgetValueFields=Column(w->variableFields);w->valueWidget=Select(w,w->widgetValueFields,"Source widget","This widget");w->valueProperty=Select(w,w->widgetValueFields,"Widget property","(No compatible properties)");w->valueHelp=Label(w->widgetValueFields,"",true);
     w->validationFields=Column(w->detail);w->required=lv_checkbox_create(w->validationFields);lv_checkbox_set_text(w->required,"A value is required");Bind(w,w->required);w->minimum=Input(w,w->validationFields,"Minimum numeric value (optional)");w->maximum=Input(w,w->validationFields,"Maximum numeric value (optional)");
     w->conditionVariable=Select(w,w->detail,"Only when","Always");w->conditionFields=Column(w->detail);w->conditionOp=Select(w,w->conditionFields,"Comparison","Equals\nDoes not equal\nGreater than\nLess than\nIs true / nonempty");w->conditionValue=Input(w,w->conditionFields,"Condition value","true");
     auto* footer=Row(body);w->status=Label(footer,"");lv_obj_set_width(w->status,0);lv_obj_set_flex_grow(w->status,1);w->discard=Button(footer,"Discard changes",[w]{Discard(w);},135);w->apply=Button(footer,"Apply changes",[]{ApplyPending();},135);

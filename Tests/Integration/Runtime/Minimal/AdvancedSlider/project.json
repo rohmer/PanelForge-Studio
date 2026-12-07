@@ -1,0 +1,33 @@
+{
+  "formatVersion": 2,
+  "runtimeTarget": "9.6",
+  "canvas": {"width": 360, "height": 280},
+  "obj": [{
+    "oid": 7, "par": -1,
+    "base": {
+      "name": "Ticked value",
+      "coords": {"x": 12, "y": 12, "width": 320, "height": 110},
+      "events": [{"event": "ready", "action": "set_variable", "variable": "captured",
+                  "valueSource": "widget", "targetOid": -1, "property": "/advancedSlider/value"}]
+    },
+    "advancedSlider": {"min": -5, "max": 102, "tick": 10, "value": 45, "disabled": false, "showTicks": true}
+  }, {
+    "oid": 8, "par": -1,
+    "base": {
+      "name": "Decimal ticked value",
+      "coords": {"x": 12, "y": 140, "width": 320, "height": 110},
+      "events": [{"event": "ready", "action": "set_variable", "variable": "capturedDecimal",
+                  "valueSource": "widget", "targetOid": -1, "property": "/advancedSlider/value"}]
+    },
+    "advancedSlider": {"numberType": "float", "decimalPlaces": 2, "min": -1.5, "max": 2.35,
+                       "tick": 0.1, "value": -0.5, "disabled": false, "showTicks": true}
+  }],
+  "variables": [
+    {"var": {"name": "position", "dataType": 1, "default": 45, "history": 3,
+             "bindings": [{"screen": 0, "oid": 7, "property": "/advancedSlider/value", "direction": "two-way"}]}},
+    {"var": {"name": "captured", "dataType": 1, "default": 0, "history": 3, "bindings": []}},
+    {"var": {"name": "positionDecimal", "dataType": 3, "default": -0.5, "history": 3,
+             "bindings": [{"screen": 0, "oid": 8, "property": "/advancedSlider/value", "direction": "two-way"}]}},
+    {"var": {"name": "capturedDecimal", "dataType": 3, "default": 0.0, "history": 3, "bindings": []}}
+  ]
+}

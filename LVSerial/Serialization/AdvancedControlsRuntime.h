@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <float.h>
 #ifndef UI_ADV_USE_RADIO_GROUP
 #define UI_ADV_USE_RADIO_GROUP 0
 #endif
@@ -26,11 +27,808 @@
 #ifndef UI_ADV_USE_CLOCK
 #define UI_ADV_USE_CLOCK 0
 #endif
+#ifndef UI_ADV_USE_TIME_PICKER
+#define UI_ADV_USE_TIME_PICKER 0
+#endif
+#ifndef UI_ADV_USE_ADVANCED_SLIDER
+#define UI_ADV_USE_ADVANCED_SLIDER 0
+#endif
 #ifdef __cplusplus
 #define UI_ADV_INLINE inline
 #else
 #define UI_ADV_INLINE static inline
 #endif
+
+/* Decimal sliders use integer LVGL coordinates. These helpers are also used
+ * by schema validation when the native composite is disabled. */
+UI_ADV_INLINE int32_t ui_adv_slider_scale(unsigned places)
+{
+    int32_t scale=1;
+    if(places>6)return 0;
+    while(places--)scale*=10;
+    return scale;
+}
+UI_ADV_INLINE int64_t ui_adv_slider_round_units(double scaled)
+{
+    int64_t lower=(int64_t)scaled;
+    if(scaled<(double)lower)--lower;
+    return scaled-(double)lower>=0.5?lower+1:lower;
+}
+UI_ADV_INLINE bool ui_adv_slider_to_units(double number,unsigned places,int32_t *result)
+{
+    int32_t scale=ui_adv_slider_scale(places);double scaled,difference,tolerance;int64_t rounded;
+    if(!scale || number!=number || number>DBL_MAX || number<-DBL_MAX)return false;
+    scaled=number*scale;
+    if(scaled<(double)INT32_MIN-0.5 || scaled>(double)INT32_MAX+0.5)return false;
+    rounded=ui_adv_slider_round_units(scaled);
+    if(rounded<INT32_MIN || rounded>INT32_MAX)return false;
+    difference=scaled-(double)rounded;if(difference<0)difference=-difference;
+    tolerance=scaled<0?-scaled:scaled;tolerance=tolerance*DBL_EPSILON*8+1e-9;
+    if(difference>tolerance && number!=(double)(float)((double)rounded/scale))return false;
+    if(result)*result=(int32_t)rounded;
+    return true;
+}
+UI_ADV_INLINE bool ui_adv_slider_number_grid(double minimum,double maximum,double tick,unsigned places,
+                                            int32_t *minimum_units,int32_t *maximum_units,int32_t *tick_units)
+{
+    int32_t low,high,step;
+    if(!ui_adv_slider_to_units(minimum,places,&low) || !ui_adv_slider_to_units(maximum,places,&high) ||
+       !ui_adv_slider_to_units(tick,places,&step) || high<=low || (int64_t)high-low>INT32_MAX || step<=0)return false;
+    if(minimum_units)*minimum_units=low;
+    if(maximum_units)*maximum_units=high;
+    if(tick_units)*tick_units=step;
+    return true;
+}
+UI_ADV_INLINE double ui_adv_slider_snap_number(double value,double minimum,double maximum,double tick,unsigned places)
+{
+    int32_t low,high,step,scale=ui_adv_slider_scale(places);int64_t current,lower,upper;
+    if(value!=value || value>DBL_MAX || value<-DBL_MAX || !ui_adv_slider_number_grid(minimum,maximum,tick,places,&low,&high,&step))return minimum;
+    if(value<=minimum)return (double)low/scale;
+    if(value>=maximum)return (double)high/scale;
+    current=ui_adv_slider_round_units(value*scale);
+    lower=(int64_t)low+((current-low)/step)*step;upper=lower+step;if(upper>high)upper=high;
+    return (double)(current-lower<upper-current?lower:upper)/scale;
+}
+UI_ADV_INLINE bool ui_adv_slider_value_units(double value,double minimum,double maximum,double tick,unsigned places,int32_t *result)
+{
+    int32_t low,high,step,current;double candidate;
+    if(!ui_adv_slider_number_grid(minimum,maximum,tick,places,&low,&high,&step))return false;
+    if(ui_adv_slider_to_units(value,places,&current) && current>=low && current<=high &&
+       (current==high || ((int64_t)current-low)%step==0)){
+        if(result)*result=current;
+        return true;
+    }
+    if(value!=value || value>DBL_MAX || value<-DBL_MAX)return false;
+    /* A float application variable may have less precision than the decimal
+     * grid. Accept its exact widened representation only when it round-trips
+     * to the same valid tick; arbitrary off-grid doubles remain invalid. */
+    candidate=ui_adv_slider_snap_number(value,minimum,maximum,tick,places);
+    if(value!=(double)(float)candidate || !ui_adv_slider_to_units(candidate,places,&current))return false;
+    if(result)*result=current;
+    return true;
+}
+UI_ADV_INLINE bool ui_adv_slider_valid_number(double value,double minimum,double maximum,double tick,unsigned places)
+{
+    return ui_adv_slider_value_units(value,minimum,maximum,tick,places,NULL);
+}
+
+#if UI_ADV_USE_ADVANCED_SLIDER
+/* Fixed-size state and four managed children. Tick marks are drawn in one bounded
+ * pass; a large numeric range never creates a widget for each tick. */
+typedef struct {
+    lv_obj_t *root, *slider, *value_label, *minimum_label, *maximum_label;
+    int32_t minimum, maximum, tick, value;
+    int32_t scale;
+    unsigned decimal_places;
+    char value_text[32];
+    bool floating, disabled, show_ticks, interactive, updating, layouting;
+} ui_adv_slider_state_t;
+UI_ADV_INLINE int32_t ui_adv_slider_snap(int64_t value,int32_t minimum,int32_t maximum,int32_t tick)
+{
+    int64_t offset,lower,upper;
+    if(maximum<=minimum || tick<=0)return minimum;
+    if(value<=minimum)return minimum;
+    if(value>=maximum)return maximum;
+    offset=value-(int64_t)minimum;
+    lower=(int64_t)minimum+(offset/tick)*tick;upper=lower+tick;
+    if(upper>maximum)upper=maximum;
+    return (int32_t)(value-lower<upper-value?lower:upper);
+}
+UI_ADV_INLINE bool ui_adv_slider_valid_value(int64_t value,int32_t minimum,int32_t maximum,int32_t tick)
+{
+    return maximum>minimum && (int64_t)maximum-minimum<=INT32_MAX && tick>0 && value>=minimum && value<=maximum &&
+        (value==maximum || (value-(int64_t)minimum)%tick==0);
+}
+UI_ADV_INLINE void ui_adv_slider_delete(lv_event_t *event);
+UI_ADV_INLINE ui_adv_slider_state_t *ui_adv_slider_state(lv_obj_t *root)
+{
+    uint32_t index;
+    if(!root)return NULL;
+    for(index=0;index<lv_obj_get_event_count(root);++index){
+        lv_event_dsc_t *descriptor=lv_obj_get_event_dsc(root,index);
+        if(lv_event_dsc_get_cb(descriptor)==ui_adv_slider_delete)
+            return (ui_adv_slider_state_t *)lv_event_dsc_get_user_data(descriptor);
+    }
+    return NULL;
+}
+UI_ADV_INLINE void ui_adv_slider_layout(ui_adv_slider_state_t *state)
+{
+    int32_t width,height,line,track_y,track_width;
+    if(!state->root || state->layouting)return;
+    state->layouting=true;
+    width=lv_obj_get_content_width(state->root);height=lv_obj_get_content_height(state->root);
+    line=lv_obj_get_style_text_font(state->value_label?state->value_label:state->root,LV_PART_MAIN)->line_height;
+    if(width<1)width=1;
+    if(height<1)height=1;
+    track_width=width>24?width-24:1;
+    track_y=(height-8)/2;
+    if(track_y<line+6)track_y=line+6;
+    if(track_y>height-8)track_y=height>8?height-8:0;
+    if(state->value_label){
+        lv_obj_set_width(state->value_label,width);lv_obj_set_pos(state->value_label,0,0);
+    }
+    if(state->slider){
+        lv_obj_set_size(state->slider,track_width,8);lv_obj_set_pos(state->slider,(width-track_width)/2,track_y);
+    }
+    if(state->minimum_label){
+        int32_t caption_line=lv_obj_get_style_text_font(state->minimum_label,LV_PART_MAIN)->line_height;
+        lv_obj_set_width(state->minimum_label,width/2);lv_obj_set_pos(state->minimum_label,0,height>caption_line?height-caption_line:0);
+        lv_obj_set_hidden(state->minimum_label,height<line+caption_line+30);
+    }
+    if(state->maximum_label){
+        int32_t caption_line=lv_obj_get_style_text_font(state->maximum_label,LV_PART_MAIN)->line_height;
+        lv_obj_set_width(state->maximum_label,width-width/2);lv_obj_set_pos(state->maximum_label,width/2,height>caption_line?height-caption_line:0);
+        lv_obj_set_hidden(state->maximum_label,height<line+caption_line+30);
+    }
+    state->layouting=false;
+}
+UI_ADV_INLINE void ui_adv_slider_refresh(ui_adv_slider_state_t *state)
+{
+    char text[32];
+    unsigned long magnitude=(unsigned long)(state->value<0?-(int64_t)state->value:state->value);
+    if(state->floating && state->decimal_places)snprintf(state->value_text,sizeof state->value_text,"%s%lu.%0*lu",state->value<0?"-":"",magnitude/(unsigned long)state->scale,(int)state->decimal_places,magnitude%(unsigned long)state->scale);
+    else snprintf(state->value_text,sizeof state->value_text,"%ld",(long)state->value);
+    if(state->value_label)lv_label_set_text(state->value_label,state->value_text);
+    magnitude=(unsigned long)(state->minimum<0?-(int64_t)state->minimum:state->minimum);
+    if(state->floating && state->decimal_places)snprintf(text,sizeof text,"%s%lu.%0*lu",state->minimum<0?"-":"",magnitude/(unsigned long)state->scale,(int)state->decimal_places,magnitude%(unsigned long)state->scale);
+    else snprintf(text,sizeof text,"%ld",(long)state->minimum);
+    if(state->minimum_label)lv_label_set_text(state->minimum_label,text);
+    magnitude=(unsigned long)(state->maximum<0?-(int64_t)state->maximum:state->maximum);
+    if(state->floating && state->decimal_places)snprintf(text,sizeof text,"%s%lu.%0*lu",state->maximum<0?"-":"",magnitude/(unsigned long)state->scale,(int)state->decimal_places,magnitude%(unsigned long)state->scale);
+    else snprintf(text,sizeof text,"%ld",(long)state->maximum);
+    if(state->maximum_label)lv_label_set_text(state->maximum_label,text);
+    if(state->root)lv_obj_invalidate(state->root);
+}
+UI_ADV_INLINE bool ui_adv_slider_accepts_value(lv_obj_t *root,double value)
+{
+    ui_adv_slider_state_t *state=ui_adv_slider_state(root);int32_t units;
+    return state && state->slider && state->value_label && ui_adv_slider_value_units(value,(double)state->minimum/state->scale,
+        (double)state->maximum/state->scale,(double)state->tick/state->scale,state->decimal_places,&units);
+}
+UI_ADV_INLINE bool ui_adv_slider_set_units(lv_obj_t *root,int32_t value)
+{
+    ui_adv_slider_state_t *state=ui_adv_slider_state(root);
+    if(!state || !state->slider || !state->value_label || !ui_adv_slider_valid_value(value,state->minimum,state->maximum,state->tick))return false;
+    if(state->value==(int32_t)value){lv_slider_set_value(state->slider,(int32_t)value,LV_ANIM_OFF);return true;}
+    state->updating=true;state->value=(int32_t)value;lv_slider_set_value(state->slider,state->value,LV_ANIM_OFF);
+    ui_adv_slider_refresh(state);state->updating=false;return true;
+}
+UI_ADV_INLINE bool ui_adv_slider_set_value(lv_obj_t *root,double value)
+{
+    ui_adv_slider_state_t *state=ui_adv_slider_state(root);int32_t units;
+    return state && ui_adv_slider_value_units(value,(double)state->minimum/state->scale,(double)state->maximum/state->scale,
+        (double)state->tick/state->scale,state->decimal_places,&units) && ui_adv_slider_set_units(root,units);
+}
+UI_ADV_INLINE double ui_adv_slider_get_value(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s?(double)s->value/s->scale:0;}
+UI_ADV_INLINE double ui_adv_slider_get_minimum(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s?(double)s->minimum/s->scale:0;}
+UI_ADV_INLINE double ui_adv_slider_get_maximum(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s?(double)s->maximum/s->scale:0;}
+UI_ADV_INLINE double ui_adv_slider_get_tick(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s?(double)s->tick/s->scale:1;}
+UI_ADV_INLINE bool ui_adv_slider_is_float(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s && s->floating;}
+UI_ADV_INLINE unsigned ui_adv_slider_get_decimal_places(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s?s->decimal_places:0;}
+UI_ADV_INLINE const char *ui_adv_slider_get_display_text(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s?s->value_text:"";}
+UI_ADV_INLINE bool ui_adv_slider_get_disabled(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s && s->disabled;}
+UI_ADV_INLINE bool ui_adv_slider_get_show_ticks(lv_obj_t *root){ui_adv_slider_state_t *s=ui_adv_slider_state(root);return s && s->show_ticks;}
+UI_ADV_INLINE bool ui_adv_slider_configure_units(lv_obj_t *root,int32_t minimum,int32_t maximum,int32_t tick,int32_t value,unsigned places,bool floating,bool disabled,bool show_ticks)
+{
+    ui_adv_slider_state_t *state=ui_adv_slider_state(root);
+    if(!state || !state->slider || !state->value_label || !ui_adv_slider_scale(places) || !ui_adv_slider_valid_value(value,minimum,maximum,tick))return false;
+    state->updating=true;state->minimum=minimum;state->maximum=maximum;state->tick=tick;state->value=value;
+    state->scale=ui_adv_slider_scale(places);state->decimal_places=places;state->floating=floating;
+    state->disabled=disabled;state->show_ticks=show_ticks;
+    lv_slider_set_range(state->slider,minimum,maximum);lv_slider_set_value(state->slider,value,LV_ANIM_OFF);
+    lv_obj_set_state(root,LV_STATE_DISABLED,disabled);lv_obj_set_state(state->slider,LV_STATE_DISABLED,disabled);
+    lv_obj_set_clickable(state->slider,state->interactive && !disabled);
+    ui_adv_slider_refresh(state);ui_adv_slider_layout(state);state->updating=false;return true;
+}
+UI_ADV_INLINE bool ui_adv_slider_configure(lv_obj_t *root,int32_t minimum,int32_t maximum,int32_t tick,int32_t value,bool disabled,bool show_ticks)
+{
+    return ui_adv_slider_configure_units(root,minimum,maximum,tick,value,0,false,disabled,show_ticks);
+}
+UI_ADV_INLINE bool ui_adv_slider_configure_number(lv_obj_t *root,double minimum,double maximum,double tick,double value,unsigned places,bool disabled,bool show_ticks)
+{
+    int32_t low,high,step,current;
+    if(!ui_adv_slider_number_grid(minimum,maximum,tick,places,&low,&high,&step) ||
+       !ui_adv_slider_value_units(value,minimum,maximum,tick,places,&current))return false;
+    return ui_adv_slider_configure_units(root,low,high,step,current,places,true,disabled,show_ticks);
+}
+UI_ADV_INLINE lv_obj_t *ui_adv_slider_part(lv_obj_t *root,const char *name)
+{
+    ui_adv_slider_state_t *state=ui_adv_slider_state(root);if(!state || !name)return NULL;
+    if(!strcmp(name,"Value"))return state->value_label;
+    if(!strcmp(name,"Slider"))return state->slider;
+    if(!strcmp(name,"Minimum"))return state->minimum_label;
+    if(!strcmp(name,"Maximum"))return state->maximum_label;
+    return NULL;
+}
+UI_ADV_INLINE void ui_adv_slider_child_deleted(lv_event_t *event)
+{
+    ui_adv_slider_state_t *state=(ui_adv_slider_state_t *)lv_event_get_user_data(event);
+    lv_obj_t *child=lv_event_get_current_target_obj(event);
+    if(lv_event_get_target_obj(event)!=child)return;
+    if(state->slider==child)state->slider=NULL;
+    if(state->value_label==child)state->value_label=NULL;
+    if(state->minimum_label==child)state->minimum_label=NULL;
+    if(state->maximum_label==child)state->maximum_label=NULL;
+}
+UI_ADV_INLINE void ui_adv_slider_delete(lv_event_t *event)
+{
+    ui_adv_slider_state_t *state=(ui_adv_slider_state_t *)lv_event_get_user_data(event);
+    lv_obj_t *children[4];unsigned index;
+    if(lv_event_get_target_obj(event)!=lv_event_get_current_target_obj(event))return;
+    children[0]=state->slider;children[1]=state->value_label;children[2]=state->minimum_label;children[3]=state->maximum_label;
+    state->root=NULL;
+    lv_obj_remove_event_cb_with_user_data(lv_event_get_current_target_obj(event),NULL,state);
+    /* No callback on a surviving managed child may retain freed state. */
+    for(index=0;index<4;++index)if(children[index])lv_obj_remove_event_cb_with_user_data(children[index],NULL,state);
+    lv_free(state);
+}
+UI_ADV_INLINE bool ui_adv_slider_key(ui_adv_slider_state_t *state,uint32_t key)
+{
+    int64_t value=state->value,offset=value-(int64_t)state->minimum;
+    if(key!=LV_KEY_RIGHT && key!=LV_KEY_UP && key!=LV_KEY_LEFT && key!=LV_KEY_DOWN)return false;
+    if(state->disabled || !state->interactive || !state->root || !state->slider || lv_obj_has_state(state->root,LV_STATE_DISABLED))return true;
+    if(key==LV_KEY_RIGHT || key==LV_KEY_UP){
+        value=(int64_t)state->minimum+(offset/state->tick+1)*state->tick;
+        if(value>state->maximum)value=state->maximum;
+    }else{
+        value=(int64_t)state->minimum+((offset+state->tick-1)/state->tick-1)*state->tick;
+        if(value<state->minimum)value=state->minimum;
+    }
+    if(value!=state->value){
+        lv_obj_t *root=state->root;
+        (void)ui_adv_slider_set_units(root,(int32_t)value);
+        lv_obj_send_event(root,LV_EVENT_VALUE_CHANGED,NULL);
+    }
+    return true;
+}
+UI_ADV_INLINE void ui_adv_slider_input(lv_event_t *event)
+{
+    ui_adv_slider_state_t *state=(ui_adv_slider_state_t *)lv_event_get_user_data(event);
+    lv_event_code_t code=lv_event_get_code(event);
+    if(code==LV_EVENT_KEY){
+        uint32_t key=lv_event_get_key(event);
+        if(key==LV_KEY_RIGHT || key==LV_KEY_UP || key==LV_KEY_LEFT || key==LV_KEY_DOWN){
+            lv_event_stop_processing(event);(void)ui_adv_slider_key(state,key);
+        }
+        return;
+    }
+    if(code==LV_EVENT_VALUE_CHANGED && !state->updating && state->root && state->slider){
+        int32_t value=ui_adv_slider_snap(lv_slider_get_value(state->slider),state->minimum,state->maximum,state->tick);
+        bool changed=value!=state->value;lv_obj_t *root=state->root;
+        if(state->disabled || !state->interactive || lv_obj_has_state(root,LV_STATE_DISABLED)){(void)ui_adv_slider_set_units(root,state->value);return;}
+        (void)ui_adv_slider_set_units(root,value);
+        if(changed)lv_obj_send_event(root,LV_EVENT_VALUE_CHANGED,NULL);
+    }
+}
+UI_ADV_INLINE void ui_adv_slider_root_event(lv_event_t *event)
+{
+    ui_adv_slider_state_t *state=(ui_adv_slider_state_t *)lv_event_get_user_data(event);
+    lv_event_code_t code=lv_event_get_code(event);
+    if(lv_event_get_target_obj(event)!=state->root)return;
+    if(code==LV_EVENT_KEY){(void)ui_adv_slider_key(state,lv_event_get_key(event));return;}
+    if(code==LV_EVENT_DRAW_MAIN && state->show_ticks && state->slider){
+        lv_area_t track,area;lv_draw_rect_dsc_t descriptor;int64_t steps,stride,index,last=-1;unsigned count=0;
+        lv_obj_get_coords(state->slider,&track);lv_draw_rect_dsc_init(&descriptor);
+        descriptor.bg_color=lv_obj_get_style_text_color(state->root,LV_PART_MAIN);descriptor.bg_opa=LV_OPA_40;
+        steps=((int64_t)state->maximum-state->minimum)/state->tick;stride=(steps+19)/20;if(stride<1)stride=1;
+        for(index=0;index<=steps && count<20;index+=stride,++count){
+            last=(int64_t)state->minimum+index*state->tick;
+            area.x1=track.x1+(int32_t)(((last-state->minimum)*(track.x2-track.x1))/((int64_t)state->maximum-state->minimum));area.x2=area.x1;
+            area.y1=track.y2+7;area.y2=area.y1+4;lv_draw_rect(lv_event_get_layer(event),&descriptor,&area);
+        }
+        if(last!=state->maximum){area.x1=track.x2;area.x2=area.x1;area.y1=track.y2+7;area.y2=area.y1+4;lv_draw_rect(lv_event_get_layer(event),&descriptor,&area);}
+    }else if(code==LV_EVENT_SIZE_CHANGED || code==LV_EVENT_STYLE_CHANGED){
+        if(code==LV_EVENT_STYLE_CHANGED && state->slider){
+            bool disabled=state->disabled || lv_obj_has_state(state->root,LV_STATE_DISABLED);
+            if(lv_obj_has_state(state->slider,LV_STATE_DISABLED)!=disabled)lv_obj_set_state(state->slider,LV_STATE_DISABLED,disabled);
+        }
+        ui_adv_slider_layout(state);
+    }
+}
+UI_ADV_INLINE void ui_adv_slider_part_changed(lv_event_t *event)
+{
+    ui_adv_slider_state_t *state=(ui_adv_slider_state_t *)lv_event_get_user_data(event);
+    if(lv_event_get_target_obj(event)==lv_event_get_current_target_obj(event))ui_adv_slider_layout(state);
+}
+UI_ADV_INLINE lv_obj_t *ui_adv_slider_create(lv_obj_t *parent)
+{
+    ui_adv_slider_state_t *state=(ui_adv_slider_state_t *)lv_malloc(sizeof(*state));lv_obj_t *root;
+    if(!state)return NULL;
+    memset(state,0,sizeof(*state));state->interactive=true;state->scale=1;
+    root=lv_obj_create(parent);if(!root){lv_free(state);return NULL;}state->root=root;
+    if(!lv_obj_add_event_cb(root,ui_adv_slider_delete,LV_EVENT_DELETE,state)){lv_obj_delete(root);lv_free(state);return NULL;}
+    lv_obj_set_scrollable(root,false);lv_obj_set_size(root,240,90);lv_obj_set_style_pad_all(root,8,LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(root,LV_OPA_TRANSP,LV_PART_MAIN);lv_obj_set_style_border_width(root,0,LV_PART_MAIN);
+    state->value_label=lv_label_create(root);state->slider=lv_slider_create(root);state->minimum_label=lv_label_create(root);state->maximum_label=lv_label_create(root);
+    if(!state->value_label || !state->slider || !state->minimum_label || !state->maximum_label){lv_obj_delete(root);return NULL;}
+    lv_obj_remove_style_all(state->value_label);lv_obj_remove_style_all(state->minimum_label);lv_obj_remove_style_all(state->maximum_label);
+    lv_obj_set_style_text_align(state->value_label,LV_TEXT_ALIGN_CENTER,LV_PART_MAIN);lv_obj_set_style_text_align(state->maximum_label,LV_TEXT_ALIGN_RIGHT,LV_PART_MAIN);
+    lv_label_set_long_mode(state->value_label,LV_LABEL_LONG_MODE_DOTS);lv_label_set_long_mode(state->minimum_label,LV_LABEL_LONG_MODE_DOTS);lv_label_set_long_mode(state->maximum_label,LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_clickable(state->value_label,false);lv_obj_set_clickable(state->minimum_label,false);lv_obj_set_clickable(state->maximum_label,false);
+    lv_obj_add_event_cb(state->slider,ui_adv_slider_input,LV_EVENT_VALUE_CHANGED,state);
+    lv_obj_add_event_cb(state->slider,ui_adv_slider_input,(lv_event_code_t)(LV_EVENT_KEY|LV_EVENT_PREPROCESS),state);
+    lv_obj_add_event_cb(state->slider,ui_adv_slider_child_deleted,LV_EVENT_DELETE,state);lv_obj_add_event_cb(state->value_label,ui_adv_slider_child_deleted,LV_EVENT_DELETE,state);
+    lv_obj_add_event_cb(state->minimum_label,ui_adv_slider_child_deleted,LV_EVENT_DELETE,state);lv_obj_add_event_cb(state->maximum_label,ui_adv_slider_child_deleted,LV_EVENT_DELETE,state);
+    lv_obj_add_event_cb(state->value_label,ui_adv_slider_part_changed,LV_EVENT_STYLE_CHANGED,state);
+    lv_obj_add_event_cb(state->minimum_label,ui_adv_slider_part_changed,LV_EVENT_STYLE_CHANGED,state);lv_obj_add_event_cb(state->maximum_label,ui_adv_slider_part_changed,LV_EVENT_STYLE_CHANGED,state);
+    lv_obj_add_event_cb(root,ui_adv_slider_root_event,LV_EVENT_SIZE_CHANGED,state);lv_obj_add_event_cb(root,ui_adv_slider_root_event,LV_EVENT_STYLE_CHANGED,state);
+    lv_obj_add_event_cb(root,ui_adv_slider_root_event,LV_EVENT_DRAW_MAIN,state);lv_obj_add_event_cb(root,ui_adv_slider_root_event,LV_EVENT_KEY,state);
+    if(!ui_adv_slider_configure(root,0,100,1,50,false,true)){lv_obj_delete(root);return NULL;}
+    return root;
+}
+#endif
+
+#if UI_ADV_USE_TIME_PICKER
+/* A compact field owns the committed wall-clock time. The transient wheel
+ * popup edits a separate draft, and only Done emits VALUE_CHANGED. */
+typedef struct ui_adv_time_input_t {
+    struct ui_adv_time_input_t *next;
+    lv_indev_t *device;
+    lv_group_t *previous;
+    lv_obj_t *focus;
+} ui_adv_time_input_t;
+typedef struct {
+    lv_obj_t *root, *label, *popup, *picker, *hours, *minutes, *period, *highlight, *done, *cancel, *owner_screen;
+    lv_group_t *popup_group, *owner_group;
+    ui_adv_time_input_t *inputs;
+    unsigned hour, minute, draft_hour, draft_minute, minute_step;
+    bool use_24_hour, disabled, updating, layouting, closing, interactive;
+    char text[6], display_text[16];
+} ui_adv_time_state_t;
+UI_ADV_INLINE bool ui_adv_time_valid_step(unsigned step)
+{
+    return step==1 || step==5 || step==10 || step==15 || step==20 || step==30;
+}
+UI_ADV_INLINE bool ui_adv_time_parse(const char *text,unsigned *hour,unsigned *minute)
+{
+    unsigned h,m;
+    if(!text || strlen(text)!=5 || text[2]!=':' || text[0]<'0' || text[0]>'9' ||
+       text[1]<'0' || text[1]>'9' || text[3]<'0' || text[3]>'9' || text[4]<'0' || text[4]>'9')return false;
+    h=(unsigned)(text[0]-'0')*10+(unsigned)(text[1]-'0');
+    m=(unsigned)(text[3]-'0')*10+(unsigned)(text[4]-'0');
+    if(h>23 || m>59)return false;
+    if(hour)*hour=h;
+    if(minute)*minute=m;
+    return true;
+}
+UI_ADV_INLINE bool ui_adv_time_valid(const char *text,unsigned step)
+{
+    unsigned minute;
+    return ui_adv_time_valid_step(step) && ui_adv_time_parse(text,NULL,&minute) && minute%step==0;
+}
+UI_ADV_INLINE void ui_adv_time_clear_popup_parts(ui_adv_time_state_t *state)
+{
+    state->popup=NULL;state->picker=NULL;state->hours=NULL;state->minutes=NULL;state->period=NULL;
+    state->highlight=NULL;state->done=NULL;state->cancel=NULL;
+}
+UI_ADV_INLINE void ui_adv_time_input_deleted(lv_event_t *event)
+{
+    ((ui_adv_time_input_t *)lv_event_get_user_data(event))->device=NULL;
+}
+UI_ADV_INLINE void ui_adv_time_focus_deleted(lv_event_t *event)
+{
+    ((ui_adv_time_input_t *)lv_event_get_user_data(event))->focus=NULL;
+}
+UI_ADV_INLINE void ui_adv_time_release_focus(ui_adv_time_state_t *state)
+{
+    ui_adv_time_input_t *input=state->inputs;
+    while(input){
+        ui_adv_time_input_t *next=input->next;
+        lv_indev_t *device;lv_group_t *previous=NULL;
+        if(input->focus){
+            if(lv_obj_get_group(input->focus)==input->previous)previous=input->previous;
+            lv_obj_remove_event_cb_with_user_data(input->focus,ui_adv_time_focus_deleted,input);
+        }
+        /* Input devices may be destroyed before their screen objects. Verify
+         * the saved pointer against the live list before dereferencing it. */
+        for(device=lv_indev_get_next(NULL);device && device!=input->device;device=lv_indev_get_next(device)){}
+        if(device){
+            lv_indev_remove_event_cb_with_user_data(device,ui_adv_time_input_deleted,input);
+            if(lv_indev_get_group(device)==state->popup_group)lv_indev_set_group(device,previous);
+        }
+        lv_free(input);input=next;
+    }
+    state->inputs=NULL;
+    if(state->popup_group){lv_group_delete(state->popup_group);state->popup_group=NULL;}
+    state->owner_group=NULL;
+}
+UI_ADV_INLINE void ui_adv_time_owner_event(lv_event_t *event);
+UI_ADV_INLINE void ui_adv_time_detach_owner(ui_adv_time_state_t *state)
+{
+    if(state->owner_screen)lv_obj_remove_event_cb_with_user_data(state->owner_screen,ui_adv_time_owner_event,state);
+    state->owner_screen=NULL;
+}
+UI_ADV_INLINE bool ui_adv_time_close_state(ui_adv_time_state_t *state,bool restore)
+{
+    lv_obj_t *popup;
+    if(!state->popup || state->closing)return false;
+    state->closing=true;popup=state->popup;
+    ui_adv_time_detach_owner(state);ui_adv_time_release_focus(state);
+    ui_adv_time_clear_popup_parts(state);lv_obj_delete(popup);state->closing=false;
+    /* Restored input groups retain their original focused object. Do not
+     * refocus root here: focus callbacks can delete it during confirmation. */
+    (void)restore;
+    return true;
+}
+UI_ADV_INLINE void ui_adv_time_child_deleted(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    lv_obj_t *child=lv_event_get_current_target_obj(event);
+    if(lv_event_get_target_obj(event)!=child)return;
+    if(state->label==child)state->label=NULL;
+    if(state->picker==child)state->picker=NULL;
+    if(state->hours==child)state->hours=NULL;
+    if(state->minutes==child)state->minutes=NULL;
+    if(state->period==child)state->period=NULL;
+    if(state->highlight==child)state->highlight=NULL;
+    if(state->done==child)state->done=NULL;
+    if(state->cancel==child)state->cancel=NULL;
+}
+UI_ADV_INLINE void ui_adv_time_popup_deleted(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    if(lv_event_get_target_obj(event)!=lv_event_get_current_target_obj(event) || state->closing)return;
+    state->closing=true;ui_adv_time_detach_owner(state);ui_adv_time_release_focus(state);
+    ui_adv_time_clear_popup_parts(state);state->closing=false;
+}
+UI_ADV_INLINE void ui_adv_time_root_event(lv_event_t *event);
+UI_ADV_INLINE void ui_adv_time_delete(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    lv_obj_t *root=lv_event_get_current_target_obj(event);
+    if(lv_event_get_target_obj(event)!=root)return;
+    state->root=NULL;ui_adv_time_close_state(state,false);
+    if(state->label)lv_obj_remove_event_cb_with_user_data(state->label,ui_adv_time_child_deleted,state);
+    /* One call removes every matching descriptor; cleanup is deferred while
+     * DELETE is being dispatched, so retrying removal in a loop is unsafe. */
+    lv_obj_remove_event_cb_with_user_data(root,ui_adv_time_root_event,state);
+    lv_free(state);
+}
+UI_ADV_INLINE ui_adv_time_state_t *ui_adv_time_state(lv_obj_t *root)
+{
+    uint32_t index;
+    if(!root)return NULL;
+    for(index=0;index<lv_obj_get_event_count(root);++index){
+        lv_event_dsc_t *descriptor=lv_obj_get_event_dsc(root,index);
+        if(lv_event_dsc_get_cb(descriptor)==ui_adv_time_delete)
+            return (ui_adv_time_state_t *)lv_event_dsc_get_user_data(descriptor);
+    }
+    return NULL;
+}
+UI_ADV_INLINE void ui_adv_time_refresh_display(ui_adv_time_state_t *state)
+{
+    unsigned hour=state->hour%12;
+    snprintf(state->text,sizeof state->text,"%02u:%02u",state->hour,state->minute);
+    if(state->use_24_hour)snprintf(state->display_text,sizeof state->display_text,"%02u:%02u",state->hour,state->minute);
+    else snprintf(state->display_text,sizeof state->display_text,"%u:%02u %s",hour?hour:12,state->minute,state->hour<12?"AM":"PM");
+    if(state->label)lv_label_set_text(state->label,state->display_text);
+}
+UI_ADV_INLINE void ui_adv_time_layout(ui_adv_time_state_t *state)
+{
+    int32_t width,height,gap,column,band,line_space,toolbar,wheel_height;
+    unsigned columns;
+    const lv_font_t *font;
+    if(state->layouting || state->closing || !state->picker || !state->hours || !state->minutes || !state->period)return;
+    width=lv_obj_get_content_width(state->picker);height=lv_obj_get_content_height(state->picker);
+    if(width<1 || height<1)return;
+    state->layouting=true;
+    toolbar=height>90?36:28;gap=width>=180?8:2;
+    if(state->cancel){lv_obj_set_size(state->cancel,(width-gap)/2,toolbar);lv_obj_set_pos(state->cancel,0,0);}
+    if(state->done){lv_obj_set_size(state->done,(width-gap)/2,toolbar);lv_obj_set_pos(state->done,(width+gap)/2,0);}
+    toolbar+=8;wheel_height=height-toolbar;if(wheel_height<1)wheel_height=1;
+    columns=state->use_24_hour?2u:3u;
+    column=(width-gap*(int32_t)(columns-1))/(int32_t)columns;if(column<1)column=1;
+    lv_obj_set_size(state->hours,column,wheel_height);lv_obj_set_pos(state->hours,0,toolbar);
+    lv_obj_set_size(state->minutes,column,wheel_height);lv_obj_set_pos(state->minutes,column+gap,toolbar);
+    lv_obj_set_size(state->period,column,wheel_height);lv_obj_set_pos(state->period,2*(column+gap),toolbar);
+    font=lv_obj_get_style_text_font(state->picker,LV_PART_MAIN);band=font?(int32_t)font->line_height:20;
+    line_space=wheel_height/5-band;if(line_space<2)line_space=2;
+    /* These setters dirty LVGL layout even when values are unchanged. */
+    if(lv_obj_get_style_text_line_space(state->hours,LV_PART_MAIN)!=line_space)lv_obj_set_style_text_line_space(state->hours,line_space,LV_PART_MAIN);
+    if(lv_obj_get_style_text_line_space(state->hours,LV_PART_SELECTED)!=line_space)lv_obj_set_style_text_line_space(state->hours,line_space,LV_PART_SELECTED);
+    if(lv_obj_get_style_text_line_space(state->minutes,LV_PART_MAIN)!=line_space)lv_obj_set_style_text_line_space(state->minutes,line_space,LV_PART_MAIN);
+    if(lv_obj_get_style_text_line_space(state->minutes,LV_PART_SELECTED)!=line_space)lv_obj_set_style_text_line_space(state->minutes,line_space,LV_PART_SELECTED);
+    if(lv_obj_get_style_text_line_space(state->period,LV_PART_MAIN)!=line_space)lv_obj_set_style_text_line_space(state->period,line_space,LV_PART_MAIN);
+    if(lv_obj_get_style_text_line_space(state->period,LV_PART_SELECTED)!=line_space)lv_obj_set_style_text_line_space(state->period,line_space,LV_PART_SELECTED);
+    band+=line_space;if(band>wheel_height)band=wheel_height;
+    if(state->highlight){lv_obj_set_size(state->highlight,width,band);lv_obj_set_pos(state->highlight,0,toolbar+(wheel_height-band)/2);}
+    state->layouting=false;
+}
+UI_ADV_INLINE void ui_adv_time_popup_layout(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    if(lv_event_get_target_obj(event)==state->picker && !state->updating)ui_adv_time_layout(state);
+}
+UI_ADV_INLINE void ui_adv_time_select(ui_adv_time_state_t *state)
+{
+    unsigned hour=state->draft_hour%12;
+    if(!state->hours || !state->minutes || !state->period)return;
+    state->updating=true;
+    lv_roller_set_selected(state->hours,(uint16_t)(state->use_24_hour?state->draft_hour:(hour?hour:12)-1),LV_ANIM_OFF);
+    lv_roller_set_selected(state->minutes,(uint16_t)(state->draft_minute/state->minute_step),LV_ANIM_OFF);
+    lv_roller_set_selected(state->period,(uint16_t)(state->draft_hour>=12),LV_ANIM_OFF);
+    state->updating=false;
+}
+UI_ADV_INLINE bool ui_adv_time_read_draft(ui_adv_time_state_t *state)
+{
+    unsigned hour,minute;
+    if(!state->hours || !state->minutes || !state->period)return false;
+    hour=(unsigned)lv_roller_get_selected(state->hours);
+    if(!state->use_24_hour)hour=((hour+1)%12)+(lv_roller_get_selected(state->period)?12:0);
+    minute=(unsigned)lv_roller_get_selected(state->minutes)*state->minute_step;
+    if(hour>23 || minute>59)return false;
+    state->draft_hour=hour;state->draft_minute=minute;return true;
+}
+UI_ADV_INLINE void ui_adv_time_changed(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    if(state->updating || state->closing || !state->root || !state->popup)return;
+    if(state->disabled || lv_obj_has_state(state->root,LV_STATE_DISABLED)){ui_adv_time_select(state);return;}
+    (void)ui_adv_time_read_draft(state);
+}
+UI_ADV_INLINE bool ui_adv_time_close(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);return state && ui_adv_time_close_state(state,true);
+}
+UI_ADV_INLINE bool ui_adv_time_confirm(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);bool changed;
+    if(!state || !state->popup || state->closing || !state->label)return false;
+    if(state->disabled || lv_obj_has_state(root,LV_STATE_DISABLED)){ui_adv_time_close_state(state,true);return false;}
+    if(!ui_adv_time_read_draft(state))return false;
+    changed=state->hour!=state->draft_hour || state->minute!=state->draft_minute;
+    state->hour=state->draft_hour;state->minute=state->draft_minute;ui_adv_time_refresh_display(state);
+    ui_adv_time_close_state(state,true);
+    /* A consumer may delete root from this event. Access nothing afterwards. */
+    if(changed)lv_obj_send_event(root,LV_EVENT_VALUE_CHANGED,NULL);
+    return true;
+}
+UI_ADV_INLINE void ui_adv_time_popup_action(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    lv_obj_t *target=lv_event_get_current_target_obj(event);
+    if(state->closing || !state->root || lv_event_get_target_obj(event)!=target)return;
+    if(lv_event_get_code(event)==LV_EVENT_KEY){
+        uint32_t key=lv_event_get_key(event);
+        if(key==LV_KEY_ESC){ui_adv_time_close(state->root);return;}
+        if(key!=LV_KEY_ENTER)return;
+        if(target!=state->done && target!=state->cancel)return;
+    }
+    if(target==state->done)(void)ui_adv_time_confirm(state->root);
+    else if(target==state->cancel || target==state->popup)(void)ui_adv_time_close(state->root);
+}
+UI_ADV_INLINE void ui_adv_time_owner_event(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    if(lv_event_get_target_obj(event)==state->owner_screen)(void)ui_adv_time_close_state(state,false);
+}
+UI_ADV_INLINE void ui_adv_time_watch(lv_obj_t *object,ui_adv_time_state_t *state)
+{
+    lv_obj_add_event_cb(object,ui_adv_time_child_deleted,LV_EVENT_DELETE,state);
+    lv_obj_add_event_cb(object,ui_adv_time_popup_action,LV_EVENT_KEY,state);
+}
+UI_ADV_INLINE lv_obj_t *ui_adv_time_wheel(ui_adv_time_state_t *state)
+{
+    lv_obj_t *wheel=lv_roller_create(state->picker);
+    if(!wheel)return NULL;
+    lv_obj_remove_style_all(wheel);lv_obj_set_style_bg_opa(wheel,LV_OPA_TRANSP,LV_PART_MAIN);
+    lv_obj_set_style_border_width(wheel,0,LV_PART_MAIN);lv_obj_set_style_text_align(wheel,LV_TEXT_ALIGN_CENTER,LV_PART_MAIN);
+    lv_obj_set_style_text_opa(wheel,LV_OPA_50,LV_PART_MAIN);lv_obj_set_style_bg_opa(wheel,LV_OPA_TRANSP,LV_PART_SELECTED);
+    lv_obj_set_style_text_opa(wheel,LV_OPA_COVER,LV_PART_SELECTED);lv_obj_set_scrollbar_mode(wheel,LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_event_bubble(wheel,false);ui_adv_time_watch(wheel,state);
+    lv_obj_add_event_cb(wheel,ui_adv_time_changed,LV_EVENT_VALUE_CHANGED,state);return wheel;
+}
+UI_ADV_INLINE lv_obj_t *ui_adv_time_action(ui_adv_time_state_t *state,const char *caption,bool primary)
+{
+    lv_obj_t *button=lv_obj_create(state->picker),*label;
+    if(!button)return NULL;
+    lv_obj_remove_style_all(button);lv_obj_set_clickable(button,true);lv_obj_set_click_focusable(button,true);lv_obj_set_scrollable(button,false);
+    lv_obj_set_style_radius(button,8,LV_PART_MAIN);lv_obj_set_style_pad_all(button,4,LV_PART_MAIN);
+    lv_obj_set_style_bg_color(button,lv_color_hex(0x0a84ff),LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(button,primary?LV_OPA_COVER:LV_OPA_TRANSP,LV_PART_MAIN);
+    if(primary)lv_obj_set_style_text_color(button,lv_color_white(),LV_PART_MAIN);
+    label=lv_label_create(button);if(!label){lv_obj_delete(button);return NULL;}
+    lv_obj_remove_style_all(label);lv_label_set_text(label,caption);lv_obj_set_width(label,LV_PCT(100));
+    lv_label_set_long_mode(label,LV_LABEL_LONG_MODE_DOTS);lv_obj_set_style_text_align(label,LV_TEXT_ALIGN_CENTER,LV_PART_MAIN);lv_obj_center(label);
+    lv_obj_set_clickable(label,false);ui_adv_time_watch(button,state);
+    lv_obj_add_event_cb(button,ui_adv_time_popup_action,LV_EVENT_CLICKED,state);return button;
+}
+UI_ADV_INLINE void ui_adv_time_sync_font(ui_adv_time_state_t *state)
+{
+    if(state->root && state->picker){
+        const lv_font_t *font=lv_obj_get_style_text_font(state->root,LV_PART_MAIN);
+        lv_color_t color=lv_obj_get_style_text_color(state->root,LV_PART_MAIN);
+        if(state->popup && lv_obj_get_style_text_font(state->popup,LV_PART_MAIN)!=font)
+            lv_obj_set_style_text_font(state->popup,font,LV_PART_MAIN);
+        if(lv_obj_get_style_text_font(state->picker,LV_PART_MAIN)!=font)lv_obj_set_style_text_font(state->picker,font,LV_PART_MAIN);
+        if(!lv_color_eq(lv_obj_get_style_text_color(state->picker,LV_PART_MAIN),color))lv_obj_set_style_text_color(state->picker,color,LV_PART_MAIN);
+    }
+}
+UI_ADV_INLINE void ui_adv_time_overlay_size(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    lv_display_t *display;int32_t width,height;
+    if(state->closing || !state->root || !state->picker || lv_event_get_target_obj(event)!=state->popup)return;
+    display=lv_obj_get_display(state->root);width=lv_display_get_horizontal_resolution(display);height=lv_display_get_vertical_resolution(display);
+    lv_obj_set_size(state->picker,width>344?320:(width>24?width-24:width),height>324?300:(height>24?height-24:height));
+}
+UI_ADV_INLINE bool ui_adv_time_open(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);
+    lv_display_t *display;lv_indev_t *input;lv_group_t *previous_default;unsigned value;size_t length;char options[180];int32_t width,height;
+    if(!state || !state->label || state->disabled || state->closing || lv_obj_has_state(root,LV_STATE_DISABLED))return false;
+    if(state->popup){lv_obj_move_foreground(state->popup);return true;}
+    display=lv_obj_get_display(root);width=lv_display_get_horizontal_resolution(display);height=lv_display_get_vertical_resolution(display);
+    state->popup=lv_obj_create(lv_display_get_layer_top(display));if(!state->popup)return false;
+    lv_obj_remove_style_all(state->popup);lv_obj_set_size(state->popup,LV_PCT(100),LV_PCT(100));lv_obj_set_scrollable(state->popup,false);
+    lv_obj_set_style_bg_color(state->popup,lv_color_black(),LV_PART_MAIN);lv_obj_set_style_bg_opa(state->popup,LV_OPA_40,LV_PART_MAIN);
+    lv_obj_add_event_cb(state->popup,ui_adv_time_popup_deleted,LV_EVENT_DELETE,state);
+    lv_obj_add_event_cb(state->popup,ui_adv_time_popup_action,LV_EVENT_CLICKED,state);
+    lv_obj_add_event_cb(state->popup,ui_adv_time_popup_action,LV_EVENT_KEY,state);
+    lv_obj_add_event_cb(state->popup,ui_adv_time_overlay_size,LV_EVENT_SIZE_CHANGED,state);
+    state->picker=lv_obj_create(state->popup);if(!state->picker){ui_adv_time_close_state(state,true);return false;}
+    lv_obj_remove_style_all(state->picker);lv_obj_set_scrollable(state->picker,false);
+    lv_obj_set_size(state->picker,width>344?320:(width>24?width-24:width),height>324?300:(height>24?height-24:height));
+    lv_obj_set_style_pad_all(state->picker,12,LV_PART_MAIN);lv_obj_set_style_radius(state->picker,14,LV_PART_MAIN);
+    lv_obj_set_style_bg_color(state->picker,lv_obj_get_style_bg_color(root,LV_PART_MAIN),LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(state->picker,LV_OPA_COVER,LV_PART_MAIN);ui_adv_time_sync_font(state);lv_obj_center(state->picker);
+    lv_obj_add_event_cb(state->picker,ui_adv_time_popup_layout,LV_EVENT_SIZE_CHANGED,state);
+    lv_obj_add_event_cb(state->picker,ui_adv_time_popup_layout,LV_EVENT_STYLE_CHANGED,state);
+    lv_obj_add_event_cb(state->picker,ui_adv_time_popup_action,LV_EVENT_KEY,state);
+    lv_obj_add_event_cb(state->picker,ui_adv_time_child_deleted,LV_EVENT_DELETE,state);
+    state->highlight=lv_obj_create(state->picker);
+    if(!state->highlight){ui_adv_time_close_state(state,true);return false;}
+    lv_obj_remove_style_all(state->highlight);lv_obj_set_clickable(state->highlight,false);lv_obj_set_scrollable(state->highlight,false);
+    lv_obj_set_style_radius(state->highlight,8,LV_PART_MAIN);lv_obj_set_style_bg_color(state->highlight,lv_color_hex(0x8e8e93),LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(state->highlight,LV_OPA_20,LV_PART_MAIN);ui_adv_time_watch(state->highlight,state);
+    state->popup_group=lv_group_create();if(!state->popup_group){ui_adv_time_close_state(state,true);return false;}
+    previous_default=lv_group_get_default();lv_group_set_default(state->popup_group);
+    state->hours=ui_adv_time_wheel(state);state->minutes=ui_adv_time_wheel(state);state->period=ui_adv_time_wheel(state);
+    state->cancel=ui_adv_time_action(state,"Cancel",false);state->done=ui_adv_time_action(state,"Done",true);
+    lv_group_set_default(previous_default);
+    if(!state->hours || !state->minutes || !state->period || !state->cancel || !state->done){ui_adv_time_close_state(state,true);return false;}
+    length=0;
+    for(value=state->use_24_hour?0:1;value<(state->use_24_hour?24u:13u);++value)
+        length+=(size_t)snprintf(options+length,sizeof options-length,state->use_24_hour?"%s%02u":"%s%u",length?"\n":"",value);
+    lv_roller_set_options(state->hours,options,LV_ROLLER_MODE_INFINITE);length=0;
+    for(value=0;value<60;value+=state->minute_step)
+        length+=(size_t)snprintf(options+length,sizeof options-length,"%s%02u",length?"\n":"",value);
+    lv_roller_set_options(state->minutes,options,LV_ROLLER_MODE_INFINITE);lv_roller_set_options(state->period,"AM\nPM",LV_ROLLER_MODE_NORMAL);
+    lv_obj_set_hidden(state->period,state->use_24_hour);state->draft_hour=state->hour;state->draft_minute=state->minute;ui_adv_time_select(state);
+    state->owner_screen=lv_obj_get_screen(root);
+    lv_obj_add_event_cb(state->owner_screen,ui_adv_time_owner_event,LV_EVENT_SCREEN_UNLOAD_START,state);
+    lv_obj_add_event_cb(state->owner_screen,ui_adv_time_owner_event,LV_EVENT_SCREEN_UNLOADED,state);
+    lv_obj_add_event_cb(state->owner_screen,ui_adv_time_owner_event,LV_EVENT_DELETE,state);
+    state->owner_group=lv_obj_get_group(root);
+    if(state->popup_group){
+        lv_group_add_obj(state->popup_group,state->hours);lv_group_add_obj(state->popup_group,state->minutes);
+        if(!state->use_24_hour)lv_group_add_obj(state->popup_group,state->period);
+        lv_group_add_obj(state->popup_group,state->cancel);lv_group_add_obj(state->popup_group,state->done);
+        for(input=lv_indev_get_next(NULL);input;input=lv_indev_get_next(input)){
+            if(lv_indev_get_display(input)==display && (lv_indev_get_type(input)==LV_INDEV_TYPE_KEYPAD || lv_indev_get_type(input)==LV_INDEV_TYPE_ENCODER)){
+                ui_adv_time_input_t *saved=(ui_adv_time_input_t *)lv_malloc(sizeof(*saved));
+                if(!saved)continue;
+                saved->device=input;saved->previous=lv_indev_get_group(input);saved->focus=saved->previous?lv_group_get_focused(saved->previous):NULL;
+                if(saved->focus && !lv_obj_add_event_cb(saved->focus,ui_adv_time_focus_deleted,LV_EVENT_DELETE,saved))saved->focus=NULL;
+                saved->next=state->inputs;state->inputs=saved;
+                lv_indev_add_event_cb(input,ui_adv_time_input_deleted,LV_EVENT_DELETE,saved);lv_indev_set_group(input,state->popup_group);
+            }
+        }
+        lv_group_focus_obj(state->hours);
+    }
+    lv_obj_update_layout(state->popup);ui_adv_time_layout(state);return true;
+}
+UI_ADV_INLINE bool ui_adv_time_configure(lv_obj_t *root,const char *time,bool use_24_hour,unsigned minute_step,bool disabled)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);unsigned hour,minute;
+    if(!state || !state->label || state->updating || !ui_adv_time_valid_step(minute_step) ||
+       !ui_adv_time_parse(time,&hour,&minute) || minute%minute_step)return false;
+    ui_adv_time_close_state(state,true);state->updating=true;
+    state->hour=hour;state->minute=minute;state->minute_step=minute_step;state->use_24_hour=use_24_hour;state->disabled=disabled;
+    lv_obj_set_state(root,LV_STATE_DISABLED,disabled);ui_adv_time_refresh_display(state);state->updating=false;return true;
+}
+UI_ADV_INLINE bool ui_adv_time_set_time(lv_obj_t *root,const char *time)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);
+    return state && ui_adv_time_configure(root,time,state->use_24_hour,state->minute_step,state->disabled);
+}
+UI_ADV_INLINE bool ui_adv_time_set_options(lv_obj_t *root,bool use_24_hour,unsigned minute_step,bool disabled)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);
+    return state && ui_adv_time_configure(root,state->text,use_24_hour,minute_step,disabled);
+}
+UI_ADV_INLINE const char *ui_adv_time_get_time(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);return state?state->text:"";
+}
+UI_ADV_INLINE const char *ui_adv_time_get_display_text(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);return state?state->display_text:"";
+}
+UI_ADV_INLINE bool ui_adv_time_get_use_24_hour(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);return state && state->use_24_hour;
+}
+UI_ADV_INLINE unsigned ui_adv_time_get_minute_step(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);return state?state->minute_step:1;
+}
+UI_ADV_INLINE bool ui_adv_time_get_disabled(lv_obj_t *root)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);return state && state->disabled;
+}
+UI_ADV_INLINE lv_obj_t *ui_adv_time_part(lv_obj_t *root,const char *name)
+{
+    ui_adv_time_state_t *state=ui_adv_time_state(root);
+    if(!state || !name)return NULL;
+    if(!strcmp(name,"Display") || !strcmp(name,"Label"))return state->label;
+    if(!strcmp(name,"Popup"))return state->popup;
+    if(!strcmp(name,"Picker"))return state->picker;
+    if(!strcmp(name,"Hours") || !strcmp(name,"Hour"))return state->hours;
+    if(!strcmp(name,"Minutes") || !strcmp(name,"Minute"))return state->minutes;
+    if(!strcmp(name,"Period"))return state->period;
+    if(!strcmp(name,"Highlight"))return state->highlight;
+    if(!strcmp(name,"Done"))return state->done;
+    if(!strcmp(name,"Cancel"))return state->cancel;
+    return NULL;
+}
+UI_ADV_INLINE void ui_adv_time_root_event(lv_event_t *event)
+{
+    ui_adv_time_state_t *state=(ui_adv_time_state_t *)lv_event_get_user_data(event);
+    lv_event_code_t code=lv_event_get_code(event);
+    if(!state->root || state->closing || lv_event_get_target_obj(event)!=state->root)return;
+    if(code==LV_EVENT_CLICKED){if(state->interactive)(void)ui_adv_time_open(state->root);}
+    else if(code==LV_EVENT_KEY){
+        uint32_t key=lv_event_get_key(event);
+        if(key==LV_KEY_ESC)(void)ui_adv_time_close(state->root);
+        else if(state->interactive && (key==LV_KEY_ENTER || key==' '))(void)ui_adv_time_open(state->root);
+    }else{
+        if(state->popup){ui_adv_time_sync_font(state);ui_adv_time_layout(state);}
+    }
+}
+UI_ADV_INLINE lv_obj_t *ui_adv_time_create(lv_obj_t *parent,const char *time,bool use_24_hour,unsigned minute_step,bool disabled)
+{
+    ui_adv_time_state_t *state;lv_obj_t *root;
+    if(!ui_adv_time_valid(time,minute_step))return NULL;
+    state=(ui_adv_time_state_t *)lv_malloc(sizeof(*state));if(!state)return NULL;
+    memset(state,0,sizeof(*state));state->interactive=true;
+    root=lv_obj_create(parent);if(!root){lv_free(state);return NULL;}state->root=root;
+    if(!lv_obj_add_event_cb(root,ui_adv_time_delete,LV_EVENT_DELETE,state)){lv_obj_delete(root);lv_free(state);return NULL;}
+    lv_obj_set_scrollable(root,false);lv_obj_set_clickable(root,true);lv_obj_set_click_focusable(root,true);lv_obj_set_size(root,180,48);
+    lv_obj_set_style_pad_all(root,8,LV_PART_MAIN);lv_obj_set_style_radius(root,8,LV_PART_MAIN);
+    state->label=lv_label_create(root);if(!state->label){lv_obj_delete(root);return NULL;}
+    lv_obj_remove_style_all(state->label);lv_obj_set_width(state->label,LV_PCT(100));lv_label_set_long_mode(state->label,LV_LABEL_LONG_MODE_DOTS);
+    lv_obj_set_style_text_align(state->label,LV_TEXT_ALIGN_CENTER,LV_PART_MAIN);lv_obj_set_clickable(state->label,false);
+    lv_obj_center(state->label);
+    lv_obj_add_event_cb(state->label,ui_adv_time_child_deleted,LV_EVENT_DELETE,state);
+    if(!ui_adv_time_configure(root,time,use_24_hour,minute_step,disabled)){lv_obj_delete(root);return NULL;}
+    lv_obj_add_event_cb(root,ui_adv_time_root_event,LV_EVENT_CLICKED,state);lv_obj_add_event_cb(root,ui_adv_time_root_event,LV_EVENT_KEY,state);
+    lv_obj_add_event_cb(root,ui_adv_time_root_event,LV_EVENT_SIZE_CHANGED,state);lv_obj_add_event_cb(root,ui_adv_time_root_event,LV_EVENT_STYLE_CHANGED,state);
+    if(lv_group_get_default())lv_group_add_obj(lv_group_get_default(),root);
+    return root;
+}
+#endif
+
 
 #if UI_ADV_USE_CLOCK
 #include <time.h>
@@ -332,7 +1130,7 @@ UI_ADV_INLINE ui_adv_node_t *ui_adv_node(ui_adv_state_t *state, uint32_t id)
     for (node=state->nodes; node; node=node->next) if (node->id==id) return node;
     return NULL;
 }
-UI_ADV_INLINE void ui_adv_set_interactive(lv_obj_t *root, bool interactive)
+UI_ADV_INLINE void ui_adv_set_interactive_legacy(lv_obj_t *root, bool interactive)
 {
     ui_adv_state_t *state=ui_adv_state(root);
     ui_adv_node_t *node;
@@ -873,6 +1671,28 @@ UI_ADV_INLINE bool ui_adv_menu_add(lv_obj_t *root, uint32_t id, uint32_t parent,
     lv_obj_add_event_cb(node->object,ui_adv_menu_event,LV_EVENT_KEY,node);
     ui_adv_menu_show(root,state->page);
     return true;
+}
+#endif
+#if UI_ADV_USE_RADIO_GROUP || UI_ADV_USE_CHECKBOX_BUTTON || UI_ADV_USE_LABELED_CHECKBOX || UI_ADV_USE_DATE_PICKER || UI_ADV_USE_MENU || UI_ADV_USE_TIME_PICKER || UI_ADV_USE_ADVANCED_SLIDER
+UI_ADV_INLINE void ui_adv_set_interactive(lv_obj_t *root,bool interactive)
+{
+#if UI_ADV_USE_ADVANCED_SLIDER
+    ui_adv_slider_state_t *slider=ui_adv_slider_state(root);
+    if(slider){slider->interactive=interactive;if(slider->slider)lv_obj_set_clickable(slider->slider,interactive && !slider->disabled);return;}
+#endif
+#if UI_ADV_USE_TIME_PICKER
+    ui_adv_time_state_t *time=ui_adv_time_state(root);
+    if(time){
+        time->interactive=interactive;
+        if(!interactive)(void)ui_adv_time_close(root);
+        return;
+    }
+#endif
+#if UI_ADV_USE_RADIO_GROUP || UI_ADV_USE_CHECKBOX_BUTTON || UI_ADV_USE_LABELED_CHECKBOX || UI_ADV_USE_DATE_PICKER || UI_ADV_USE_MENU
+    ui_adv_set_interactive_legacy(root,interactive);
+#else
+    (void)root;(void)interactive;
+#endif
 }
 #endif
 #undef UI_ADV_INLINE

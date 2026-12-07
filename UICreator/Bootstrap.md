@@ -10,6 +10,15 @@ Click a component to insert it into the selected hierarchy parent. Templates
 insert at the screen root. Each insertion is one undo step. Expand the hierarchy
 to edit individual text, controls, colors and dimensions. Flex layouts control
 child positions; change their layout/padding/sizing properties to rearrange them.
+Selecting a **Toast**, **Card**, or **Statistic card** exposes a **Content**
+section in Properties. Edit the toast title and message, card title/body/action
+caption, or statistic title/value/detail there. Edits appear immediately and
+support Undo/Redo. These fields edit the existing native text objects, which
+remain individually editable in the Hierarchy and save/export normally.
+Toast messages, card bodies, and statistic details grow vertically to fit
+wrapped or multiline text when edited through **Content**. Their width, font,
+and colors stay in place. Select the individual text object to set a fixed
+height when your layout needs one.
 For a desktop-sized dashboard, first increase the simulator's screen dimensions.
 The layouts also stack their metric cards at narrower sizes.
 

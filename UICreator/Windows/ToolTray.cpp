@@ -9,6 +9,9 @@
 #include "../ObjectCreation/BasicWidget.h"
 #include "../ObjectCreation/AdvancedWidget.h"
 #include "../ObjectCreation/CustomWidget.h"
+#include "../Symbols/SymbolAssets.h"
+#include "../Symbols/SymbolResize.h"
+#include "PropertyWindows/BootstrapContentProperties.h"
 #include "../../3rdParty/LVGL/lvgl/include/lvgl/widgets/lv_bootstrap.h"
 #include <unordered_map>
 #include <algorithm>
@@ -219,6 +222,20 @@ lv_obj_t* ToolTray::CreateBootstrapPreset(int preset, bool dark)
         data->objectJson = Serialization::ObjectSerializer::SerializeObject(object);
         data->objectJson["base"]["drag"] = true;
     }
+    // Persist recipe roles after every native child has its authoring data.
+    // Dashboard metric boxes are built directly rather than through component().
+    for(const auto& entry:created){
+        std::string kind;
+        if(entry.second=="Toast")kind="toast";
+        else if(entry.second=="Card")kind="card";
+        else if(entry.second=="Statistic card")kind="statistic-card";
+        else if(entry.second=="Orders"||entry.second=="Active users"){
+            auto* parent=lv_obj_get_parent(entry.first);
+            const auto found=std::find_if(created.begin(),created.end(),[&](const auto& candidate){return candidate.first==parent&&candidate.second=="Key metrics";});
+            if(found!=created.end())kind="statistic-card";
+        }
+        if(!kind.empty())BootstrapContentProperties::Annotate(entry.first,kind);
+    }
     lv_obj_update_layout(root);
     lastWidget = root;
     propertyWindow->SetSelectedObject(root);
@@ -231,22 +248,22 @@ void ToolTray::initializeWidgetButtons(lv_obj_t* parent, int category)
     int width = lv_obj_get_width_fit(parent) / 3 - 5;
     int height = 61;
 
-    std::string bNames[41] = {
+    std::string bNames[45] = {
         "Arc", "Bar", "Button", "Button matrix", "Calendar", "Canvas", "Check box",
         "Chart", "Container", "Drop down list", "Gauge", "Image", "Image button", "Keyboard", "Label", "LED",
         "Line", "Line meter", "Message box", "Page", "Preloader", "Roller", "Slider", "Spinbox", "Switch",
         "Table", "Tabview", "Text area", "Tile view", "Window", "Value spinner", "Layer view", "Barcode", "QR code",
-        "", "Radio Group", "Checkbox", "Checkbox nested in Label", "Date Picker", "Menu", "Clock"
+        "", "Radio Group", "Checkbox", "Checkbox nested in Label", "Date Picker", "Menu", "Clock", "Symbol", "Symbol Button", "Time picker", "Advanced Slider"
     };
     int xCtr = 0;
     int yCtr = 0;
 
-    for (int i = 0; i < 41; i++)
+    for (int i = 0; i < 45; i++)
     {
         if (i == 34) continue; // Reserved for imported legacy Advanced Keyboard records.
         const bool isAdvanced = i == 3 || i == 4 || i == 5 || i == 7 || i == 10 ||
             i == 12 || i == 13 || i == 17 || i == 18 || i == 19 || i == 25 ||
-            i == 26 || i == 28 || i == 29 || i == 32 || i == 33 || i >= 35;
+            i == 26 || i == 28 || i == 29 || i == 32 || i == 33 || i == 43 || i == 44 || (i >= 35 && i <= 40);
         const int itemCategory = i == 30 || i == 31 ? 3 : i == 18 || i == 29 ? 2 : isAdvanced ? 1 : 0;
         if (itemCategory != category)
             continue;
@@ -374,6 +391,15 @@ void ToolTray::create_obj_cb(lv_obj_t* obj, EditorEventCode ev)
             userData->objectName = "Calendar";
             break;
 #if LVGL_VERSION_MAJOR >= 9
+        case 41:
+            newObj=SymbolAssets::CreateImage(parent,"solid/star",48,0xe4eaf2);
+            userData->objectName="Symbol";tt->objTree->AddNode(userData->objectName,newObj,parID,false);
+            break;
+        case 42:
+            newObj=Serialization::LVButton::FromJSON({{"base",{{"name","Symbol Button"},{"drag",true},{"coords",{{"width",144},{"height",72}}}}},{"button",{{"symbolButton",true}}}});
+            lv_obj_set_parent(newObj,parent);lv_obj_set_style_pad_all(newObj,8,0);
+            userData->objectName="Symbol Button";tt->objTree->AddNode(userData->objectName,newObj,parID,false);
+            break;
         default:
             newObj = BasicWidget::Create(objID, parent, x, y, userData->objectName);
             if (!newObj) newObj = AdvancedWidget::Create(objID, parent, x, y, userData->objectName);
@@ -413,6 +439,11 @@ void ToolTray::create_obj_cb(lv_obj_t* obj, EditorEventCode ev)
         lv_obj_set_top(newObj, true);
 #endif
         userData->objectID = tt->currentID++;
+#if LVGL_VERSION_MAJOR >= 9
+        // Composite widgets add authored children to the hierarchy as well.
+        // Its node ID is authoritative when those children advance the counter.
+        if(auto* node=tt->objTree->GetNodeByObject(newObj))userData->objectID=static_cast<unsigned>(node->GetID());
+#endif
         userData->toolTray = tt;
 
         lv_obj_set_user_data(newObj, static_cast<lv_obj_user_data_t>(userData));
@@ -425,6 +456,16 @@ void ToolTray::create_obj_cb(lv_obj_t* obj, EditorEventCode ev)
 #endif
         tt->RefreshKeyboardBindings();
         if(tt->onWidgetCreated)tt->onWidgetCreated(newObj);
+#if LVGL_VERSION_MAJOR >= 9
+        if(objID==42){
+            auto* image=SymbolAssets::CreateImage(newObj,"solid/star",32,0xffffff);
+            lv_obj_set_clickable(image,true);lv_obj_set_press_lock(image,true);lv_obj_set_event_bubble(image,false);
+            auto* symbolData=static_cast<ObjectUserData*>(lv_obj_get_user_data(image));symbolData->objectName="Symbol";
+            if(auto* node=tt->objTree->GetNodeByObject(newObj))tt->AdoptWidget(image,static_cast<unsigned>(node->GetID()));
+            if(tt->onWidgetCreated)tt->onWidgetCreated(image);
+            lv_obj_center(image);SymbolResize::Bind(newObj);
+        }
+#endif
         tt->propertyWindow->SetSelectedObject(newObj, false);
     }
 }
@@ -489,6 +530,7 @@ void ToolTray::BindContent(lv_obj_t* object)
 void ToolTray::BindWidget(lv_obj_t* object, bool ownsUserData)
 {
 #if LVGL_VERSION_MAJOR >= 9
+    if(SymbolAssets::IsSymbol(object))SymbolResize::BindImage(object);
     if (Serialization::AdvancedControls::Type(object)) ui_adv_set_interactive(object, false);
     BindContent(object);
     struct Binding { ToolTray* tray; bool owns; };

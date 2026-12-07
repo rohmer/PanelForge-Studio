@@ -8,6 +8,7 @@ struct Entry {
     std::string id;
     std::string name;
     std::filesystem::path path;
+    std::string category;
 };
 // Source TTFs are desktop resources. Merely enumerating them does not prepare
 // a font or add any data to the current project or its device exports.

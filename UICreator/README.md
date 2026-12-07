@@ -49,7 +49,7 @@ The menu bar groups commands by task:
 | Language Models | Generate, load or compare models in the playground |
 | Export | Protobuf, LVGL source, firmware projects and build/flash/serial tools |
 | Debug | Run/Design, validation and standalone viewer |
-| Help | Welcome and examples, keyboard shortcuts, Check for Update, diagnostics and About |
+| Help | Documentation (GitHub Wiki), welcome and examples, keyboard shortcuts, Check for Update, diagnostics and About |
 
 Use Alt+F/E/V/A/L/X/D/H to open File/Edit/View/Assets/Language Models/Export/Debug/Help.
 Within a menu, Up/Down selects a command, Right opens a submenu, Left returns to

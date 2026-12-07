@@ -1,0 +1,27 @@
+{
+  "source": "https://github.com/FortAwesome/Font-Awesome",
+  "version": "7.3.1",
+  "release": "https://github.com/FortAwesome/Font-Awesome/releases/tag/7.3.1",
+  "metadata": "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/7.3.1/metadata/icons.json",
+  "fonts": [
+    {
+      "file": "Font Awesome 7 Free-Solid-900.otf",
+      "style": "solid",
+      "symbols": 1422,
+      "sha256": "6beb23abfcf4d938c01fc7a109c636f0a84f9032ea698990a57d2fd30b010a26"
+    },
+    {
+      "file": "Font Awesome 7 Free-Regular-400.otf",
+      "style": "regular",
+      "symbols": 169,
+      "sha256": "6ea0b33b149ce7e38573067b5d55ceccd49b245b38c053bcfde563e7ed343246"
+    },
+    {
+      "file": "Font Awesome 7 Brands-Regular-400.otf",
+      "style": "brands",
+      "symbols": 572,
+      "sha256": "0d1253642b9a55347cf6f020cedf47ac770379b76dd332db91ebe99fea7a06c2"
+    }
+  ],
+  "symbolVariants": 2163
+}

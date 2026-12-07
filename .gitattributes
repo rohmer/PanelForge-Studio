@@ -2,6 +2,10 @@
 * text=auto
 Packaging/*.sh text eol=lf
 Packaging/Linux/*.sh.in text eol=lf
-# Embedded modules and catalog-pinned licenses must keep identical checkout bytes.
+# Portable modules and generated catalog notices use LF checkouts.
 CodeGeneration/MicroPython/*.py text eol=lf
 UICreator/Fonts/builtin/*.txt text eol=lf
+# Catalog-hashed upstream licenses retain their exact line endings and spacing.
+UICreator/Fonts/builtin/*-OFL.txt -text -whitespace !eol
+UICreator/Fonts/default-source/*.txt -text -whitespace
+UICreator/Assets/FontAwesome/LICENSE.txt -text -whitespace

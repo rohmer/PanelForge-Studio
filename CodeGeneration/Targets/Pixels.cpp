@@ -1,10 +1,83 @@
 #include "Target.h"
 #include <Serialization/Base64.h>
 #include <Serialization/ImageRecords.h>
+#include <Serialization/ImageFitSettings.h>
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <stdexcept>
 namespace CGeneration
 {
+namespace {
+void BakeSymbolImage(nlohmann::json& object)
+{
+    using json=nlohmann::json;
+    auto& image=object.at("img");
+    const auto fit=Serialization::ImageFitSettings::Fit(image);
+    if(fit!="contain" && fit!="contain_downscale")return;
+    if(image.value("srcType",-1)!=0 || Serialization::ReadImageFormat(image)!=LV_COLOR_FORMAT_A8 ||
+       !image.contains("data") || !image["data"].is_string())
+        throw std::invalid_argument("Legacy symbol fitting requires embedded A8 image pixels");
+    const auto width=image.value("w",0u),height=image.value("h",0u);
+    const auto coords=object.at("base").value("coords",json::object());
+    const int outputWidth=coords.value("width",0),outputHeight=coords.value("height",0);
+    constexpr uint64_t maximumPixels=64u*1024u*1024u;
+    if(!width || !height || width>65535 || height>65535 ||
+       outputWidth<1 || outputHeight<1 || outputWidth>32767 || outputHeight>32767 ||
+       uint64_t(width)*height>maximumPixels || uint64_t(outputWidth)*outputHeight>maximumPixels)
+        throw std::invalid_argument("Symbol image fitting exceeds the supported image dimensions");
+    const auto stride=image.value("stride",width);
+    const uint64_t sourceBytes=uint64_t(stride)*height;
+    if(stride<width || sourceBytes>UINT32_MAX)
+        throw std::invalid_argument("Invalid symbol image stride");
+    const auto source=base64_decode(image.at("data").get<std::string>());
+    if(source.size()!=sourceBytes)throw std::invalid_argument("Symbol image pixel payload has the wrong size");
+    double scale=(std::min)(double(outputWidth)/width,double(outputHeight)/height);
+    if(fit=="contain_downscale")scale=(std::min)(1.0,scale);
+    const int containedWidth=(std::max)(1,static_cast<int>(std::lround(width*scale)));
+    const int containedHeight=(std::max)(1,static_cast<int>(std::lround(height*scale)));
+    const int left=(outputWidth-containedWidth)/2,top=(outputHeight-containedHeight)/2;
+    std::string pixels(size_t(outputWidth)*outputHeight,0);
+    const auto sample=[&](int x,int y){return static_cast<unsigned char>(source[size_t(y)*stride+static_cast<size_t>(x)]);};
+    for(int y=0;y<containedHeight;++y){
+        const double sy=std::clamp((y+0.5)*height/containedHeight-0.5,0.0,double(height-1));
+        const int y0=static_cast<int>(std::floor(sy)),y1=(std::min)(y0+1,static_cast<int>(height)-1);const double fy=sy-y0;
+        for(int x=0;x<containedWidth;++x){
+            const double sx=std::clamp((x+0.5)*width/containedWidth-0.5,0.0,double(width-1));
+            const int x0=static_cast<int>(std::floor(sx)),x1=(std::min)(x0+1,static_cast<int>(width)-1);const double fx=sx-x0;
+            const double upper=sample(x0,y0)*(1.0-fx)+sample(x1,y0)*fx;
+            const double lower=sample(x0,y1)*(1.0-fx)+sample(x1,y1)*fx;
+            pixels[size_t(top+y)*outputWidth+static_cast<size_t>(left+x)]=static_cast<char>(std::lround(upper*(1.0-fy)+lower*fy));
+        }
+    }
+    // LVGL serializes contain's computed scale, not an extra user transform.
+    // The replacement bitmap already includes that scale. Preserve any explicit
+    // nonmatching scale and rotation, which remain ordinary image transforms.
+    auto automaticScale=(std::min)(uint64_t(outputWidth)*256/width,uint64_t(outputHeight)*256/height);
+    if(fit=="contain_downscale")automaticScale=(std::min)(uint64_t(256),automaticScale);
+    if(image.value("scaleX",256u)==automaticScale && image.value("scaleY",256u)==automaticScale){image["scaleX"]=256;image["scaleY"]=256;}
+    if(image.contains("pivot") && image["pivot"].is_object()){
+        auto& pivot=image["pivot"];
+        const auto centered=[](const json& coordinate,unsigned size){return coordinate.is_number_integer() &&
+            (coordinate.get<int64_t>()==int64_t(size/2) || coordinate.get<int64_t>()==int64_t((size-1)/2));};
+        if(pivot.contains("x")&&pivot.contains("y")&&centered(pivot["x"],width)&&centered(pivot["y"],height))
+            pivot={{"x",outputWidth/2},{"y",outputHeight/2}};
+    }
+    image["w"]=outputWidth;image["h"]=outputHeight;image["stride"]=outputWidth;
+    image["formatVersion"]=9;image["cf"]=LV_COLOR_FORMAT_A8;
+    image["data"]=base64_encode(reinterpret_cast<const unsigned char*>(pixels.data()),pixels.size());
+    image["imageFit"]="center";image["innerAlign"]=9;
+}
+}
+void BakeLegacySymbolImages(nlohmann::json& value)
+{
+    if(value.is_array()){for(auto& child:value)BakeLegacySymbolImages(child);return;}
+    if(!value.is_object())return;
+    if(value.contains("base")&&value["base"].is_object()&&value.contains("img")&&value["img"].is_object()&&
+       value["img"].contains("symbol")&&value["img"]["symbol"].is_object())BakeSymbolImage(value);
+    for(auto& child:value.items())BakeLegacySymbolImages(child.value());
+}
+
 void NormalizePixels(nlohmann::json &record, bool canvas)
 {
     using json = nlohmann::json;

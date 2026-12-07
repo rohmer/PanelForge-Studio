@@ -19,6 +19,66 @@ def project(*types):
 
 
 class AdvancedControlProfiles(unittest.TestCase):
+    def test_float_slider_has_decimal_ticks_without_extra_widget_dependencies(self):
+        document = project("advancedSlider")
+        document["obj"][0]["advancedSlider"] = {"numberType": "float", "decimalPlaces": 2,
+            "min": -1.25, "max": 2.53, "tick": .1, "value": .75}
+        plan = profile.analyze_projects([document])
+        self.assertEqual(set(plan["enabledFeatures"]), {"SLIDER", "BAR", "LABEL"})
+        for fields in ({"numberType": "decimal"}, {"numberType": "float", "decimalPlaces": 7},
+                       {"numberType": "float", "decimalPlaces": True},
+                       {"numberType": "float", "decimalPlaces": 2, "tick": .001},
+                       {"numberType": "float", "min": 0, "max": 100000000},
+                       {"numberType": "float", "min": float("inf")},
+                       {"numberType": "float", "value": float("nan")},
+                       {"numberType": "float", "tick": True}):
+            invalid = project("advancedSlider")
+            invalid["obj"][0]["advancedSlider"] = fields
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                profile.analyze_projects([invalid])
+
+    def test_advanced_slider_uses_only_slider_bar_label_and_bounded_native_ticks(self):
+        document = project("advancedSlider")
+        document["obj"][0]["advancedSlider"] = {"min": -20, "max": 91, "tick": 7,
+            "value": 50, "disabled": False, "showTicks": True}
+        plan = profile.analyze_projects([document])
+        self.assertEqual(set(plan["enabledFeatures"]), {"SLIDER", "BAR", "LABEL"})
+        self.assertEqual(plan["customFeatures"], ["LVSERIAL_USE_ADVANCED_SLIDER"])
+        self.assertEqual(profile.decode_project(profile.encode_project(document)), document)
+        config = profile.lvgl_config(plan, profile.repository_root())
+        self.assertIn("#define LVSERIAL_USE_ADVANCED_SLIDER 1", config)
+        self.assertIn("#define LV_USE_SCALE 0", config)
+        self.assertIn("#define LV_USE_LINE 0", config)
+        self.assertIn("#define LV_USE_FLEX 0", config)
+        sources = profile.source_plan(plan, profile.repository_root())
+        self.assertTrue(any("/widgets/slider/" in path for path in sources))
+        self.assertFalse(any("/widgets/scale/" in path or "/widgets/line/" in path for path in sources))
+        for fields in ({"min": 10, "max": 10}, {"min": 15, "max": 5}, {"tick": 0},
+                       {"tick": -1}, {"tick": True}, {"value": 1.5}, {"disabled": 0},
+                       {"showTicks": "true"}, {"min": -(1 << 31), "max": (1 << 31) - 1}):
+            invalid = project("advancedSlider")
+            invalid["obj"][0]["advancedSlider"] = fields
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                profile.analyze_projects([invalid])
+
+    def test_time_picker_uses_only_roller_and_label_and_preserves_typed_data(self):
+        document = project("timePicker")
+        document["obj"][0]["timePicker"] = {"time": "23:45", "use24Hour": False, "minuteStep": 15, "disabled": False}
+        plan = profile.analyze_projects([document])
+        self.assertEqual(set(plan["enabledFeatures"]), {"ROLLER", "LABEL"})
+        self.assertEqual(plan["customFeatures"], ["LVSERIAL_USE_TIME_PICKER"])
+        self.assertEqual(profile.decode_project(profile.encode_project(document)), document)
+        config = profile.lvgl_config(plan, profile.repository_root())
+        self.assertIn("#define LVSERIAL_USE_TIME_PICKER 1", config)
+        self.assertIn("#define LV_USE_FLEX 0", config)
+        sources = profile.source_plan(plan, profile.repository_root())
+        self.assertTrue(any("/widgets/roller/" in source for source in sources))
+        self.assertFalse(any("/widgets/button/" in source or "/widgets/calendar/" in source for source in sources))
+        for fields in ({"time": "24:00"}, {"time": "23:44", "minuteStep": 15}, {"minuteStep": True}, {"disabled": "false"}):
+            invalid = project("timePicker")
+            invalid["obj"][0]["timePicker"] = fields
+            with self.assertRaises(ValueError): profile.analyze_projects([invalid])
+
     def test_each_control_selects_only_its_native_dependencies(self):
         for kind, gate in {
             "radioGroup": "RADIO_GROUP", "checkboxButton": "CHECKBOX_BUTTON",

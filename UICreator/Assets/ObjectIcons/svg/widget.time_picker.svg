@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>Time picker</title>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <rect x="2" y="3" width="28" height="26" rx="4" fill="none" stroke="#D6E5F5" stroke-width="1.7"/>
+  <rect x="4.5" y="12.5" width="23" height="7" rx="2" fill="#65AFFF" stroke="none" stroke-width="0"/>
+  <path d="M12 7L12 25" fill="none" stroke="#8FA8C4" stroke-width="1.2"/>
+  <path d="M22 7L22 25" fill="none" stroke="#8FA8C4" stroke-width="1.2"/>
+  <path d="M6.5 8L9 8" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+  <path d="M15 8L19 8" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+  <path d="M6.5 16L9 16" fill="none" stroke="#D6E5F5" stroke-width="2"/>
+  <path d="M15 16L19 16" fill="none" stroke="#D6E5F5" stroke-width="2"/>
+  <path d="M25 15L25 17" fill="none" stroke="#45D6B3" stroke-width="1.5"/>
+  <path d="M6.5 24L9 24" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+  <path d="M15 24L19 24" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+  <circle cx="10.5" cy="15" r="0.6" fill="#45D6B3" stroke="none" stroke-width="0"/>
+  <circle cx="10.5" cy="17" r="0.6" fill="#45D6B3" stroke="none" stroke-width="0"/>
+</g>
+</svg>

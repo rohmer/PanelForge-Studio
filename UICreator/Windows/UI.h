@@ -99,6 +99,14 @@ private:
     const json& CachedDocument() const;
     const std::string& SerializedDocument() const;
     void RefreshScreensDock();
+    bool ScreensPanelEvent(const SDL_Event& event);
+    void OpenScreenRename(size_t screen);
+    void ConfirmScreenRename();
+    void CloseScreenRename();
+    std::vector<lv_obj_t*> screenDockRows;
+    size_t screenContextTarget = size_t(-1), screenRenameTarget = 0;
+    std::string screenRenameIdentity, screenRenameOriginalName, screenRenameProject;
+    lv_obj_t *screenRenameOverlay = nullptr, *screenRenameField = nullptr;
     void RenameVariableReferences(const std::string& oldName, const std::string& newName);
     void SaveProjectTo(const std::filesystem::path& path);
     void OpenCommandPalette(bool properties=false);
@@ -217,6 +225,8 @@ private:
         lv_area_t bounds{};
         json base;
         json line;
+        lv_obj_t* symbol = nullptr;
+        json symbolBase;
     } resizeGesture;
     std::array<SDL_Cursor*, 5> resizeCursors{};
     std::array<bool, 5> resizeCursorAttempted{};

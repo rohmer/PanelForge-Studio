@@ -96,6 +96,11 @@ if(WIN32)
 endif()
 
 add_executable(UICreator ${creator_sources})
+add_custom_target(UICreatorSymbolAssets
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/Assets/FontAwesome"
+        "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts/fontawesome"
+    VERBATIM)
+add_dependencies(UICreator UICreatorSymbolAssets)
 add_dependencies(UICreator UICreatorModelGen)
 add_custom_target(UICreatorFigmaAssets
     COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/Integrations/Figma"
@@ -237,6 +242,7 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/MenuToolbarIcons.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/Updates.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/ThemeGallery.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/ThemePersistence.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/Variables.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/PersistentSettings.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/CompositeDelete.cpp"
@@ -262,6 +268,12 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
         "${PROJECT_SOURCE_DIR}/Tests/Design/ProjectDesign.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/Menus.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/CanvasContextMenu.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/ScreenPanel.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/SymbolWidgets.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/BootstrapContent.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/FontPickerEditor.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/TimePicker.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/AdvancedSlider.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/NativeProjectDialogs.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/Clipboard.cpp")
     target_link_libraries(UICreatorEditorTests PRIVATE LVGLRuntime::Runtime UICreatorLanguageModels UICreatorProjectCreation UICreatorImageConversion UICreatorFontConversion UICreatorCodeGeneration LVSerial freetype SDL3::SDL3 spdlog::spdlog_header_only)
@@ -338,6 +350,23 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
     set_tests_properties(UICreatorUpdatesEditor PROPERTIES
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 45 LABELS "functional;editor;updates")
     add_test(NAME UICreatorThemeGallery COMMAND UICreatorEditorTests --theme-gallery "${PROJECT_BINARY_DIR}/theme-gallery-tests")
+    add_test(NAME UICreatorThemePersistence COMMAND UICreatorEditorTests --theme-persistence "${PROJECT_BINARY_DIR}/theme-persistence-tests")
+    add_test(NAME UICreatorSymbolWidgets COMMAND UICreatorEditorTests --symbol-widgets "${PROJECT_BINARY_DIR}/symbol-widget-tests")
+    set_tests_properties(UICreatorSymbolWidgets PROPERTIES
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
+        TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;symbols;images;resize;serialization;export")
+    include("${PROJECT_SOURCE_DIR}/Tests/Integration/SymbolGenerated/Register.cmake")
+    add_test(NAME UICreatorBootstrapContent COMMAND UICreatorEditorTests --bootstrap-content "${PROJECT_BINARY_DIR}/bootstrap-content-tests")
+    add_test(NAME UICreatorFontPicker COMMAND UICreatorEditorTests --font-picker "${PROJECT_BINARY_DIR}/font-picker-tests")
+    set_tests_properties(UICreatorFontPicker PROPERTIES
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
+        TIMEOUT 180 RUN_SERIAL TRUE LABELS "functional;editor;fonts;assets;serialization;export")
+    set_tests_properties(UICreatorBootstrapContent PROPERTIES
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
+        TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;properties;bootstrap;serialization;export")
+    set_tests_properties(UICreatorThemePersistence PROPERTIES
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
+        TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;themes;serialization;files")
     add_test(NAME UICreatorVariablesEditor COMMAND UICreatorEditorTests --variables "${PROJECT_BINARY_DIR}/variables-editor-tests")
     set_tests_properties(UICreatorVariablesEditor PROPERTIES
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
@@ -348,6 +377,10 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
         TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;persistent-settings;bindings")
     add_test(NAME UICreatorCompositeDelete COMMAND UICreatorEditorTests --composite-delete)
     add_test(NAME UICreatorClockEditor COMMAND UICreatorEditorTests --clock "${PROJECT_BINARY_DIR}/clock-editor-tests")
+    add_test(NAME UICreatorTimePickerEditor COMMAND UICreatorEditorTests --time-picker "${PROJECT_BINARY_DIR}/time-picker-editor-tests")
+    set_tests_properties(UICreatorTimePickerEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;time-picker;widgets;serialization")
+    add_test(NAME UICreatorAdvancedSliderEditor COMMAND UICreatorEditorTests --advanced-slider "${PROJECT_BINARY_DIR}/advanced-slider-editor-tests")
+    set_tests_properties(UICreatorAdvancedSliderEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;advanced-slider;widgets;serialization")
     add_test(NAME UICreatorWidgetFonts COMMAND UICreatorEditorTests --widget-fonts)
     set_tests_properties(UICreatorWidgetFonts PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 180 RUN_SERIAL TRUE LABELS "functional;editor;fonts;widgets")
     set_tests_properties(UICreatorClockEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 90 RUN_SERIAL TRUE LABELS "functional;editor;clock;widgets")
@@ -416,6 +449,10 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
     set_tests_properties(UICreatorLanguageModelEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 60 LABELS "functional;editor;language-models")
     add_test(NAME UICreatorMenus COMMAND UICreatorEditorTests --menus)
     add_test(NAME UICreatorCanvasContextMenu COMMAND UICreatorEditorTests --context-menu)
+    add_test(NAME UICreatorScreenPanel COMMAND UICreatorEditorTests --screen-panel "${PROJECT_BINARY_DIR}/screen-panel-tests")
+    set_tests_properties(UICreatorScreenPanel PROPERTIES
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
+        TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;screens;menus;input;serialization")
     add_test(NAME UICreatorNativeProjectDialogs COMMAND UICreatorEditorTests --native-project-dialogs)
     add_test(NAME UICreatorClipboard COMMAND UICreatorEditorTests --clipboard)
     set_tests_properties(UICreatorClipboard PROPERTIES
@@ -523,6 +560,13 @@ if(BUILD_TESTING AND TARGET LVGLRuntime::Runtime)
     add_test(NAME UICreatorAdvancedKeyboard COMMAND UICreatorAdvancedKeyboardTests "${advanced_keyboard_fixture}")
     set_tests_properties(UICreatorAdvancedKeyboard PROPERTIES TIMEOUT 60 LABELS "functional;advanced-keyboard")
     add_executable(UICreatorAdvancedControlsTests "${PROJECT_SOURCE_DIR}/Tests/Integration/AdvancedControls.cpp")
+    add_executable(UICreatorTimePickerTests "${PROJECT_SOURCE_DIR}/Tests/Integration/TimePicker.cpp")
+    target_link_libraries(UICreatorTimePickerTests PRIVATE UICreatorCodeGeneration LVSerial LVGLRuntime::Runtime)
+    if(MSVC)
+        target_compile_options(UICreatorTimePickerTests PRIVATE /utf-8)
+    endif()
+    add_test(NAME UICreatorTimePicker COMMAND UICreatorTimePickerTests "${PROJECT_BINARY_DIR}/time-picker-tests")
+    set_tests_properties(UICreatorTimePicker PROPERTIES TIMEOUT 60 FIXTURES_SETUP TimePickerFixture LABELS "functional;time-picker;runtime;serialization")
     target_link_libraries(UICreatorAdvancedControlsTests PRIVATE UICreatorCodeGeneration LVSerial LVGLRuntime::Runtime)
     if(MSVC)
         target_compile_options(UICreatorAdvancedControlsTests PRIVATE /utf-8)
@@ -667,5 +711,6 @@ endif()
 foreach(font_consumer UICreator UICreatorEditorTests UICreatorInspectorTests UICreatorSessionTests)
     if(TARGET ${font_consumer})
         add_dependencies(${font_consumer} UICreatorBuiltinFontAssets)
+        add_dependencies(${font_consumer} UICreatorSymbolAssets)
     endif()
 endforeach()

@@ -1,5 +1,6 @@
 #include "EditorInputTest.h"
 #include "../../../UICreator/Windows/UI.h"
+#include "../../../UICreator/Fonts/FontPicker.h"
 #include "../../../UICreator/Utils/EditorWindow.h"
 #include "../../../UICreator/Utils/SdlSimulator.h"
 #include <algorithm>
@@ -76,7 +77,10 @@ void CheckAssetEditorInput(UI& editor,SdlSimulator& simulator) {
     CloseAssetDialog(window,simulator);
 
     window=OpenAssetDialog(editor,simulator,"font-manager","Project fonts");
-    auto* fontList=Input::FindClass(window,&lv_dropdown_class);Input::Click(fontList,simulator);Input::AssertFocused(fontList,simulator);lv_dropdown_close(fontList);
+    auto* fontList=Input::FindClass(window,&lv_dropdown_class);Input::Click(fontList,simulator);
+    Input::Require(FontPicker::IsOpen(),"The project-font list did not open the visual selector");
+    Input::Key(SDLK_ESCAPE,SDL_SCANCODE_ESCAPE,simulator);Input::Drain(simulator);
+    Input::Require(!FontPicker::IsOpen(),"Escape did not return from the font selector to the asset editor");
     TypeAssetField(window,"Font name",u8"Typed project font \u00e9",simulator);CloseAssetDialog(window,simulator);
 
     window=OpenAssetDialog(editor,simulator,"image-converter","Image converter");

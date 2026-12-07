@@ -45,7 +45,7 @@ constexpr Entry entries[]={
     {"Debug","Run screen in editor","run-toggle"},{"Debug","Run application from start","run-application"},
     {"Debug","Performance dashboard...","performance"},{"Debug","Validate screen...","validate-screen"},
     {"Debug","Debug current screen","debug-screen"},{"Debug","Stop debug viewer","debug-stop"},
-    {"Help","Welcome and examples...","welcome"},{"Help","Keyboard shortcuts","shortcuts"},
+    {"Help","Documentation","documentation"},{"Help","Welcome and examples...","welcome"},{"Help","Keyboard shortcuts","shortcuts"},
     {"Help","Check for Update","check-update"},
     {"Help","Diagnostics report","diagnostics"},{"Help","About PanelForge Studio","about"}
 };
@@ -96,7 +96,7 @@ struct Framebuffer {
     ~Framebuffer(){lv_display_delete(display);lv_display_set_default(previous);}
 };
 void Catalog() {
-    Input::Require(ObjectIcons::Count()==90,"Command icons changed the add-object catalog");
+    Input::Require(ObjectIcons::Count()==94,"Command icons changed the add-object catalog");
     Input::Require(!ObjectIcons::Action(nullptr)&&!ObjectIcons::Action("")&&!ObjectIcons::Action("unknown-action"),"Unknown command silently uses an unrelated icon");
     Input::Require(ObjectIcons::Action("recent:project.json")&&!ObjectIcons::Action("recent:"),"Recent-project icon resolution is incomplete");
     for(const auto& entry:entries)Input::Require(ObjectIcons::Action(entry.action),std::string("Missing action binding: ")+entry.action);
