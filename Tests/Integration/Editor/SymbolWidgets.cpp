@@ -81,7 +81,7 @@ void Drafts(UI& editor,SdlSimulator& simulator,const fs::path& directory,const j
     project["screens"].push_back({{"id","untouched"},{"name","Untouched"},{"canvas",{{"width",480},{"height",320}}},{"obj",json::array()}});
     Serialization::ProjectScreens::Select(project,0);editor.ApplyDocument(project);editor.SelectObjectIds({0});Input::Drain(simulator);
     NativeProjectDialogTest::Picker picker;picker.Select(fs::absolute(directory/"symbol-drafts-multi-screen.json"));editor.MenuAction("save-as");picker.Check();
-    const auto before=editor.ProjectDocument();const auto revision=editor.DocumentRevision(),history=editor.HistoryLogicalBytes();Input::Require(!editor.Dirty(),"The symbol draft fixture was not saved cleanly");
+    const auto before=editor.ProjectDocument();const auto revision=editor.DocumentRevision();const auto history=editor.HistoryLogicalBytes();Input::Require(!editor.Dirty(),"The symbol draft fixture was not saved cleanly");
     auto* color=Input::FindPlaceholder(Properties()->ObjectPropWin()->GetWindow(),"#RRGGBB");Input::Require(color,"Symbol color draft is missing");Input::Replace(color,"#123456",simulator);
     Input::Require(editor.ProjectDocument()==before&&editor.DocumentRevision()==revision&&editor.HistoryLogicalBytes()==history&&!editor.Dirty(),"Typing an unapplied symbol color modified the saved project, inactive screen or history");
     Click(Properties()->ObjectPropWin()->GetWindow(),"Choose symbol...",simulator);auto* pickerWindow=Input::WindowFromTitle("Choose symbol");Input::Require(pickerWindow,"Symbol draft picker is missing");

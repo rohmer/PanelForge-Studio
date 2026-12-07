@@ -20,10 +20,12 @@ int main(int argc,char** argv) {
             // This fixture is shared by every supported LVGL backend. Keep
             // 9.6-only widgets in their dedicated CodeWidgets, AdvancedKeyboard
             // AdvancedControls and Clock fixtures, which also exercise their native
-            // interaction, runtime and generated-C paths.
+            // interaction, runtime and generated-C paths, including the Time
+            // Picker and Advanced Slider fixtures.
             if(type=="barcode" || type=="qrcode" || type=="advancedKeyboard" ||
                type=="radioGroup" || type=="checkboxButton" || type=="labeledCheckbox" ||
-               type=="datePicker" || type=="menu" || type=="clock") continue;
+               type=="datePicker" || type=="timePicker" || type=="advancedSlider" ||
+               type=="menu" || type=="clock") continue;
             auto* object=ObjectSerializer::Create(type);if(!object)throw std::runtime_error("Cannot create "+type);
             lv_obj_set_size(object,180,100);lv_obj_set_pos(object,9,13);
             lv_obj_set_style_border_width(object,3,LV_PART_MAIN);
@@ -142,7 +144,7 @@ int main(int argc,char** argv) {
         bad=project;bad["screens"][0]["obj"].push_back({{"oid",9999},{"par",-1},{"base",json::object()},{"textarea",{{"inputMode","invalid"}}}});reject(bad);
         // Excluding native composites from the shared positive fixture must not
         // make an older target silently accept them in a real project.
-        for(const char* type:{"radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock"}) {
+        for(const char* type:{"radioGroup","checkboxButton","labeledCheckbox","datePicker","timePicker","advancedSlider","menu","clock"}) {
             const json native={{"canvas",{{"width",320},{"height",240}}},
                 {"obj",json::array({{{"oid",1},{"par",-1},{"base",json::object()},{type,json::object()}}})}};
             for(const char* target:{"9.5","9.3","9.2","9.1","8.3"}) {
