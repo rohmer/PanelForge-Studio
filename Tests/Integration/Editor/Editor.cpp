@@ -1358,7 +1358,7 @@ int main(int argc, char* argv[])
         editor.MenuAction("font-manager");
         auto* managerTitle=FindText(lv_layer_top(),"Project fonts");Require(managerTitle!=nullptr,"Project font manager did not open");
         auto* manager=lv_obj_get_parent(lv_obj_get_parent(managerTitle));auto* managerBody=EditorWindow::Content(manager);
-        auto* managerName=lv_obj_get_child(managerBody,3);lv_textarea_set_text(managerName,"Body font");
+        auto* managerName=EditorInputTest::FindField(managerBody,"Font name");Require(managerName!=nullptr,"Project font name field is missing");lv_textarea_set_text(managerName,"Body font");
         lv_obj_send_event(lv_obj_get_parent(FindText(managerBody,"Rename")),LV_EVENT_CLICKED,nullptr);
         lv_obj_send_event(lv_obj_get_parent(FindText(managerBody,"Remove unused font")),LV_EVENT_CLICKED,nullptr);
         auto* managerStatus=lv_obj_get_child(managerBody,-1);Require(std::string(lv_label_get_text(managerStatus)).find("in use")!=std::string::npos,"Font manager removed an in-use font");

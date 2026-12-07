@@ -2,6 +2,7 @@
 #include "EditorInputTest.h"
 #include "NativeProjectDialogTest.h"
 #include "../../../UICreator/Windows/UI.h"
+#include "../../../UICreator/Fonts/FontPicker.h"
 #include "../../../UICreator/Utils/EditorWindow.h"
 #include "../../../UICreator/Utils/EditorFocus.h"
 #include "../../../UICreator/Utils/SdlSimulator.h"
@@ -256,8 +257,13 @@ void CheckWidgetClipboard(UI& editor, SdlSimulator& simulator)
     editor.SelectObjectIds({0}); ClipboardText(widgetText);
     auto* fontChoice = Input::FindField(Properties()->ObjectPropWin()->GetWindow(), "Font", &lv_dropdown_class);
     Input::Require(fontChoice, "Clipboard inspector-control fixture has no Font dropdown");
-    Input::Click(fontChoice, simulator); lv_dropdown_close(fontChoice); Input::Drain(simulator); Input::AssertFocused(fontChoice, simulator);
+    Input::Click(fontChoice, simulator); Input::Drain(simulator);
+    Input::Require(FontPicker::IsOpen() && Input::WindowFromTitle("Choose font"), "The Font dropdown did not open the visual selector");
     const auto beforeInspector = editor.ProjectDocument();
+    Key(simulator, 'x'); Input::Require(editor.ProjectDocument() == beforeInspector, "Ctrl+X in the visual font selector cut background widgets");
+    Input::Key(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, simulator); Input::Drain(simulator);
+    Input::Require(!FontPicker::IsOpen() && editor.ProjectDocument() == beforeInspector, "Cancelling the visual font selector changed the authored screen");
+    FocusEditorControl(Properties()->GetKBGroup(), fontChoice); Input::AssertFocused(fontChoice, simulator);
     Input::Require(!editor.CanClipboardAction("cut") && !editor.CanClipboardAction("copy") && !editor.CanClipboardAction("paste"),
         "A focused inspector dropdown exposed canvas widget clipboard actions");
     Key(simulator, 'x'); Input::Require(editor.ProjectDocument() == beforeInspector, "Ctrl+X on an inspector dropdown cut selected canvas widgets");
