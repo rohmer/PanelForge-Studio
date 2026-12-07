@@ -1,3 +1,42 @@
+# PanelForge Studio 1.1
+
+The application and installer version is 1.1.0. This release adds new controls,
+expanded design assets and complete widget documentation.
+
+## New and improved controls
+
+- Add an Advanced Slider with integer and decimal values, configurable minimum,
+  maximum and tick interval, and a centered value display. Decimal mode uses
+  scaled integer arithmetic for consistent values in the editor and on devices.
+- Add a compact Time Picker that opens scrolling hour and minute wheels, with
+  12/24-hour display, minute intervals, Done, Cancel and Escape support.
+- Add Symbol and Symbol Button widgets with a searchable Font Awesome picker.
+  Resize symbols independently or together with their buttons and export them
+  as LVGL images.
+- Edit Toast, Card and Statistic Card content directly in the properties panel.
+- Set variables from widget values in event actions, with type validation and
+  matching generated C and MicroPython behavior.
+
+## Fonts, themes and screen editing
+
+- Expand the built-in font catalog to 152 fonts. Preview fonts visually, search
+  by family or category, and choose the pixel size in the font picker. Export
+  only the fonts used by a project and include their licenses.
+- Expand the theme collection to 66 themes, with previews containing controls.
+- Add screens from the Screens panel context menu and rename them with a
+  double-click. Preserve screen themes through save, load and undo/redo.
+
+## Documentation and reliability
+
+- Add Help > Documentation, opening the PanelForge Studio GitHub wiki.
+- Publish individual references for all 80 widgets and components, including
+  screenshots, properties, events and native/generated C examples, plus guides
+  for variables, actions, keyboard configuration and export workflows.
+- Extend editor, serialization, generated-code and runtime regression coverage
+  for the new controls, font assets, themes and variable actions.
+- Preserve exact upstream font license bytes and package the required assets
+  across Windows, Linux and macOS.
+
 # PanelForge Studio 1.0.2
 
 ## Persistent settings
