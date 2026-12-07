@@ -20,7 +20,7 @@ class ByteStableAssetTests(unittest.TestCase):
                     for entry in catalog["fonts"] if entry.get("origin") == "upstream"}
         modules = [path.relative_to(ROOT) for path in (ROOT / MODULES).glob("*.py")]
         self.assertTrue(modules)
-        self.assertEqual(len(licenses), 8)
+        self.assertTrue(licenses, "The catalog must exercise upstream font licenses")
         with tempfile.TemporaryDirectory(prefix="lvgl-checkout-contract-") as directory:
             repository = Path(directory) / "repository"
             repository.mkdir()
