@@ -160,7 +160,7 @@ class AdvancedProperties
             return;
         }
         const bool action = binding->kind == Kind::Add || binding->kind == Kind::Remove;
-        if(action&&DashboardPath(binding->path)&&!CommitPendingSliderEdit(binding->window))return;
+        if(action&&lv_event_get_code(event)==LV_EVENT_CLICKED&&DashboardPath(binding->path)&&!CommitPendingSliderEdit(binding->window))return;
         const bool numericEdit=binding->path=="/numericTextBox/min" || binding->path=="/numericTextBox/max" || binding->path=="/numericTextBox/value";
         const bool dashboardDraft=DashboardPath(binding->path)&&lv_obj_has_class(field,&lv_textarea_class);
         const bool sliderRange=dashboardDraft || numericEdit || binding->path=="/advancedSlider/min" || binding->path=="/advancedSlider/max" || binding->path=="/advancedSlider/tick";
