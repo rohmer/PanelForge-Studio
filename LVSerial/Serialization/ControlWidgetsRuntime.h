@@ -167,7 +167,8 @@ UI_CONTROL_INLINE void ui_control_style(lv_event_t *event)
 UI_CONTROL_INLINE lv_obj_t *ui_control_create(lv_obj_t *parent,unsigned kind,size_t bytes)
 {
     ui_control_base_t *state=(ui_control_base_t *)lv_malloc(bytes);lv_obj_t *root;
-    if(!state)return NULL;memset(state,0,bytes);root=lv_obj_create(parent);if(!root){lv_free(state);return NULL;}
+    if(!state)return NULL;
+    memset(state,0,bytes);root=lv_obj_create(parent);if(!root){lv_free(state);return NULL;}
     state->root=root;state->kind=kind;state->interactive=true;
     lv_obj_add_event_cb(root,ui_control_delete,LV_EVENT_DELETE,state);
     lv_obj_add_event_cb(root,ui_control_style,LV_EVENT_STYLE_CHANGED,state);
@@ -231,7 +232,8 @@ UI_CONTROL_INLINE void ui_control_schedule_edit(lv_event_t *event)
 {
     ui_control_schedule_row_t *row=(ui_control_schedule_row_t *)lv_event_get_user_data(event);ui_control_schedule_state_t *s=row->owner;
     lv_obj_t *target=lv_event_get_target_obj(event);ui_control_period_t value;unsigned i;
-    if(s->base.updating||!s->base.interactive||row->index>=s->count)return;value=s->periods[row->index];
+    if(s->base.updating||!s->base.interactive||row->index>=s->count)return;
+    value=s->periods[row->index];
     for(i=0;i<7;++i)if(target==row->days[i]){
         value.days^=(uint8_t)(1u<<i);
         if(!value.days){lv_label_set_text(s->status,"Select at least one day.");return;}
@@ -239,7 +241,8 @@ UI_CONTROL_INLINE void ui_control_schedule_edit(lv_event_t *event)
         ui_control_schedule_cache(s);lv_label_set_text(s->status,"");lv_obj_send_event(s->base.root,LV_EVENT_VALUE_CHANGED,NULL);return;
     }
     if(target==row->remove){
-        for(i=(unsigned)row->index+1;i<s->count;++i)s->periods[i-1]=s->periods[i];--s->count;
+        for(i=(unsigned)row->index+1;i<s->count;++i)s->periods[i-1]=s->periods[i];
+        --s->count;
         ui_control_schedule_cache(s);ui_control_schedule_rebuild(s);lv_obj_send_event(s->base.root,LV_EVENT_VALUE_CHANGED,NULL);return;
     }
     value.start=(uint16_t)(lv_dropdown_get_selected(row->hours[0])*60+lv_dropdown_get_selected(row->minutes[0]));
@@ -262,7 +265,8 @@ UI_CONTROL_INLINE void ui_control_schedule_add(lv_event_t *event)
 UI_CONTROL_INLINE void ui_control_schedule_enabled_event(lv_event_t *event)
 {
     ui_control_schedule_state_t *s=(ui_control_schedule_state_t *)lv_event_get_user_data(event);
-    if(s->base.updating||!s->base.interactive)return;s->enabled_value=lv_obj_has_state(s->enabled,LV_STATE_CHECKED);lv_obj_send_event(s->base.root,LV_EVENT_VALUE_CHANGED,NULL);
+    if(s->base.updating||!s->base.interactive)return;
+    s->enabled_value=lv_obj_has_state(s->enabled,LV_STATE_CHECKED);lv_obj_send_event(s->base.root,LV_EVENT_VALUE_CHANGED,NULL);
 }
 UI_CONTROL_INLINE void ui_control_schedule_rebuild(ui_control_schedule_state_t *s)
 {
@@ -289,7 +293,8 @@ UI_CONTROL_INLINE void ui_control_schedule_rebuild(ui_control_schedule_state_t *
 UI_CONTROL_INLINE lv_obj_t *ui_control_schedule_create(lv_obj_t *parent)
 {
     lv_obj_t *root=ui_control_create(parent,UI_CONTROL_SCHEDULE,sizeof(ui_control_schedule_state_t)),*header;ui_control_schedule_state_t *s;
-    if(!root)return NULL;s=ui_control_schedule_state(root);lv_obj_set_size(root,580,320);header=ui_control_row(root);lv_obj_set_flex_flow(header,LV_FLEX_FLOW_ROW);
+    if(!root)return NULL;
+    s=ui_control_schedule_state(root);lv_obj_set_size(root,580,320);header=ui_control_row(root);lv_obj_set_flex_flow(header,LV_FLEX_FLOW_ROW);
     s->title=ui_control_label(header,"Weekly schedule");lv_obj_set_flex_grow(s->title,1);s->enabled=lv_switch_create(header);lv_obj_set_size(s->enabled,46,26);lv_obj_add_event_cb(s->enabled,ui_control_schedule_enabled_event,LV_EVENT_VALUE_CHANGED,s);
     s->list=lv_obj_create(root);lv_obj_remove_style_all(s->list);lv_obj_set_size(s->list,LV_PCT(100),0);lv_obj_set_flex_grow(s->list,1);lv_obj_set_style_pad_all(s->list,0,LV_PART_MAIN);lv_obj_set_style_border_width(s->list,0,LV_PART_MAIN);lv_obj_set_style_bg_opa(s->list,LV_OPA_TRANSP,LV_PART_MAIN);lv_obj_set_flex_flow(s->list,LV_FLEX_FLOW_COLUMN);lv_obj_set_scroll_dir(s->list,LV_DIR_VER);
     s->add=ui_control_button(root,"Add period");lv_obj_add_event_cb(s->add,ui_control_schedule_add,LV_EVENT_CLICKED,s);s->status=ui_control_label(root,"");lv_obj_set_width(s->status,LV_PCT(100));s->maximum=8;return root;
@@ -370,7 +375,8 @@ UI_CONTROL_INLINE void ui_control_countdown_action(lv_event_t *event)
 UI_CONTROL_INLINE lv_obj_t *ui_control_countdown_create(lv_obj_t *parent)
 {
     lv_obj_t *root=ui_control_create(parent,UI_CONTROL_COUNTDOWN,sizeof(ui_control_countdown_state_t)),*line;ui_control_countdown_state_t *s;char hours[700],minutes[200];unsigned i;
-    if(!root)return NULL;s=ui_control_countdown_state(root);lv_obj_set_size(root,320,300);
+    if(!root)return NULL;
+    s=ui_control_countdown_state(root);lv_obj_set_size(root,320,300);
     s->title=ui_control_label(root,"Countdown");s->display=ui_control_label(root,"00:05:00");lv_obj_set_width(s->display,LV_PCT(100));lv_obj_set_style_text_align(s->display,LV_TEXT_ALIGN_CENTER,LV_PART_MAIN);
     ui_control_label(root,"Duration (hours : minutes : seconds)");line=ui_control_row(root);lv_obj_set_flex_flow(line,LV_FLEX_FLOW_ROW);lv_obj_set_flex_align(line,LV_FLEX_ALIGN_CENTER,LV_FLEX_ALIGN_CENTER,LV_FLEX_ALIGN_CENTER);
     ui_control_options(hours,sizeof hours,168);ui_control_options(minutes,sizeof minutes,59);
@@ -392,7 +398,8 @@ UI_CONTROL_INLINE bool ui_control_color_parse(const char *text,bool alpha,uint32
 {
     size_t i,length;uint32_t value=0;if(!text)return false;if(*text=='#')++text;length=strlen(text);if(length!=(alpha?8u:6u))return false;
     for(i=0;i<length;++i){unsigned digit;char c=text[i];if(c>='0'&&c<='9')digit=(unsigned)(c-'0');else if(c>='a'&&c<='f')digit=(unsigned)(c-'a')+10;else if(c>='A'&&c<='F')digit=(unsigned)(c-'A')+10;else return false;value=(value<<4)|digit;}
-    if(out)*out=alpha?(value>>8)|((value&255u)<<24):value|0xff000000u;return true;
+    if(out)*out=alpha?(value>>8)|((value&255u)<<24):value|0xff000000u;
+    return true;
 }
 UI_CONTROL_INLINE void ui_control_color_refresh(ui_control_color_state_t *s)
 {
@@ -429,7 +436,8 @@ UI_CONTROL_INLINE void ui_control_color_edit(lv_event_t *event)
 UI_CONTROL_INLINE lv_obj_t *ui_control_color_create(lv_obj_t *parent)
 {
     lv_obj_t *root=ui_control_create(parent,UI_CONTROL_COLOR,sizeof(ui_control_color_state_t)),*line;ui_control_color_state_t *s;unsigned i;
-    if(!root)return NULL;s=ui_control_color_state(root);lv_obj_set_size(root,340,300);
+    if(!root)return NULL;
+    s=ui_control_color_state(root);lv_obj_set_size(root,340,300);
     line=ui_control_row(root);lv_obj_set_flex_flow(line,LV_FLEX_FLOW_ROW);s->preview=lv_obj_create(line);lv_obj_set_size(s->preview,44,38);lv_obj_set_style_border_width(s->preview,0,LV_PART_MAIN);lv_obj_set_scrollable(s->preview,false);
     s->hex=lv_textarea_create(line);lv_textarea_set_one_line(s->hex,true);lv_textarea_set_accepted_chars(s->hex,"#0123456789abcdefABCDEF");lv_obj_set_size(s->hex,0,38);lv_obj_set_flex_grow(s->hex,1);lv_obj_add_event_cb(s->hex,ui_control_color_edit,LV_EVENT_READY,s);lv_obj_add_event_cb(s->hex,ui_control_color_edit,LV_EVENT_DEFOCUSED,s);
     s->mode=ui_control_button(line,"RGB");lv_obj_add_event_cb(s->mode,ui_control_color_edit,LV_EVENT_CLICKED,s);
@@ -439,7 +447,8 @@ UI_CONTROL_INLINE lv_obj_t *ui_control_color_create(lv_obj_t *parent)
 UI_CONTROL_INLINE bool ui_control_color_configure(lv_obj_t *root,uint32_t color,bool show_alpha,bool hsv,const uint32_t *presets,size_t count,bool disabled)
 {
     ui_control_color_state_t *s=ui_control_color_state(root);lv_obj_t *line;size_t i;char caption[8];
-    if(!s||count>16||(count&&!presets))return false;s->show_alpha=show_alpha;s->hsv=hsv;s->disabled=disabled;s->color=show_alpha?color:color|0xff000000u;s->preset_count=count;
+    if(!s||count>16||(count&&!presets))return false;
+    s->show_alpha=show_alpha;s->hsv=hsv;s->disabled=disabled;s->color=show_alpha?color:color|0xff000000u;s->preset_count=count;
     line=s->swatches;lv_obj_clean(line);
     for(i=0;i<count;++i){lv_obj_t *button;s->presets[i]=show_alpha?presets[i]:presets[i]|0xff000000u;snprintf(caption,sizeof caption,"%u",(unsigned)i+1);button=ui_control_button(line,caption);lv_obj_set_size(button,30,30);lv_obj_set_style_bg_color(button,lv_color_hex(presets[i]&0xffffffu),LV_PART_MAIN);lv_obj_set_style_text_color(button,((presets[i]>>16&255)*299+(presets[i]>>8&255)*587+(presets[i]&255)*114)>128000?lv_color_black():lv_color_white(),LV_PART_MAIN);lv_obj_add_event_cb(button,ui_control_color_edit,LV_EVENT_CLICKED,s);}
     ui_control_clickables(root,s->base.interactive&&!disabled);lv_obj_set_state(root,LV_STATE_DISABLED,disabled);lv_obj_set_state(s->hex,LV_STATE_DISABLED,disabled);lv_obj_set_state(s->mode,LV_STATE_DISABLED,disabled);for(i=0;i<4;++i)lv_obj_set_state(s->sliders[i],LV_STATE_DISABLED,disabled);ui_control_color_refresh(s);return true;
@@ -452,7 +461,8 @@ UI_CONTROL_INLINE ui_control_rich_state_t *ui_control_rich_state(lv_obj_t *root)
 UI_CONTROL_INLINE void ui_control_rich_layout(lv_event_t *event)
 {
     ui_control_rich_state_t *s=(ui_control_rich_state_t *)lv_event_get_user_data(event);size_t i;
-    if(s->base.layouting||lv_event_get_target_obj(event)!=s->base.root)return;s->base.layouting=true;
+    if(s->base.layouting||lv_event_get_target_obj(event)!=s->base.root)return;
+    s->base.layouting=true;
     lv_obj_set_size(s->text,s->wrap?LV_PCT(100):LV_SIZE_CONTENT,LV_SIZE_CONTENT);
     for(i=0;i<s->count;++i)if(!s->spans[i].font&&!s->spans[i].size){lv_span_t *span=lv_spangroup_get_child(s->text,(int32_t)i);if(span)lv_style_set_text_font(lv_span_get_style(span),lv_obj_get_style_text_font(s->base.root,LV_PART_MAIN));}
     lv_spangroup_refresh(s->text);s->base.layouting=false;
@@ -460,7 +470,8 @@ UI_CONTROL_INLINE void ui_control_rich_layout(lv_event_t *event)
 UI_CONTROL_INLINE lv_obj_t *ui_control_rich_create(lv_obj_t *parent)
 {
     lv_obj_t *root=ui_control_create(parent,UI_CONTROL_RICH,sizeof(ui_control_rich_state_t));ui_control_rich_state_t *s;
-    if(!root)return NULL;s=ui_control_rich_state(root);lv_obj_set_size(root,320,140);s->text=lv_spangroup_create(root);lv_obj_set_size(s->text,LV_PCT(100),LV_SIZE_CONTENT);lv_obj_set_scrollable(s->text,false);s->wrap=true;
+    if(!root)return NULL;
+    s=ui_control_rich_state(root);lv_obj_set_size(root,320,140);s->text=lv_spangroup_create(root);lv_obj_set_size(s->text,LV_PCT(100),LV_SIZE_CONTENT);lv_obj_set_scrollable(s->text,false);s->wrap=true;
     lv_obj_add_event_cb(root,ui_control_rich_layout,LV_EVENT_SIZE_CHANGED,s);lv_obj_add_event_cb(root,ui_control_rich_layout,LV_EVENT_STYLE_CHANGED,s);return root;
 }
 UI_CONTROL_INLINE bool ui_control_rich_configure(lv_obj_t *root,const ui_control_span_t *spans,size_t count,int align,bool wrap)
@@ -487,7 +498,10 @@ UI_CONTROL_INLINE bool ui_control_rich_configure(lv_obj_t *root,const ui_control
 UI_CONTROL_INLINE bool ui_control_rich_set_text(lv_obj_t *root,const char *text)
 {
     ui_control_rich_state_t *s=ui_control_rich_state(root);ui_control_span_t span={"",0xffffffffu,0,false,NULL};
-    if(!s||!text||strlen(text)>UI_CONTROL_MAX_TEXT)return false;if(s->joined&&strcmp(s->joined,text)==0)return true;if(s->count)span=s->spans[0];span.text=text;return ui_control_rich_configure(root,&span,1,s->align,s->wrap);
+    if(!s||!text||strlen(text)>UI_CONTROL_MAX_TEXT)return false;
+    if(s->joined&&strcmp(s->joined,text)==0)return true;
+    if(s->count)span=s->spans[0];
+    span.text=text;return ui_control_rich_configure(root,&span,1,s->align,s->wrap);
 }
 UI_CONTROL_INLINE const char *ui_control_rich_get_text(lv_obj_t *root){ui_control_rich_state_t *s=ui_control_rich_state(root);return s&&s->joined?s->joined:"";}
 UI_CONTROL_INLINE size_t ui_control_rich_count(lv_obj_t *root){ui_control_rich_state_t *s=ui_control_rich_state(root);return s?s->count:0;}

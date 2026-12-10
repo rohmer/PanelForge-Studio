@@ -237,7 +237,10 @@ public:
 #endif
 #if LVSERIAL_USE_COLOR_PICKER
         if(std::string(type)=="colorPicker"&&key=="color"&&value.is_number_integer()){
-            if((value.is_number_unsigned()&&value.get<uint64_t>()>UINT32_MAX)||(!value.is_number_unsigned()&&value.get<int64_t>()<0))return false;const auto number=value.get<uint32_t>();if(!ui_control_color_get_show_alpha(object)&&(number>>24)!=255)return false;return ui_control_color_set_value(object,number);
+            if((value.is_number_unsigned()&&value.get<uint64_t>()>UINT32_MAX)||(!value.is_number_unsigned()&&value.get<int64_t>()<0))return false;
+            const auto number=value.get<uint32_t>();
+            if(!ui_control_color_get_show_alpha(object)&&(number>>24)!=255)return false;
+            return ui_control_color_set_value(object,number);
         }
 #endif
 #if LVSERIAL_USE_RICH_TEXT
