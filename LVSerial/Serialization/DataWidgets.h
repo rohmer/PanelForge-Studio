@@ -55,7 +55,8 @@ class DataWidgets {
     }
 public:
     static json Normalize(const std::string& type,const json& input) {
-        if(!input.is_object())throw std::invalid_argument("Data widget properties must be an object");auto record=input;
+        if(!input.is_object())throw std::invalid_argument("Data widget properties must be an object");
+        auto record=input;
         record["title"]=Text(input,"title",type=="telemetryCard"?"Sensor value":type=="liveTrend"?"Live trend":type=="alarmList"?"Events":"Select an item",256);
         if(type=="telemetryCard") {
             record["unit"]=Text(input,"unit","",32);record["value"]=Number(input,"value",0);record["precision"]=Integer(input,"precision",1,0,6);
@@ -163,10 +164,12 @@ public:
 #if LVSERIAL_USE_SEARCHABLE_LIST
         if(std::string(type)=="searchableList") {std::vector<ui_data_list_option_t> options;for(const auto& item:record.at("options"))options.push_back({item.at("id").get<uint32_t>(),item.at("text").get_ref<const std::string&>().c_str(),item.at("description").get_ref<const std::string&>().c_str(),item.at("icon").get_ref<const std::string&>().c_str(),item.at("disabled").get<bool>()});const auto selected=record.at("selected").get<std::vector<uint32_t>>();const ui_data_list_config_t config{record.at("title").get_ref<const std::string&>().c_str(),record.at("query").get_ref<const std::string&>().c_str(),record.at("multiple").get<bool>(),record.at("visibleRows").get<unsigned>(),options.data(),options.size(),selected.data(),selected.size()};applied=ui_data_list_configure(object,&config);}
 #endif
-        if(!applied)throw std::invalid_argument("Could not apply validated data widget configuration");ui_data_refresh_layout(object);PreserveSection(object,type,record);
+        if(!applied)throw std::invalid_argument("Could not apply validated data widget configuration");
+        ui_data_refresh_layout(object);PreserveSection(object,type,record);
     }
     static lv_obj_t* Create(const std::string& type,lv_obj_t* parent=nullptr) {
-        if(!parent)parent=lv_screen_active();lv_obj_t* object=nullptr;
+        if(!parent)parent=lv_screen_active();
+        lv_obj_t* object=nullptr;
 #if LVSERIAL_USE_TELEMETRY_CARD
         if(type=="telemetryCard")object=ui_data_telemetry_create(parent);
 #endif
@@ -179,7 +182,8 @@ public:
 #if LVSERIAL_USE_SEARCHABLE_LIST
         if(type=="searchableList")object=ui_data_list_create(parent);
 #endif
-        if(!object)return nullptr;try{LVObject::FromJSON(json::object(),object);Apply(object,json::object());return object;}catch(...){lv_obj_delete(object);throw;}
+        if(!object)return nullptr;
+        try{LVObject::FromJSON(json::object(),object);Apply(object,json::object());return object;}catch(...){lv_obj_delete(object);throw;}
     }
     static json ToJSON(lv_obj_t* object) {const auto* type=Type(object);if(!type)throw std::invalid_argument("Expected a data widget");return {{"base",LVObject::ToJSON(object)},{type,Current(object)}};}
     static lv_obj_t* FromJSON(const json& record) {for(const auto* type:{"telemetryCard","liveTrend","alarmList","searchableList"})if(record.contains(type)){const auto settings=Normalize(type,record.at(type));auto* object=Create(type);if(!object)throw std::invalid_argument(std::string("Data widget unavailable: ")+type);try{LVObject::FromJSON(record.value("base",json::object()),object);Apply(object,settings);LVObject::FromJSON(record.value("base",json::object()),object);ui_data_refresh_layout(object);return object;}catch(...){lv_obj_delete(object);throw;}}return nullptr;}
