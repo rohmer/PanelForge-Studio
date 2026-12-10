@@ -419,7 +419,8 @@ void ValidateSuiteBinding(const VariableBindingState& binding,const json& value)
         auto selected=json::parse(encoded);
         if(!selected.is_array()||selected.dump()!=encoded)throw std::invalid_argument("Selected IDs must be a compact JSON array");
         auto settings=SuiteRecord(binding);settings["selected"]=selected;
-        if(Serialization::DataWidgets::Normalize(type,settings).at("selected")!=selected)throw std::invalid_argument("Selected IDs must be in option order");return;
+        if(Serialization::DataWidgets::Normalize(type,settings).at("selected")!=selected)throw std::invalid_argument("Selected IDs must be in option order");
+        return;
     }
     const auto id=integer(UINT32_MAX);
 #if LVSERIAL_USE_ALARM_LIST
