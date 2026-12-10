@@ -248,22 +248,23 @@ void ToolTray::initializeWidgetButtons(lv_obj_t* parent, int category)
     int width = lv_obj_get_width_fit(parent) / 3 - 5;
     int height = 61;
 
-    std::string bNames[45] = {
+    std::string bNames[54] = {
         "Arc", "Bar", "Button", "Button matrix", "Calendar", "Canvas", "Check box",
         "Chart", "Container", "Drop down list", "Gauge", "Image", "Image button", "Keyboard", "Label", "LED",
         "Line", "Line meter", "Message box", "Page", "Preloader", "Roller", "Slider", "Spinbox", "Switch",
         "Table", "Tabview", "Text area", "Tile view", "Window", "Value spinner", "Layer view", "Barcode", "QR code",
-        "", "Radio Group", "Checkbox", "Checkbox nested in Label", "Date Picker", "Menu", "Clock", "Symbol", "Symbol Button", "Time picker", "Advanced Slider"
+        "", "Radio Group", "Checkbox", "Checkbox nested in Label", "Date Picker", "Menu", "Clock", "Symbol", "Symbol Button", "Time picker", "Advanced Slider", "Numeric Text Box",
+        "Weekly Schedule", "Telemetry Card", "Live Trend Chart", "Alarm / Event List", "Countdown Timer", "Searchable Data List", "Color Picker", "Rich Text"
     };
     int xCtr = 0;
     int yCtr = 0;
 
-    for (int i = 0; i < 45; i++)
+    for (int i = 0; i < 54; i++)
     {
         if (i == 34) continue; // Reserved for imported legacy Advanced Keyboard records.
         const bool isAdvanced = i == 3 || i == 4 || i == 5 || i == 7 || i == 10 ||
             i == 12 || i == 13 || i == 17 || i == 18 || i == 19 || i == 25 ||
-            i == 26 || i == 28 || i == 29 || i == 32 || i == 33 || i == 43 || i == 44 || (i >= 35 && i <= 40);
+            i == 26 || i == 28 || i == 29 || i == 32 || i == 33 || i == 43 || i == 44 || i == 45 || i >= 46 || (i >= 35 && i <= 40);
         const int itemCategory = i == 30 || i == 31 ? 3 : i == 18 || i == 29 ? 2 : isAdvanced ? 1 : 0;
         if (itemCategory != category)
             continue;
@@ -490,6 +491,8 @@ void ToolTray::updateProperties(lv_obj_t* obj, EditorEventCode ev)
 #if LVGL_VERSION_MAJOR >= 9
 void ToolTray::BindContent(lv_obj_t* object)
 {
+    if(Serialization::ControlWidgets::Type(object))Serialization::ControlWidgets::SetInteractive(object,false);
+    if(Serialization::DataWidgets::Type(object))Serialization::DataWidgets::SetInteractive(object,false);
     struct ContentBinding { bool attached = false; };
     auto& state = Serialization::WidgetData<ContentBinding>(object);
     if (!state.attached)

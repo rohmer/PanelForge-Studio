@@ -1,3 +1,57 @@
+# PanelForge Studio 1.1.1
+
+This release adds nine advanced controls, extends ESP-OS persistent settings, and improves native export, runtime state handling, fonts, and screen-memory estimates.
+
+## New advanced widgets
+
+- **Weekly Schedule Editor:** day-of-week selection, multiple time periods, overnight ranges, and an enabled switch.
+- **Telemetry Card:** a live numeric value with units, precision, warning/critical thresholds, and stale-data indication.
+- **Live Trend Chart:** timestamped samples, a bounded ring buffer, selectable history windows, and threshold references.
+- **Alarm / Event List:** severity, active/acknowledged state, filtering, stable event IDs, and acknowledgement controls.
+- **Countdown Timer:** hour/minute/second wheels, Start/Pause/Reset, elapsed-time updates, and completion events.
+- **Searchable Data List:** single or multiple selection, stable item IDs, disabled options, UTF-8 search input, and recycled rows for bounded memory use.
+- **Color Picker:** RGB and HSV controls, hexadecimal input, optional alpha, and saved preset colors.
+- **Rich Text:** flowing text spans with individual colors, sizes, fonts, and underlines. New spans inherit the current font unless explicitly styled.
+- **Numeric Text Box:** bounded Integer and Float entry, with inclusive minimum/maximum values and an automatically opened numeric Advanced Keyboard.
+
+The controls have matching palette/hierarchy icons, editable properties, events, typed variable connections, and JSON/Protobuf/Creator XML persistence. Native C export and the display libraries support the new controls with the bundled **LVGL 9.6** backend. Export preflight explains unsupported older-native and MicroPython targets rather than producing incomplete controls.
+
+## Numeric input and persistent settings
+
+- Numeric Text Box accepts digits, a permitted leading minus sign, and a decimal point in Float mode. Letters, exponent notation, and invalid pasted characters are excluded.
+- Incomplete or out-of-range drafts restore the last committed value on Enter, defocus, keyboard dismissal, or a target change. Temporary drafts do not leak into bound variables or persistent settings.
+- Numeric fields open the correct Integer/Float numeric keyboard even when the project-wide alphabetic keyboard is disabled. Numeric layouts have no language key.
+- Connect **Advanced Slider** and Numeric Text Box values to ESP-OS settings with typed storage and the existing direction/save policies. Integer and decimal values retain their logical units across editor, export, and runtime updates.
+- Persist suitable schedule, selection, color, text, and countdown-duration settings. Countdown duration uses integer **seconds**, independently of the generic ESP-OS duration type's milliseconds; continuously changing telemetry and remaining-time values are not offered as ordinary flash settings.
+- Update the shared AdvancedKeyboard dependency to `58ba4a8c730246bfa21c4fc266da37237a5f53bd`, including bounded numeric input, portable numeric parsing, and readable numeric Delete keys with inherited fonts.
+
+## Runtime, layout, and memory improvements
+
+- Preserve intrinsic compound-widget layouts after applying saved base styles and generated C styles, preventing overlapping internal controls.
+- Keep search and alarm entries reachable after resizing, with bounded viewports and recycled row storage.
+- Retain precise measurements, timestamps, selections, event history, schedules, and rich-text styles across lazy screen unload/reload.
+- Synchronize countdown duration, remaining time, and running-state bindings together, including external C storage/history, and reject invalid dependent updates without partial changes.
+- Compile only the required native LVGL widget features and selected rich-text font sizes in trimmed display SDKs. Loading a screen no longer requires an unused palette-default font.
+- Refresh Rich Text spans when a referenced project font changes, while preserving explicit fonts, inherited fonts, and span styling.
+- Extend **Screen Memory** to include the new controls' bounded state/source buffers, chart sample and coordinate storage, list/event storage, rich-text span descriptors, and unique used fonts. The tooltip documents the estimate's scope.
+
+## Documentation and validation
+
+- Add individual widget references with native screenshots, property descriptions, binding paths, events, and generated C examples. The widget catalog now contains 53 authorable controls.
+- Extend editor/F6 interaction, save/load, undo/redo, Protobuf/XML, generated C, persistent-setting, font, memory, UTF-8 input, and minimal-SDK regression coverage.
+- Verify existing generated-code compatibility against LVGL 9.6, 9.5, 9.3, 9.2, 9.1, and 8.3, while enforcing the new native controls' LVGL 9.6 requirement.
+
+## Installers
+
+Choose the installer matching your operating system and architecture:
+
+- Windows x64 or Windows x86 setup EXE.
+- Linux x86_64 or ARM64/Raspberry Pi DEB.
+- macOS Intel x86_64 or Apple Silicon ARM64 PKG.
+- Standalone Corpus Workbench Windows x64 or x86 setup EXE. The matching Workbench installer is also included in the Windows Studio setup.
+
+Only installers are attached to this release. SDKs, licenses, and helper tools are included in the installed application. macOS applications are ad-hoc signed; the PKG installers are unsigned and are not notarized.
+
 # PanelForge Studio 1.1
 
 The application and installer version is 1.1.0. This release adds new controls,

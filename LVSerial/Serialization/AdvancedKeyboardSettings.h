@@ -64,6 +64,8 @@ inline nlohmann::json NormalizeAdvancedKeyboardSettings(const nlohmann::json& in
         if (input.contains(key) && !input.at(key).is_boolean()) throw std::invalid_argument(std::string(key) + " must be a boolean");
         result[key] = input.value(key, true);
     }
+    if (input.contains("numericOnly") && !input.at("numericOnly").is_boolean())
+        throw std::invalid_argument("numericOnly must be a boolean");
     if (input.contains("spellcheck") && !input.at("spellcheck").is_boolean())
         throw std::invalid_argument("spellcheck must be a boolean");
     result["spellcheck"] = input.value("spellcheck", false);

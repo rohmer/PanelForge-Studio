@@ -3,6 +3,12 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/Targets/Compat8.h" COMPAT8_SOURCE)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS Targets/Compat9.h Targets/Compat8.h)
 configure_file(Targets/CompatSource.h.in "${CMAKE_CURRENT_BINARY_DIR}/include/Targets/CompatSource.h" @ONLY)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
+file(READ "${PROJECT_SOURCE_DIR}/LVSerial/Serialization/ControlWidgetsRuntime.h" CONTROL_WIDGETS_SOURCE)
+file(READ "${PROJECT_SOURCE_DIR}/LVSerial/Serialization/DataWidgetsRuntime.h" DATA_WIDGETS_SOURCE)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${PROJECT_SOURCE_DIR}/LVSerial/Serialization/ControlWidgetsRuntime.h"
+    "${PROJECT_SOURCE_DIR}/LVSerial/Serialization/DataWidgetsRuntime.h")
+configure_file(WidgetSuiteSource.h.in "${CMAKE_CURRENT_BINARY_DIR}/include/WidgetSuiteSource.h" @ONLY)
 set(settings_source_header "${CMAKE_CURRENT_BINARY_DIR}/include/PersistentSettingsSource.h")
 add_custom_command(OUTPUT "${settings_source_header}"
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/EmbedPersistentSettings.py"
@@ -126,8 +132,42 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
     include("${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/PersistentSettings/Register.cmake")
     include("${PROJECT_SOURCE_DIR}/Tests/Integration/ClockGenerated/Register.cmake")
     include("${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/Memory/Register.cmake")
+    include("${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/WidgetSuite/Register.cmake")
     add_test(NAME LVGLCompilerCLI COMMAND "${CMAKE_COMMAND}" "-DCOMPILER=$<TARGET_FILE:LVGLCompiler>" "-DGENERATED_DIR=${generated_dir}" -P "${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/Compiler.cmake")
     add_test(NAME UICreatorGeneratedC COMMAND UICreatorGeneratedCTests)
+    if(LVGL_RUNTIME_TARGET STREQUAL "9.6" AND LVSERIAL_USE_ADVANCED_KEYBOARD)
+        add_executable(UICreatorNumericTextBoxFixture "${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/NumericTextBox/Fixture.cpp")
+        target_link_libraries(UICreatorNumericTextBoxFixture PRIVATE UICreatorCodeGeneration)
+        set(numeric_text_generated "${CMAKE_CURRENT_BINARY_DIR}/numeric-text-box-generated")
+        add_custom_command(OUTPUT "${numeric_text_generated}/ui.c" "${numeric_text_generated}/ui_assets.c" "${numeric_text_generated}/ui.h"
+            "${numeric_text_generated}/legacy/ui.c" "${numeric_text_generated}/legacy/ui_assets.c" "${numeric_text_generated}/legacy/ui.h"
+            COMMAND UICreatorNumericTextBoxFixture "${numeric_text_generated}"
+            DEPENDS UICreatorNumericTextBoxFixture VERBATIM)
+        add_executable(UICreatorNumericTextBoxGeneratedCTests
+            "${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/NumericTextBox/Generated.c"
+            "${numeric_text_generated}/ui.c" "${numeric_text_generated}/ui_assets.c")
+        target_include_directories(UICreatorNumericTextBoxGeneratedCTests PRIVATE "${numeric_text_generated}")
+        target_link_libraries(UICreatorNumericTextBoxGeneratedCTests PRIVATE LVSerial)
+        set_target_properties(UICreatorNumericTextBoxGeneratedCTests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+        if(MSVC)
+            target_compile_options(UICreatorNumericTextBoxFixture PRIVATE /utf-8)
+            target_compile_options(UICreatorNumericTextBoxGeneratedCTests PRIVATE /utf-8 /we4013)
+        endif()
+        add_test(NAME UICreatorNumericTextBoxGeneratedC COMMAND UICreatorNumericTextBoxGeneratedCTests)
+        set_tests_properties(UICreatorNumericTextBoxGeneratedC PROPERTIES LABELS "functional;export;numeric-textbox;advanced-keyboard" TIMEOUT 90)
+        add_executable(UICreatorNumericTextBoxLegacyGeneratedCTests
+            "${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/NumericTextBox/Generated.c"
+            "${numeric_text_generated}/legacy/ui.c" "${numeric_text_generated}/legacy/ui_assets.c")
+        target_include_directories(UICreatorNumericTextBoxLegacyGeneratedCTests PRIVATE "${numeric_text_generated}/legacy")
+        target_compile_definitions(UICreatorNumericTextBoxLegacyGeneratedCTests PRIVATE NUMERIC_TEXTBOX_LEGACY_KEYBOARD=1)
+        target_link_libraries(UICreatorNumericTextBoxLegacyGeneratedCTests PRIVATE LVSerial)
+        set_target_properties(UICreatorNumericTextBoxLegacyGeneratedCTests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)
+        if(MSVC)
+            target_compile_options(UICreatorNumericTextBoxLegacyGeneratedCTests PRIVATE /utf-8 /we4013)
+        endif()
+        add_test(NAME UICreatorNumericTextBoxLegacyGeneratedC COMMAND UICreatorNumericTextBoxLegacyGeneratedCTests)
+        set_tests_properties(UICreatorNumericTextBoxLegacyGeneratedC PROPERTIES LABELS "functional;export;numeric-textbox;advanced-keyboard" TIMEOUT 90)
+    endif()
     add_test(NAME UICreatorCodeGenJSON COMMAND UICreatorCodeGen "${generated_dir}/fixture.json" "${generated_dir}/from-json")
     add_test(NAME UICreatorCodeGenProtobuf COMMAND UICreatorCodeGen "${generated_dir}/fixture.pb" "${generated_dir}/from-protobuf")
     add_test(NAME UICreatorCodeGenDeterminism COMMAND "${CMAKE_COMMAND}" "-DGENERATED_DIR=${generated_dir}"

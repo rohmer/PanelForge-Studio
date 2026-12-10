@@ -16,7 +16,12 @@
 #include <Serialization/CodeWidgets.h>
 #include <Serialization/AdvancedKeyboard.h>
 #include <Serialization/AdvancedControls.h>
+#include <Serialization/NumericTextBox.h>
+#include <Serialization/ControlWidgets.h>
+#include <Serialization/DataWidgets.h>
+#include "../../Fonts/FontPicker.h"
 #include <set>
+#include <map>
 #include <cmath>
 #include <sstream>
 #include <iomanip>
@@ -33,7 +38,7 @@
 class AdvancedProperties
 {
     enum class Kind { Value, Numbers, Source, Width, Flag, Add, Remove, CalendarHeader };
-    struct EditorState { std::set<std::string> expanded; };
+    struct EditorState { std::set<std::string> expanded; std::map<std::string,size_t> pages; bool dashboardDefaults=false; };
     struct Binding
     {
         PropertyWindow* window;
@@ -43,6 +48,7 @@ class AdvancedProperties
         json original;
         uint32_t mask = 0;
         std::vector<int> choices;
+        std::vector<std::string> strings;
         bool pending=false,committing=false;
     };
     struct Rebuild { PropertyWindow* window; lv_obj_t* object; };
@@ -60,7 +66,13 @@ class AdvancedProperties
     static void Apply(PropertyWindow* window,lv_obj_t* object, const json& record)
     {
         using namespace Serialization;
-        if (const auto* type = AdvancedControls::Type(object)) AdvancedControls::Apply(object, record.at(type));
+        if(const auto* type=ControlWidgets::Type(object)){
+            auto settings=record.at(type);ProjectFonts::References(settings,window->Fonts().ToJSON(),true);
+            ControlWidgets::Apply(object,settings);ControlWidgets::SetInteractive(object,false);
+        }
+        else if(const auto* type=DataWidgets::Type(object)){DataWidgets::Apply(object,record.at(type));DataWidgets::SetInteractive(object,false);}
+        else if (NumericTextBox::Type(object)) NumericTextBox::Apply(object, record.at("numericTextBox"));
+        else if (const auto* type = AdvancedControls::Type(object)) AdvancedControls::Apply(object, record.at(type));
         else if (const auto* type = AdvancedKeyboard::Type(object)) window->Tries().ApplySettings(object,record.at(type));
         else if (const auto* type = CodeWidgets::Type(object)) CodeWidgets::Apply(object, record.at(type));
         else if (const auto* type = CustomWidgets::Type(object)) CustomWidgets::Apply(object, record.at(type));
@@ -116,6 +128,22 @@ class AdvancedProperties
         return key == "color" || key == "keyBackground" || key == "keyForeground" || key.find("Color") != std::string::npos || key.find("_color") != std::string::npos;
     }
 
+    static bool DashboardPath(const std::string& path)
+    {
+        for(const auto* key:{"weeklySchedule","telemetryCard","liveTrend","alarmList","countdownTimer","searchableList","colorPicker","richText"})
+            if(path.rfind("/"+std::string(key)+"/",0)==0)return true;
+        return false;
+    }
+    static std::vector<std::pair<std::string,std::string>> DashboardOptions(const std::string& path)
+    {
+        if(path=="/alarmList/filter")return {{"all","All events"},{"active","Active events"},{"unacknowledged","Unacknowledged"}};
+        if(path.rfind("/alarmList/events/",0)==0 && path.size()>=9 && path.substr(path.size()-9)=="/severity")
+            return {{"info","Information"},{"warning","Warning"},{"critical","Critical"}};
+        if(path=="/colorPicker/format")return {{"rgb","RGB"},{"hsv","HSV"}};
+        if(path=="/richText/align")return {{"left","Left"},{"center","Center"},{"right","Right"}};
+        return {};
+    }
+
     static void Event(lv_event_t* event)
     {
         auto* binding = static_cast<Binding*>(lv_event_get_user_data(event));
@@ -132,7 +160,10 @@ class AdvancedProperties
             return;
         }
         const bool action = binding->kind == Kind::Add || binding->kind == Kind::Remove;
-        const bool sliderRange=binding->path=="/advancedSlider/min" || binding->path=="/advancedSlider/max" || binding->path=="/advancedSlider/tick";
+        if(action&&DashboardPath(binding->path)&&!CommitPendingSliderEdit(binding->window))return;
+        const bool numericEdit=binding->path=="/numericTextBox/min" || binding->path=="/numericTextBox/max" || binding->path=="/numericTextBox/value";
+        const bool dashboardDraft=DashboardPath(binding->path)&&lv_obj_has_class(field,&lv_textarea_class);
+        const bool sliderRange=dashboardDraft || numericEdit || binding->path=="/advancedSlider/min" || binding->path=="/advancedSlider/max" || binding->path=="/advancedSlider/tick";
         if(sliderRange) {
             // A range such as 100 must not temporarily clamp the saved value
             // while the user is still typing its prefixes 1 and 10.
@@ -192,7 +223,8 @@ class AdvancedProperties
                     value = formats[lv_dropdown_get_selected(field)];
                 }
                 else if (binding->path == "/clock/showDate") value = lv_dropdown_get_selected(field) == 1;
-                else if (binding->path == "/advancedSlider/numberType") value = lv_dropdown_get_selected(field) == 1 ? "float" : "integer";
+                else if (binding->path == "/advancedSlider/numberType" || binding->path == "/numericTextBox/numberType") value = lv_dropdown_get_selected(field) == 1 ? "float" : "integer";
+                else if (!binding->strings.empty()) value=binding->strings.at(lv_dropdown_get_selected(field));
                 else if (!binding->choices.empty()) value = binding->choices.at(lv_dropdown_get_selected(field));
                 else if (lv_obj_get_class(field) == &lv_checkbox_class) value = lv_obj_has_state(field, LV_STATE_CHECKED);
                 else
@@ -208,16 +240,24 @@ class AdvancedProperties
                     else if (binding->kind == Kind::Source)
                         value = text.empty() ? json(nullptr) : json{{"kind", "text"}, {"source", text}};
                     else if (binding->original.is_string()) value = text;
-                    else if (Color(key))
+                    else if (Color(key) || binding->path.rfind("/colorPicker/presets/",0)==0)
                     {
-                        if (text.size() != 7 || text[0] != '#') throw std::invalid_argument("Use #RRGGBB for a color");
+                        if ((text.size()!=7 && !(DashboardPath(binding->path)&&text.size()==9)) || text[0] != '#') throw std::invalid_argument("Use #RRGGBB or #AARRGGBB for a color");
                         size_t used = 0;
-                        value = 0xff000000u | static_cast<uint32_t>(std::stoul(text.substr(1), &used, 16));
-                        if (used != 6) throw std::invalid_argument("Use #RRGGBB for a color");
+                        value = (text.size()==7?0xff000000u:0u) | static_cast<uint32_t>(std::stoul(text.substr(1), &used, 16));
+                        if (used != text.size()-1) throw std::invalid_argument("Use hexadecimal digits for a color");
                     }
                     else
                     {
-                        if(binding->path.rfind("/advancedSlider/",0)==0 && record["advancedSlider"].value("numberType",std::string("integer"))=="float") {
+                        if(numericEdit || (dashboardDraft&&binding->original.is_number())) {
+                            double number=0;
+                            if(!lv_advanced_keyboard_parse_numeric_value(text.c_str(),&number))
+                                throw std::invalid_argument("Enter a finite decimal number");
+                            if(dashboardDraft&&binding->original.is_number_integer()) {
+                                if(std::trunc(number)!=number || std::abs(number)>9007199254740991.0)throw std::invalid_argument("Enter a whole number in the supported range");
+                                value=static_cast<int64_t>(number);
+                            }else value=number;
+                        }else if(binding->path.rfind("/advancedSlider/",0)==0 && record["advancedSlider"].value("numberType",std::string("integer"))=="float") {
                             size_t used=0;const double number=std::stod(text,&used);
                             if(used!=text.size() || !std::isfinite(number))throw std::invalid_argument("Enter a finite decimal number");
                             value=number;
@@ -274,6 +314,24 @@ class AdvancedProperties
             }
             if(binding->path.rfind("/advancedSlider/",0)==0)
                 record["advancedSlider"]=Serialization::AdvancedControls::Normalize("advancedSlider",record.at("advancedSlider"));
+            if(binding->path.rfind("/numericTextBox/",0)==0)
+                record["numericTextBox"]=Serialization::NumericTextBox::Normalize(record.at("numericTextBox"));
+            if(binding->path=="/countdownTimer/duration") {
+                record["countdownTimer"]["remaining"]=record["countdownTimer"].at("duration");
+                record["countdownTimer"]["running"]=false;
+            }
+            if(record.contains("searchableList")) {
+                auto& list=record["searchableList"];std::set<uint32_t> allowed;
+                for(const auto& item:list.at("options"))if(!item.value("disabled",false))allowed.insert(item.at("id").get<uint32_t>());
+                auto chosen=json::array();for(const auto& id:list.at("selected"))if(allowed.count(id.get<uint32_t>()))chosen.push_back(id);
+                if(!list.value("multiple",false)&&chosen.size()>1)chosen.erase(chosen.begin()+1,chosen.end());
+                list["selected"]=std::move(chosen);
+            }
+            if(record.contains("alarmList")) {
+                auto& alarms=record["alarmList"];const auto selected=alarms.value("selected",0u);
+                bool exists=selected==0;for(const auto& item:alarms.at("events"))if(item.at("id")==selected)exists=true;
+                if(!exists)alarms["selected"]=0;
+            }
             if (binding->path == "/timePicker/minuteStep") {
                 auto& settings = record["timePicker"];
                 const auto time = settings.at("time").get<std::string>();
@@ -299,7 +357,7 @@ class AdvancedProperties
             const bool menuStructure = binding->path.rfind("/menu/items/", 0) == 0 &&
                 ((binding->path.size() >= 9 && binding->path.substr(binding->path.size() - 9) == "/disabled") ||
                  (binding->path.size() >= 7 && binding->path.substr(binding->path.size() - 7) == "/parent"));
-            if (action || radioAvailability || menuStructure || binding->path == "/textBox/inputMode" || binding->path == "/scale/needleType" || binding->path == "/timePicker/minuteStep" || binding->path == "/timePicker/use24Hour" || binding->path=="/advancedSlider/numberType" || binding->path=="/advancedSlider/decimalPlaces") Refresh(binding->window, binding->object);
+            if (action || radioAvailability || menuStructure || binding->path == "/textBox/inputMode" || binding->path == "/scale/needleType" || binding->path == "/timePicker/minuteStep" || binding->path == "/timePicker/use24Hour" || binding->path=="/advancedSlider/numberType" || binding->path=="/advancedSlider/decimalPlaces" || binding->path=="/numericTextBox/numberType" || (DashboardPath(binding->path)&&!dashboardDraft)) Refresh(binding->window, binding->object);
             if(sliderRange){
                 binding->pending=false;binding->committing=false;
                 auto* content=lv_obj_get_child(binding->window->ObjectPropWin()->GetWindow(),0);
@@ -310,6 +368,22 @@ class AdvancedProperties
         catch (const std::exception& error)
         {
             if(sliderRange)binding->committing=false;
+            if(DashboardPath(binding->path)&&(lv_obj_has_class(field,&lv_checkbox_class)||lv_obj_has_class(field,&lv_dropdown_class))) {
+                const auto current=Serialization::ObjectSerializer::SerializeObject(binding->object);
+                const auto value=current.at(json::json_pointer(binding->path));
+                const bool drawing=binding->window->Drawing();binding->window->Drawing(true);
+                if(lv_obj_has_class(field,&lv_checkbox_class))lv_obj_set_state(field,LV_STATE_CHECKED,binding->kind==Kind::Flag?(value.get<uint32_t>()&binding->mask)!=0:value.get<bool>());
+                else if(!binding->strings.empty()) {
+                    const auto choice=std::find(binding->strings.begin(),binding->strings.end(),value.get<std::string>());
+                    if(choice!=binding->strings.end())lv_dropdown_set_selected(field,static_cast<uint32_t>(choice-binding->strings.begin()));
+                }
+                binding->window->Drawing(drawing);
+            }
+            if(binding->path=="/numericTextBox/numberType") {
+                const bool drawing=binding->window->Drawing();binding->window->Drawing(true);
+                lv_dropdown_set_selected(field,Serialization::NumericTextBox::IsFloat(binding->object)?1:0);
+                binding->window->Drawing(drawing);
+            }
             if(binding->path=="/advancedSlider/numberType" || binding->path=="/advancedSlider/decimalPlaces") {
                 const auto current=Serialization::AdvancedControls::ToJSON(binding->object).at("advancedSlider");
                 const bool drawing=binding->window->Drawing();binding->window->Drawing(true);
@@ -344,10 +418,10 @@ class AdvancedProperties
     }
 
     static void Bind(lv_obj_t* control, PropertyWindow* window, const std::string& path, Kind kind,
-                     const json& original, uint32_t mask = 0, std::vector<int> choices = {})
+                     const json& original, uint32_t mask = 0, std::vector<int> choices = {},std::vector<std::string> strings={})
     {
         lv_obj_add_event_cb(control, Event, LV_EVENT_ALL,
-            new Binding{window, window->GetSelectedObject(), path, kind, original, mask, std::move(choices)});
+            new Binding{window, window->GetSelectedObject(), path, kind, original, mask, std::move(choices),std::move(strings)});
     }
 
     static lv_obj_t* Column(lv_obj_t* parent)
@@ -402,14 +476,22 @@ class AdvancedProperties
     {
         lv_obj_t* control;
         std::vector<int> choices;
+        std::vector<std::string> strings;
         std::string options;
-        if (path == "/cal/header") { options = "Arrow buttons\nDropdown month and year"; kind = Kind::CalendarHeader; }
+        const auto namedOptions=DashboardOptions(path);
+        if(!namedOptions.empty()) {
+            for(const auto& option:namedOptions){if(!options.empty())options+='\n';options+=option.second;strings.push_back(option.first);}
+        }
+        else if(path=="/liveTrend/historySeconds"){options="1 minute\n5 minutes\n15 minutes\n1 hour";choices={60,300,900,3600};}
+        else if(path=="/telemetryCard/precision"){options="0\n1\n2\n3\n4\n5\n6";choices={0,1,2,3,4,5,6};}
+        else if(path.rfind("/richText/spans/",0)==0&&path.size()>=5&&path.substr(path.size()-5)=="/size"){options="Inherited\n14 px\n18 px\n24 px\n32 px";choices={0,14,18,24,32};}
+        else if (path == "/cal/header") { options = "Arrow buttons\nDropdown month and year"; kind = Kind::CalendarHeader; }
         else if (path == "/textBox/inputMode") options = TextInputModeControl::Options;
         else if (path == "/scale/needleType") options = "None\nLine\nImage";
         else if (path == "/datePicker/format") options = "YYYY-MM-DD\nDD/MM/YYYY\nMM/DD/YYYY";
         else if (path == "/clock/showDate") options = "Time only\nTime and date";
         else if (path == "/timePicker/minuteStep") { options = "1 minute\n5 minutes\n10 minutes\n15 minutes\n20 minutes\n30 minutes"; choices = {1,5,10,15,20,30}; }
-        else if (path == "/advancedSlider/numberType") options="Integer\nFloat";
+        else if (path == "/advancedSlider/numberType" || path == "/numericTextBox/numberType") options="Integer\nFloat";
         else if (path == "/advancedSlider/decimalPlaces") { options="0\n1\n2\n3\n4\n5\n6";choices={0,1,2,3,4,5,6}; }
         else if (path == "/datePicker/firstDay")
         { options = "Sunday\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday"; choices = {0, 1, 2, 3, 4, 5, 6}; }
@@ -510,7 +592,11 @@ class AdvancedProperties
             {
                 control = lv_dropdown_create(field);
                 lv_dropdown_set_options(control, options.c_str());
-                if (kind == Kind::CalendarHeader) lv_dropdown_set_selected(control, value == "dropdown" ? 1 : 0);
+                if(!strings.empty()) {
+                    const auto selected=std::find(strings.begin(),strings.end(),value.get<std::string>());
+                    if(selected!=strings.end())lv_dropdown_set_selected(control,static_cast<uint32_t>(selected-strings.begin()));
+                }
+                else if (kind == Kind::CalendarHeader) lv_dropdown_set_selected(control, value == "dropdown" ? 1 : 0);
                 else if (path == "/textBox/inputMode") lv_dropdown_set_selected(control, Serialization::TextInputMode::Parse(value.get<std::string>()));
                 else if (path == "/scale/needleType") lv_dropdown_set_selected(control, value == "line" ? 1 : value == "image" ? 2 : 0);
                 else if (path == "/datePicker/format")
@@ -519,7 +605,7 @@ class AdvancedProperties
                     lv_dropdown_set_selected(control, format == "dd/mm/yyyy" ? 1 : format == "mm/dd/yyyy" ? 2 : 0);
                 }
                 else if (path == "/clock/showDate") lv_dropdown_set_selected(control, value.get<bool>() ? 1 : 0);
-                else if (path == "/advancedSlider/numberType") lv_dropdown_set_selected(control,value=="float"?1:0);
+                else if (path == "/advancedSlider/numberType" || path == "/numericTextBox/numberType") lv_dropdown_set_selected(control,value=="float"?1:0);
                 else
                 {
                     const auto selected = std::find(choices.begin(), choices.end(), value.get<int>());
@@ -532,16 +618,19 @@ class AdvancedProperties
                 if(path=="/timePicker/time") {lv_textarea_set_accepted_chars(control,"0123456789:");lv_textarea_set_max_length(control,5);}
                 const bool sliderNumber=path=="/advancedSlider/min"||path=="/advancedSlider/max"||path=="/advancedSlider/tick"||path=="/advancedSlider/value";
                 if(sliderNumber) {lv_textarea_set_accepted_chars(control,ui_adv_slider_is_float(window->GetSelectedObject())?"-.0123456789":"-0123456789");lv_textarea_set_max_length(control,24);}
+                const bool numericNumber=path=="/numericTextBox/min"||path=="/numericTextBox/max"||path=="/numericTextBox/value";
+                if(numericNumber) {lv_textarea_set_accepted_chars(control,Serialization::NumericTextBox::IsFloat(window->GetSelectedObject())?"-.0123456789":"-0123456789");lv_textarea_set_max_length(control,383);}
                 std::string text;
                 if (kind == Kind::Numbers)
                 {
                     for (const auto& number : value) { if (!text.empty()) text += ", "; text += number.dump(); }
                 }
                 else if (value.is_string()) text = value.get<std::string>();
-                else if (Color(path.substr(path.rfind('/') + 1)))
+                else if (Color(path.substr(path.rfind('/') + 1)) || path.rfind("/colorPicker/presets/",0)==0)
                 {
                     std::ostringstream stream;
-                    stream << '#' << std::hex << std::setfill('0') << std::setw(6) << (value.get<uint32_t>() & 0xffffff);
+                    const bool alpha=DashboardPath(path)&&(value.get<uint32_t>()>>24)!=255;
+                    stream << '#' << std::hex << std::setfill('0') << std::setw(alpha?8:6) << (value.get<uint32_t>() & (alpha?0xffffffffu:0xffffffu));
                     text = stream.str();
                 }
                 else if (path == "/advancedKeyboard/autocorrectThreshold")
@@ -551,6 +640,16 @@ class AdvancedProperties
                     text = display.str();
                 }
                 else text = value.dump();
+                if(DashboardPath(path)&&value.is_number()&&!Color(path.substr(path.rfind('/')+1))&&path.rfind("/colorPicker/presets/",0)!=0) {
+                    char formatted[384];
+                    if(lv_advanced_keyboard_format_numeric_value(value.get<double>(),formatted,sizeof formatted))text=formatted;
+                }
+                if(numericNumber) {
+                    char decimal[384];
+                    if(!lv_advanced_keyboard_format_numeric_value(value.get<double>(),decimal,sizeof decimal))
+                        throw std::invalid_argument("Could not display the numeric text box property");
+                    text=decimal;
+                }
                 const bool multiline = kind == Kind::Numbers || path == "/cal/yearList" ||
                     value.is_string() && (path.size() >= 5 && path.substr(path.size() - 5) == "/text") || text.find('\n') != std::string::npos;
                 if(sliderNumber && ui_adv_slider_is_float(window->GetSelectedObject())) {
@@ -565,11 +664,24 @@ class AdvancedProperties
             lv_obj_set_style_bg_color(control, lv_color_hex(EditorStyle::Input), LV_PART_MAIN);
             lv_obj_set_style_border_color(control, lv_color_hex(EditorStyle::Border), LV_PART_MAIN);
         }
-        Bind(control, window, path, kind, value, mask, std::move(choices));
+        Bind(control, window, path, kind, value, mask, std::move(choices),std::move(strings));
     }
 
     static json NewItem(const json& record, const std::string& key)
     {
+        if(key=="periods"&&record.contains("weeklySchedule"))return {{"days",31},{"start","08:00"},{"end","18:00"},{"enabled",true}};
+        if(key=="spans"&&record.contains("richText"))return {{"text","New text"},{"color",0xffe5e7ebu},{"size",0},{"underline",false},{"font",nullptr}};
+        if(key=="presets"&&record.contains("colorPicker"))return 0xff4caf50u;
+        if(key=="samples"&&record.contains("liveTrend")) {
+            const auto& samples=record.at("liveTrend").at("samples");
+            return {{"timestamp",samples.empty()?0ull:samples.back().at("timestamp").get<uint64_t>()+1000ull},{"value",record.at("liveTrend").value("value",0.0)}};
+        }
+        if((key=="events"&&record.contains("alarmList"))||(key=="options"&&record.contains("searchableList"))) {
+            const auto& values=record.at(key=="events"?"alarmList":"searchableList").at(key);
+            uint64_t id=1;for(const auto& value:values)id=(std::max<uint64_t>)(id,value.value("id",uint64_t(0))+1);
+            if(key=="events")return {{"id",id},{"timestamp",0},{"severity","info"},{"text","New event"},{"active",true},{"acknowledged",false}};
+            return {{"id",id},{"text","New item"},{"description",""},{"icon",""},{"disabled",false}};
+        }
         if (key == "labels" && record.contains("scale")) return "Label";
         if (key == "sections" && record.contains("scale")) return {{"min", 0}, {"max", 100}, {"styles", {
             {"Main", {{"arc_color", 0xffef4444u}, {"arc_width", 6}, {"line_color", 0xffef4444u}, {"line_width", 4}}},
@@ -755,6 +867,137 @@ class AdvancedProperties
         }, LV_EVENT_ALL, state);
     }
 
+    static void RichFont(PropertyWindow* window,lv_obj_t* parent,const std::string& path,const json& value)
+    {
+        auto* column=Column(parent);auto* caption=lv_label_create(column);lv_label_set_text(caption,"Span font");
+        auto* button=lv_button_create(column);lv_obj_set_width(button,LV_PCT(100));
+        auto* title=lv_label_create(button);std::string name="Inherited font";
+        std::string projectId;
+        for(const auto& entry:window->Fonts().ToJSON())
+            if(value==entry.at("font") || (value.is_object()&&value.value("projectFont",std::string{})==entry.at("id"))){name=entry.at("name");projectId=entry.at("id");break;}
+        lv_label_set_text(title,("Choose font: "+name).c_str());lv_obj_set_width(title,LV_PCT(100));lv_label_set_long_mode(title,LV_LABEL_LONG_MODE_WRAP);
+        struct Choice {PropertyWindow* window;lv_obj_t* object;std::string path,id;};
+        auto* choice=new Choice{window,window->GetSelectedObject(),path,projectId};
+        lv_obj_add_event_cb(button,[](lv_event_t* event){
+            auto* choice=static_cast<Choice*>(lv_event_get_user_data(event));
+            if(lv_event_get_code(event)==LV_EVENT_DELETE){delete choice;return;}
+            if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;
+            auto* window=choice->window;auto* object=choice->object;const auto path=choice->path;
+            if(!CommitPendingSliderEdit(window))return;
+            FontPicker::Options options;options.properties=window;options.target=object;options.owner=lv_event_get_target_obj(event);
+            options.currentProjectId=choice->id;options.defaultFont=lv_obj_get_style_text_font(object,LV_PART_MAIN);
+            options.currentFont=options.defaultFont;options.size=24;
+            if(!choice->id.empty()) {options.currentFont=window->Fonts().Get(choice->id);const auto& record=window->Fonts().Record(choice->id);options.size=record.value("conversion",json::object()).value("size",24);}
+            options.resolveSource=[window](const FontPicker::Selection& selection,const lv_font_t* font){return FontSources::Resolve(window,selection,font);};
+            options.apply=[window,object,path](const FontPicker::Selection& selection){
+                if(!lv_obj_is_valid(object)||window->GetSelectedObject()!=object)return;
+                EditorEdit::Scope edit;auto record=Serialization::ObjectSerializer::SerializeObject(object);
+                auto& span=record.at(json::json_pointer(path.substr(0,path.rfind('/'))));
+                if(selection.kind=="default"){span["font"]=nullptr;span["size"]=0;}
+                else {
+                    const auto id=window->Fonts().Add(selection.name,selection.font,selection.conversion);
+                    span["font"]={{"projectFont",id}};span["size"]=0;
+                }
+                Apply(window,object,record);
+                static_cast<ObjectUserData*>(lv_obj_get_user_data(object))->objectJson=Serialization::ObjectSerializer::SerializeObject(object);
+                Refresh(window,object);
+            };
+            FontPicker::Open(std::move(options));
+        },LV_EVENT_ALL,choice);
+    }
+
+    static void DashboardArray(PropertyWindow* window,lv_obj_t* parent,const std::string& path,const std::string& key,const json& value,const json& record)
+    {
+        const std::string title=key=="periods"?"Time periods":key=="options"?"Items":key=="events"?"Event history":key=="samples"?"Initial samples":key=="spans"?"Text spans":Name(key);
+        auto* group=Group(window,parent,path,title);
+        constexpr size_t pageSize=8;
+        auto& state=Serialization::WidgetData<EditorState>(window->GetSelectedObject());
+        const size_t pages=(std::max)(size_t(1),(value.size()+pageSize-1)/pageSize);
+        auto& page=state.pages[path];page=(std::min)(page,pages-1);
+        if(pages>1) {
+            auto* navigation=lv_obj_create(group);lv_obj_set_size(navigation,LV_PCT(100),40);lv_obj_set_flex_flow(navigation,LV_FLEX_FLOW_ROW);lv_obj_set_style_pad_all(navigation,2,0);
+            struct Page {PropertyWindow* window;lv_obj_t* object;std::string path;int delta;size_t pages;};
+            const auto control=[&](const char* text,int delta){
+                auto* button=lv_button_create(navigation);lv_obj_set_size(button,74,32);auto* label=lv_label_create(button);lv_label_set_text(label,text);lv_obj_center(label);
+                lv_obj_set_state(button,LV_STATE_DISABLED,(delta<0&&page==0)||(delta>0&&page+1>=pages));
+                lv_obj_add_event_cb(button,[](lv_event_t* event){auto* page=static_cast<Page*>(lv_event_get_user_data(event));if(lv_event_get_code(event)==LV_EVENT_DELETE){delete page;return;}if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;
+                    if(!CommitPendingSliderEdit(page->window))return;
+                    auto& current=Serialization::WidgetData<EditorState>(page->object).pages[page->path];
+                    if(page->delta<0&&current)--current;else if(page->delta>0&&current+1<page->pages)++current;
+                    Refresh(page->window,page->object);
+                },LV_EVENT_ALL,new Page{window,window->GetSelectedObject(),path,delta,pages});
+            };
+            control("Previous",-1);control("Next",1);
+            auto* count=lv_label_create(group);lv_label_set_text_fmt(count,"Page %u of %u (%u entries)",unsigned(page+1),unsigned(pages),unsigned(value.size()));
+        }
+        const auto end=(std::min)(value.size(),(page+1)*pageSize);
+        for(size_t index=page*pageSize;index<end;++index){
+            const auto itemPath=path+"/"+std::to_string(index);
+            const auto itemTitle=value[index].is_object()?value[index].value("text",key=="periods"?"Period "+std::to_string(index+1):"Entry "+std::to_string(index+1)):"Preset "+std::to_string(index+1);
+            auto* item=Group(window,group,itemPath,itemTitle.substr(0,48));
+            if(value[index].is_object()) {
+                for(const auto& field:value[index].items()) {
+                    const auto fieldPath=itemPath+"/"+field.key();
+                    if(field.key()=="font"&&key=="spans")RichFont(window,item,fieldPath,field.value());
+                    else if(field.key()=="days"&&key=="periods") {
+                        auto* days=Group(window,item,fieldPath,"Days of week");
+                        static const char* names[]={"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"};
+                        for(unsigned day=0;day<7;++day)Field(window,days,fieldPath,names[day],(field.value().get<unsigned>()&(1u<<day))!=0,Kind::Flag,1u<<day);
+                    }
+                    else if(field.key()=="size"&&key=="spans") {
+                        if(!value[index].value("font",json{}).is_null())EditorStyle::Help(item,"Use Choose font to set the selected font's pixel size.");
+                        else Field(window,item,fieldPath,"Font size (px)",field.value());
+                    }
+                    else {
+                        std::string caption=field.key()=="id"?"Item ID":field.key()=="timestamp"?"Timestamp (ms)":field.key()=="start"?"Start time (HH:mm)":field.key()=="end"?"End time (HH:mm)":Name(field.key());
+                        Field(window,item,fieldPath,caption,field.value());
+                    }
+                }
+            }else Field(window,item,itemPath,"Color",value[index]);
+            Action(window,item,key=="periods"?"Remove period":key=="spans"?"Remove span":"Remove entry",itemPath,Kind::Remove);
+        }
+        Action(window,group,key=="periods"?"Add period":key=="spans"?"Add text span":key=="events"?"Add event":key=="samples"?"Add sample":key=="presets"?"Add preset":"Add item",path,Kind::Add,NewItem(record,key));
+    }
+
+    static bool DashboardControls(PropertyWindow* window,lv_obj_t* parent,const std::string& type,const json& value,const json& record)
+    {
+        std::vector<std::pair<const char*,const char*>> fields;
+        std::vector<const char*> arrays;
+        const char* help=nullptr;
+        if(type=="weeklySchedule") {
+            help="Choose the enabled days and a start/end time for each period. Overnight periods end on the following day. Add or remove periods here or in F6. Firmware uses the stored schedule to control your device.";
+            fields={{"title","Title"},{"enabled","Schedule enabled"},{"maxPeriods","Maximum periods"}};arrays={"periods"};
+        }else if(type=="telemetryCard") {
+            help="Bind a Float variable to Value. A new value marks the reading as received; Stale after controls when its status changes. Disable Has sample to preview the no-data state.";
+            fields={{"title","Title"},{"unit","Unit"},{"precision","Decimal places"},{"value","Value"},{"hasSample","Has sample"},{"showStatus","Show status"},{"staleAfterMs","Stale after (ms; 0 disables)"},{"criticalLow","Critical low"},{"warningLow","Warning low"},{"warningHigh","Warning high"},{"criticalHigh","Critical high"}};
+        }else if(type=="liveTrend") {
+            help="Timestamped samples use monotonic milliseconds. Bind a Float value to append readings. Capacity bounds storage; choose a history window in F6. Initial samples are optional preview data.";
+            fields={{"title","Title"},{"unit","Unit"},{"min","Minimum"},{"max","Maximum"},{"capacity","Sample capacity"},{"historySeconds","History window"},{"value","Latest value"},{"showThresholds","Show threshold bands"},{"thresholdLow","Low threshold"},{"thresholdHigh","High threshold"}};arrays={"samples"};
+        }else if(type=="alarmList") {
+            help="Events have stable IDs, timestamps and severity. Select a row and acknowledge it in F6. Filters retain the underlying history. Capacity limits the retained events.";
+            fields={{"title","Title"},{"capacity","History capacity"},{"filter","Show events"},{"selected","Selected event ID"}};arrays={"events"};
+        }else if(type=="countdownTimer") {
+            help="Set the initial duration in seconds. In F6, use the hour/minute/second wheels and Start, Pause or Reset. Completion emits Ready. Timers are paused while editing the design.";
+            fields={{"title","Title"},{"duration","Duration (seconds)"},{"remaining","Time remaining (seconds)"},{"running","Running on start"},{"showHours","Show hours"},{"disabled","Disabled"}};
+        }else if(type=="searchableList") {
+            help="Add items with unique IDs. Search matches captions and descriptions. Multiple selection retains stable IDs even when filtered. Only the visible rows are allocated; the inspector pages large item lists.";
+            fields={{"title","Title"},{"query","Search text"},{"multiple","Allow multiple selection"},{"visibleRows","Visible rows"}};arrays={"options"};
+        }else if(type=="colorPicker") {
+            help="Use RGB or HSV sliders, hex input, or presets in F6. Properties use #RRGGBB or #AARRGGBB; the live picker's alpha hex input uses #RRGGBBAA. Bind Color as an integer ARGB value.";
+            fields={{"color","Color"},{"format","Color model"},{"showAlpha","Allow transparency"},{"disabled","Disabled"}};arrays={"presets"};
+        }else if(type=="richText") {
+            help="Each text span can have its own font, size, color and underline. Choose font opens the preview picker. Inherited spans follow the widget font. Color fields use #RRGGBB or #AARRGGBB. Add line breaks directly in span text.";
+            fields={{"align","Text alignment"},{"wrap","Wrap text"}};arrays={"spans"};
+        }else return false;
+        auto& state=Serialization::WidgetData<EditorState>(window->GetSelectedObject());
+        if(!state.dashboardDefaults){for(const auto* key:arrays){state.expanded.insert("/"+type+"/"+key);state.expanded.insert("/"+type+"/"+key+"/0");}state.dashboardDefaults=true;}
+        EditorStyle::Help(parent,help);
+        for(const auto& field:fields)if(value.contains(field.first))Field(window,parent,"/"+type+"/"+field.first,field.second,value.at(field.first));
+        if(type=="searchableList")Field(window,parent,"/searchableList/selected","Selected item IDs (comma-separated)",value.at("selected"),Kind::Numbers);
+        for(const auto* key:arrays)if(value.contains(key))DashboardArray(window,parent,"/"+type+"/"+key,key,value.at(key),record);
+        return true;
+    }
+
     static void Build(PropertyWindow* window, lv_obj_t* parent, const std::string& path, const std::string& key,
                       const json& value, const json& record)
     {
@@ -871,15 +1114,15 @@ class AdvancedProperties
     }
 
 public:
-    // Flush the new slider's range drafts before selection, save, export or
-    // F6 changes context. Other widgets retain their existing edit behavior.
+    // Flush numeric property drafts before selection, save, export or F6.
     static bool CommitPendingSliderEdit(PropertyWindow* window)
     {
         if(!window || window->Drawing())return true;
         auto* selected=window->GetSelectedObject();
         if(!selected || !lv_obj_is_valid(selected))return true;
         const auto* kind=Serialization::AdvancedControls::Type(selected);
-        if(!kind || std::string(kind)!="advancedSlider")return true;
+        if((!kind || std::string(kind)!="advancedSlider") && !Serialization::NumericTextBox::Type(selected)&&
+            !Serialization::ControlWidgets::Type(selected)&&!Serialization::DataWidgets::Type(selected))return true;
         std::vector<lv_obj_t*> pending;
         const auto visit=[&](const auto& self,lv_obj_t* current)->void {
             if(lv_obj_has_class(current,&lv_textarea_class))
@@ -888,7 +1131,7 @@ public:
                     if(lv_event_dsc_get_cb(descriptor)!=Event)continue;
                     auto* binding=static_cast<Binding*>(lv_event_dsc_get_user_data(descriptor));
                     if(binding->object==selected && binding->pending && !binding->committing &&
-                        (binding->path=="/advancedSlider/min"||binding->path=="/advancedSlider/max"||binding->path=="/advancedSlider/tick"))pending.push_back(current);
+                        (binding->path=="/advancedSlider/min"||binding->path=="/advancedSlider/max"||binding->path=="/advancedSlider/tick"||binding->path=="/numericTextBox/min"||binding->path=="/numericTextBox/max"||binding->path=="/numericTextBox/value"||DashboardPath(binding->path)))pending.push_back(current);
                 }
             for(uint32_t index=0;index<lv_obj_get_child_count(current);++index)self(self,lv_obj_get_child(current,index));
         };
@@ -1105,7 +1348,7 @@ public:
     static bool Supports(lv_obj_t* object)
     {
         const auto* type = lv_obj_get_class(object);
-        return Serialization::AdvancedControls::Type(object) || Serialization::AdvancedKeyboard::Type(object) || Serialization::CodeWidgets::Type(object) || Serialization::ExtendedWidgets::Type(object) || type == &lv_calendar_class || type == &lv_canvas_class || type == &lv_buttonmatrix_class;
+        return Serialization::ControlWidgets::Type(object)||Serialization::DataWidgets::Type(object)||Serialization::NumericTextBox::Type(object) || Serialization::AdvancedControls::Type(object) || Serialization::AdvancedKeyboard::Type(object) || Serialization::CodeWidgets::Type(object) || Serialization::ExtendedWidgets::Type(object) || type == &lv_calendar_class || type == &lv_canvas_class || type == &lv_buttonmatrix_class;
     }
 
     static void Update(PropertyWindow* window, const json& record)
@@ -1121,6 +1364,7 @@ public:
         if(record.contains("clock"))EditorStyle::Help(content,"Updates every 30 seconds using the device's local clock. Uses the current font by default. Enable the compact clock font to use a small built-in font containing only clock characters. Dates use YYYY-MM-DD.");
         if(record.contains("timePicker"))EditorStyle::Help(content,"Click the compact time field in F6 to open the wheel picker. Choose a time and press Done to apply it; Cancel or Escape keeps the previous value. Enter the saved time as HH:mm (00:00 to 23:59). Changing the minute interval rounds down to the nearest available minute.");
         if(record.contains("advancedSlider"))EditorStyle::Help(content,"Choose Integer for whole numbers or Float for decimal ranges and increments. Decimal places controls the readout and available precision. Values snap to ticks starting at Minimum; Maximum is always selectable. Press Enter or leave a range/tick field to apply it.");
+        if(record.contains("numericTextBox"))EditorStyle::Help(content,"Opens the numeric Advanced Keyboard when edited in F6 or on the device. Integer accepts whole numbers; Float also accepts a decimal point. Negative values are allowed when Minimum is below zero. Enter or leaving the field commits a value within the inclusive limits; invalid entries restore the previous value. Press Enter to apply numeric properties. Set whole-number limits and value before switching to Integer.");
         if (record.contains("datePicker"))
         {
             auto* hint = lv_label_create(content);
@@ -1131,6 +1375,13 @@ public:
         for (const auto& section : record.items())
         {
             if (section.key() == "base" || !section.value().is_object()) continue;
+            if(DashboardControls(window,content,section.key(),section.value(),record))continue;
+            if(section.key()=="numericTextBox") {
+                Field(window,content,"/numericTextBox/numberType","Value type",section.value().value("numberType",std::string("integer")));
+                for(const auto& option:std::vector<std::pair<const char*,const char*>>{{"min","Minimum"},{"max","Maximum"},{"value","Value"},{"placeholder","Placeholder"},{"disabled","Disabled"}})
+                    if(section.value().contains(option.first))Field(window,content,"/numericTextBox/"+std::string(option.first),option.second,section.value().at(option.first));
+                continue;
+            }
             if(section.key()=="advancedSlider") {
                 const bool floating=section.value().value("numberType",std::string("integer"))=="float";
                 Field(window,content,"/advancedSlider/numberType","Value type",section.value().value("numberType",std::string("integer")));

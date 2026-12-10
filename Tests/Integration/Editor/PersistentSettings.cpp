@@ -64,6 +64,65 @@ void Connect(UI& editor,int oid,const char* key,SdlSimulator& simulator)
     Input::Replace(Field("Setting key"),key,simulator);Click("Connect setting",simulator);Input::Drain(simulator);
 }
 json Variables(UI& editor){return editor.ProjectDocument().at("variables");}
+
+void AdvancedSliderSettings(UI& editor,SdlSimulator& simulator,const std::filesystem::path& outputDirectory)
+{
+    std::cout<<"Persistent settings: Advanced Slider integer and float connections"<<std::endl;
+    const json integer={{"min",0},{"max",100},{"tick",1},{"value",42}};
+    const json floating={{"numberType","float"},{"decimalPlaces",2},{"min",-1.0},{"max",1.0},{"tick",0.25},{"value",-0.5}};
+    auto integerPeer=integer;integerPeer["value"]=13;
+    auto floatPeer=floating;floatPeer["value"]=0.75;
+    editor.ApplyDocument({{"formatVersion",2},{"lvglVersion","9.6.0"},{"canvas",{{"width",480},{"height",320}}},
+        {"variables",json::array()},{"obj",json::array({Widget(0,"Level","advancedSlider",integer),
+            Widget(1,"Level peer","advancedSlider",integerPeer),Widget(2,"Gain","advancedSlider",floating),
+            Widget(3,"Gain peer","advancedSlider",floatPeer)})}});
+    Connect(editor,0,"display/level",simulator);
+    auto variables=Variables(editor);
+    Input::Require(variables.size()==1&&variables[0].at("var").at("default")==42,
+        "Integer Advanced Slider did not capture its authored value");
+    Input::Require(variables[0].at("var").at("persistentSetting").at("type")=="int64"&&
+        variables[0].at("var").at("bindings")[0].at("property")=="/advancedSlider/value",
+        "Integer Advanced Slider did not choose its value and integer storage");
+    Connect(editor,1,"display/level",simulator);
+    Input::Require(Variables(editor).size()==1&&Variables(editor)[0].at("var").at("bindings").size()==2&&
+        Variables(editor)[0].at("var").at("default")==42,"Integer slider peers did not share one setting/default");
+
+    const auto beforeMismatch=editor.ProjectDocument();
+    Connect(editor,2,"display/level",simulator);
+    Input::Require(editor.ProjectDocument()==beforeMismatch,"Float slider silently converted a shared integer setting");
+    auto* types=Field("Value type",&lv_dropdown_class);
+    Input::Require(lv_dropdown_get_option_count(types)==1&&lv_dropdown_get_option_index(types,"double")==0,
+        "Float slider offers a persistent type that would truncate decimal values");
+    Connect(editor,2,"display/gain",simulator);
+    variables=Variables(editor);
+    Input::Require(variables.size()==2&&variables[1].at("var").at("persistentSetting").at("type")=="double"&&
+        variables[1].at("var").at("default")==-0.5,"Float slider did not preserve its fractional default in double storage");
+    Choose("Save changes","After a short delay",simulator);
+    Input::Replace(Field("Delay (milliseconds)"),"350",simulator);Click("Connect setting",simulator);Input::Drain(simulator);
+    Connect(editor,3,"display/gain",simulator);
+    variables=Variables(editor);
+    Input::Require(variables.size()==2&&variables[1].at("var").at("bindings").size()==2&&
+        variables[1].at("var").at("default")==-0.5,"Float slider peers did not retain a shared fractional default");
+    Input::Require(variables[1].at("var").at("persistentSetting").at("save")=="debounced"&&
+        variables[1].at("var").at("persistentSetting").at("debounceMs")==350,
+        "Float slider peer lost the setting save policy");
+    const auto connected=editor.ProjectDocument();
+    const auto protobuf=Serialization::Protobuf::Encode(Serialization::EntityKind::Project,"project",connected);
+    Input::Require(Serialization::Protobuf::Decode(protobuf).data==connected,"Protobuf lost Advanced Slider setting bindings");
+    Input::Require(Serialization::Xml::Decode(Serialization::Xml::Encode(Serialization::EntityKind::Project,"project",connected)).data==connected,
+        "XML lost Advanced Slider setting bindings");
+    editor.ApplyDocument(json::parse(connected.dump()));Select(editor,2,simulator);
+    Input::Require(Variables(editor)==variables&&std::string(lv_textarea_get_text(Field("Setting key")))=="display/gain"&&
+        std::string(lv_textarea_get_text(Field("Delay (milliseconds)")))=="350",
+        "Reload did not restore the float slider setting controls");
+    Input::Click(Enabled(Section()),simulator);Click("Remove connection",simulator);Input::Drain(simulator);
+    Input::Require(Variables(editor).size()==2&&Variables(editor)[1].at("var").at("bindings").size()==1,
+        "Disconnecting one float slider removed its peer's persistent setting");
+    Input::Require(editor.Undo(),"Advanced Slider setting disconnect cannot be undone");Input::Drain(simulator);
+    Input::Require(editor.ProjectDocument()==connected,"Undo did not restore Advanced Slider persistent settings");
+    {std::ofstream output(outputDirectory/"advanced-slider-persistent-settings-editor.json");output<<connected.dump(2);
+        Input::Require(bool(output),"Could not write Advanced Slider settings fixture");}
+}
 }
 
 void CheckPersistentSettingsEditor(UI& editor,SdlSimulator& simulator,const std::filesystem::path& outputDirectory)
@@ -140,4 +199,5 @@ void CheckPersistentSettingsEditor(UI& editor,SdlSimulator& simulator,const std:
     Input::Drain(simulator);auto* renderer=static_cast<SDL_Renderer*>(lv_sdl_window_get_renderer(lv_display_get_default()));
     if(auto* image=SDL_RenderReadPixels(renderer,nullptr)){SDL_SaveBMP(image,(outputDirectory/"persistent-settings-editor.bmp").u8string().c_str());SDL_DestroySurface(image);}
     std::cout<<"Persistent settings: shared widgets, physical typing, invalid drafts, detach, undo/redo, policy controls and JSON/protobuf/XML passed\n";
+    AdvancedSliderSettings(editor,simulator,outputDirectory);
 }

@@ -1,0 +1,6 @@
+#pragma once
+#include <string>
+namespace CGeneration {
+inline std::string ControlWidgetsSource() { return R"PF_CONTROL(@CONTROL_WIDGETS_SOURCE@)PF_CONTROL"; }
+inline std::string DataWidgetsSource() { return R"PF_DATA(@DATA_WIDGETS_SOURCE@)PF_DATA"; }
+}

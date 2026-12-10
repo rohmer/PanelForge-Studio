@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>Live Trend Chart</title>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <polyline points="3,3 3,28 30,28" fill="none" stroke="#D6E5F5" stroke-width="1.7"/>
+  <path d="M5 10L29 10" fill="none" stroke="#8FA8C4" stroke-width="1.1"/>
+  <path d="M5 20L29 20" fill="none" stroke="#8FA8C4" stroke-width="1.1"/>
+  <polyline points="6,23 11,17 16,21 22,9 28,5" fill="none" stroke="#45D6B3" stroke-width="2.1"/>
+  <circle cx="28" cy="5" r="2" fill="#65AFFF" stroke="#65AFFF" stroke-width="1"/>
+</g>
+</svg>

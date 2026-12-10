@@ -72,8 +72,9 @@ void Paint(lv_event_t* event) {
     }
 }
 }
-const Icon* Widget(int id) { return id >= 0 && id < 45 ? &catalog[id] : nullptr; }
-const Icon* Preset(int id) { return id >= 0 && id < 49 ? &catalog[45+id] : nullptr; }
+static constexpr int WidgetCount = 54;
+const Icon* Widget(int id) { return id >= 0 && id < WidgetCount ? &catalog[id] : nullptr; }
+const Icon* Preset(int id) { return id >= 0 && id < 49 ? &catalog[WidgetCount+id] : nullptr; }
 const Icon* At(size_t index) { return index < Count() ? &catalog[index] : nullptr; }
 size_t Count() { return sizeof(catalog) / sizeof(catalog[0]); }
 size_t ActionCount() { return sizeof(actionCatalog) / sizeof(actionCatalog[0]); }
@@ -126,7 +127,8 @@ const Icon* ForObject(lv_obj_t* object) {
         {"spinbox",23}, {"switch",24}, {"table",25}, {"tabview",26},
         {"textarea",27}, {"tileview",28}, {"window",29}, {"textBox",30},
         {"layerView",31}, {"barcode",32}, {"qrcode",33}, {"advancedKeyboard",34},
-        {"radioGroup",35}, {"checkboxButton",36}, {"labeledCheckbox",37}, {"datePicker",38}, {"menu",39}, {"clock",40}, {"timePicker",43}, {"advancedSlider",44}
+        {"radioGroup",35}, {"checkboxButton",36}, {"labeledCheckbox",37}, {"datePicker",38}, {"menu",39}, {"clock",40}, {"timePicker",43}, {"advancedSlider",44}, {"numericTextBox",45},
+        {"weeklySchedule",46},{"telemetryCard",47},{"liveTrend",48},{"alarmList",49},{"countdownTimer",50},{"searchableList",51},{"colorPicker",52},{"richText",53}
     };
     if (type) for (const auto& kind : kinds)
         if (std::strcmp(type, kind.type) == 0) return Widget(kind.id);

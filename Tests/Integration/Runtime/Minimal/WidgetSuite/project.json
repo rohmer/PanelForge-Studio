@@ -1,0 +1,429 @@
+{
+  "formatVersion": 2,
+  "runtimeTarget": "9.6",
+  "variables": [
+    {
+      "var": {
+        "name": "schedule",
+        "dataType": 0,
+        "default": "31,480,1080,1",
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 1,
+            "property": "/weeklySchedule/schedule",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "enabled",
+        "dataType": 2,
+        "default": true,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 1,
+            "property": "/weeklySchedule/enabled",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "sensor",
+        "dataType": 3,
+        "default": 1.25,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 2,
+            "property": "/telemetryCard/value",
+            "direction": "to-widget"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "sample",
+        "dataType": 3,
+        "default": 2.5,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 3,
+            "property": "/liveTrend/value",
+            "direction": "to-widget"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "history",
+        "dataType": 1,
+        "default": 300,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 3,
+            "property": "/liveTrend/historySeconds",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "alarm",
+        "dataType": 1,
+        "default": 200,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 4,
+            "property": "/alarmList/selected",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "duration",
+        "dataType": 1,
+        "default": 300,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 5,
+            "property": "/countdownTimer/duration",
+            "direction": "two-way"
+          }
+        ],
+        "persistentSetting": {
+          "provider": "esp-os",
+          "store": "default",
+          "key": "duration",
+          "type": "int64",
+          "save": "on-edit"
+        }
+      }
+    },
+    {
+      "var": {
+        "name": "remaining",
+        "dataType": 1,
+        "default": 300,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 5,
+            "property": "/countdownTimer/remaining",
+            "direction": "two-way"
+          }
+        ],
+        "code": {
+          "cType": "int16_t"
+        }
+      }
+    },
+    {
+      "var": {
+        "name": "running",
+        "dataType": 2,
+        "default": false,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 5,
+            "property": "/countdownTimer/running",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "selected",
+        "dataType": 1,
+        "default": 10,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 6,
+            "property": "/searchableList/selectedId",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "query",
+        "dataType": 0,
+        "default": "",
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 6,
+            "property": "/searchableList/query",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "color",
+        "dataType": 1,
+        "default": 4283215696,
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 7,
+            "property": "/colorPicker/color",
+            "direction": "two-way"
+          }
+        ]
+      }
+    },
+    {
+      "var": {
+        "name": "rich",
+        "dataType": 0,
+        "default": "Status: ready",
+        "history": 2,
+        "bindings": [
+          {
+            "oid": 8,
+            "property": "/richText/text",
+            "direction": "two-way"
+          }
+        ]
+      }
+    }
+  ],
+  "screens": [
+    {
+      "name": "Controls",
+      "canvas": {
+        "width": 800,
+        "height": 600
+      },
+      "obj": [
+        {
+          "oid": 1,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "weeklySchedule": {
+            "periods": [
+              {
+                "days": 31,
+                "start": "08:00",
+                "end": "18:00",
+                "enabled": true
+              }
+            ]
+          }
+        },
+        {
+          "oid": 2,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "telemetryCard": {
+            "value": 1.25,
+            "hasSample": true
+          }
+        },
+        {
+          "oid": 3,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "liveTrend": {
+            "samples": [
+              {
+                "timestamp": 5000000000000,
+                "value": 1.5
+              },
+              {
+                "timestamp": 5000000001000,
+                "value": 2.5
+              }
+            ],
+            "value": 2.5
+          }
+        },
+        {
+          "oid": 4,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "alarmList": {
+            "events": [
+              {
+                "id": 200,
+                "timestamp": 5000000000000,
+                "severity": "critical",
+                "text": "High temperature",
+                "active": true,
+                "acknowledged": false
+              }
+            ],
+            "selected": 200
+          }
+        },
+        {
+          "oid": 5,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "countdownTimer": {
+            "duration": 300,
+            "remaining": 300
+          }
+        },
+        {
+          "oid": 6,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "searchableList": {
+            "options": [
+              {
+                "id": 10,
+                "text": "First"
+              },
+              {
+                "id": 30,
+                "text": "Second"
+              },
+              {
+                "id": 90,
+                "text": "Disabled",
+                "disabled": true
+              }
+            ],
+            "selected": [
+              10
+            ]
+          }
+        },
+        {
+          "oid": 7,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "colorPicker": {
+            "color": 4283215696
+          }
+        },
+        {
+          "oid": 8,
+          "par": -1,
+          "base": {
+            "nativeStyles": [
+              {
+                "selector": 0,
+                "values": {
+                  "layout": 0,
+                  "flex_flow": 0
+                }
+              }
+            ]
+          },
+          "richText": {
+            "spans": [
+              {
+                "text": "Status: "
+              },
+              {
+                "text": "ready",
+                "size": 18,
+                "underline": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Away",
+      "canvas": {
+        "width": 800,
+        "height": 600
+      },
+      "obj": []
+    }
+  ]
+}

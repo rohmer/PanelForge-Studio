@@ -436,6 +436,99 @@ static const Primitive geometry44[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.4f, {29.0f, 24.0f, 29.0f, 27.0f, 0.0f, 0.0f}},
 };
 static const Primitive geometry45[] = {
+    {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {2.0f, 5.0f, 28.0f, 22.0f, 4.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.6f, {5.0f, 16.0f, 9.0f, 16.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {12.0f, 12.0f, 14.0f, 10.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {14.0f, 10.0f, 14.0f, 21.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {18.0f, 12.0f, 20.0f, 10.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {20.0f, 10.0f, 23.0f, 10.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {23.0f, 10.0f, 25.0f, 12.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {25.0f, 12.0f, 25.0f, 14.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {25.0f, 14.0f, 18.0f, 21.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {18.0f, 21.0f, 25.0f, 21.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 1.4f, {28.0f, 10.0f, 28.0f, 22.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry46[] = {
+    {Shape::Rect, Tone::Primary, Tone::None, 1.7f, {2.0f, 5.0f, 28.0f, 25.0f, 3.0f, 0.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 1.6f, {2.0f, 12.0f, 30.0f, 12.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.0f, {9.0f, 2.0f, 9.0f, 8.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.0f, {23.0f, 2.0f, 23.0f, 8.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {7.0f, 17.0f, 13.0f, 17.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {7.0f, 22.0f, 15.0f, 22.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::Accent, Tone::None, 1.7f, {23.0f, 22.0f, 6.0f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Primary, Tone::None, 1.6f, {23.0f, 18.0f, 23.0f, 22.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Primary, Tone::None, 1.6f, {23.0f, 22.0f, 26.0f, 24.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry47[] = {
+    {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {2.0f, 4.0f, 28.0f, 24.0f, 4.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {6.0f, 9.0f, 16.0f, 9.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.0f, {7.0f, 15.0f, 10.0f, 12.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.0f, {10.0f, 12.0f, 10.0f, 22.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {15.0f, 14.0f, 18.0f, 12.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {18.0f, 12.0f, 21.0f, 14.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {21.0f, 14.0f, 21.0f, 17.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {21.0f, 17.0f, 15.0f, 22.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {15.0f, 22.0f, 22.0f, 22.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::None, Tone::Blue, 0.0f, {26.0f, 9.0f, 1.7f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {25.0f, 20.0f, 27.0f, 20.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry48[] = {
+    {Shape::Line, Tone::Primary, Tone::None, 1.7f, {3.0f, 3.0f, 3.0f, 28.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Primary, Tone::None, 1.7f, {3.0f, 28.0f, 30.0f, 28.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.1f, {5.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.1f, {5.0f, 20.0f, 29.0f, 20.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.1f, {6.0f, 23.0f, 11.0f, 17.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.1f, {11.0f, 17.0f, 16.0f, 21.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.1f, {16.0f, 21.0f, 22.0f, 9.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.1f, {22.0f, 9.0f, 28.0f, 5.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::Blue, Tone::Blue, 1.0f, {28.0f, 5.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry49[] = {
+    {Shape::Rect, Tone::Primary, Tone::None, 1.7f, {2.0f, 3.0f, 28.0f, 27.0f, 3.0f, 0.0f}},
+    {Shape::Triangle, Tone::None, Tone::Accent, 0.0f, {8.0f, 7.0f, 4.0f, 14.0f, 12.0f, 14.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 1.8f, {16.0f, 10.0f, 26.0f, 10.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::None, Tone::Muted, 0.0f, {8.0f, 20.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Primary, Tone::None, 1.7f, {15.0f, 20.0f, 26.0f, 20.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.4f, {15.0f, 25.0f, 23.0f, 25.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry50[] = {
+    {Shape::Circle, Tone::Primary, Tone::None, 1.8f, {16.0f, 19.0f, 11.0f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 2.0f, {12.0f, 3.0f, 20.0f, 3.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 1.8f, {16.0f, 3.0f, 16.0f, 7.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.6f, {25.0f, 7.0f, 28.0f, 10.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.1f, {16.0f, 11.0f, 16.0f, 19.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.1f, {16.0f, 19.0f, 11.0f, 23.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::None, Tone::Accent, 0.0f, {16.0f, 19.0f, 1.3f, 0.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry51[] = {
+    {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {2.0f, 2.0f, 28.0f, 28.0f, 3.0f, 0.0f}},
+    {Shape::Circle, Tone::Blue, Tone::None, 1.8f, {11.0f, 10.0f, 4.0f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 1.8f, {14.0f, 13.0f, 18.0f, 16.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {7.0f, 21.0f, 25.0f, 21.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {7.0f, 26.0f, 21.0f, 26.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {22.0f, 8.0f, 26.0f, 8.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {22.0f, 12.0f, 26.0f, 12.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry52[] = {
+    {Shape::Circle, Tone::Primary, Tone::None, 1.6f, {12.0f, 10.0f, 7.0f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::None, Tone::Accent, 0.0f, {8.0f, 10.0f, 2.5f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::None, Tone::Blue, 0.0f, {15.0f, 7.0f, 2.5f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::None, Tone::Muted, 0.0f, {15.0f, 13.0f, 2.5f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Primary, Tone::None, 1.6f, {3.0f, 23.0f, 29.0f, 23.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Primary, Tone::None, 1.6f, {3.0f, 29.0f, 29.0f, 29.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::Accent, Tone::Accent, 1.0f, {12.0f, 23.0f, 2.4f, 0.0f, 0.0f, 0.0f}},
+    {Shape::Circle, Tone::Blue, Tone::Blue, 1.0f, {23.0f, 29.0f, 2.4f, 0.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry53[] = {
+    {Shape::Line, Tone::Primary, Tone::None, 2.0f, {3.0f, 22.0f, 9.0f, 5.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Primary, Tone::None, 2.0f, {9.0f, 5.0f, 15.0f, 22.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 1.8f, {5.0f, 16.0f, 13.0f, 16.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 2.5f, {19.0f, 9.0f, 29.0f, 9.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Blue, Tone::None, 2.0f, {24.0f, 9.0f, 24.0f, 22.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Muted, Tone::None, 1.5f, {3.0f, 28.0f, 16.0f, 28.0f, 0.0f, 0.0f}},
+    {Shape::Line, Tone::Accent, Tone::None, 2.0f, {20.0f, 28.0f, 29.0f, 28.0f, 0.0f, 0.0f}},
+};
+static const Primitive geometry54[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 3.0f, 26.0f, 26.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 4.0f, 24.0f, 6.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {7.0f, 7.0f, 17.0f, 7.0f, 0.0f, 0.0f}},
@@ -451,7 +544,7 @@ static const Primitive geometry45[] = {
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {22.0f, 24.5f, 24.0f, 26.5f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {24.0f, 26.5f, 26.0f, 24.5f, 0.0f, 0.0f}},
 };
-static const Primitive geometry46[] = {
+static const Primitive geometry55[] = {
     {Shape::Triangle, Tone::None, Tone::Blue, 0.0f, {16.0f, 3.0f, 29.0f, 28.0f, 3.0f, 28.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {16.0f, 3.0f, 29.0f, 28.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {29.0f, 28.0f, 3.0f, 28.0f, 0.0f, 0.0f}},
@@ -459,13 +552,13 @@ static const Primitive geometry46[] = {
     {Shape::Line, Tone::Primary, Tone::None, 2.0f, {16.0f, 11.0f, 16.0f, 18.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Primary, 1.6f, {16.0f, 23.0f, 1.2f, 0.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry47[] = {
+static const Primitive geometry56[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 11.0f, 25.0f, 13.0f, 6.5f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 2.0f, {8.0f, 17.5f, 18.0f, 17.5f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::Accent, Tone::Blue, 1.8f, {24.0f, 9.0f, 5.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Primary, 1.6f, {24.0f, 9.0f, 1.0f, 0.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry48[] = {
+static const Primitive geometry57[] = {
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {3.0f, 16.0f, 6.0f, 13.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {6.0f, 13.0f, 9.0f, 16.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.6f, {4.0f, 16.0f, 4.0f, 21.0f, 0.0f, 0.0f}},
@@ -479,13 +572,13 @@ static const Primitive geometry48[] = {
     {Shape::Circle, Tone::None, Tone::Accent, 1.6f, {28.0f, 17.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {26.0f, 23.0f, 29.0f, 23.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry49[] = {
+static const Primitive geometry58[] = {
     {Shape::Rect, Tone::Accent, Tone::Blue, 1.8f, {3.0f, 8.0f, 23.0f, 15.0f, 4.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 2.0f, {8.0f, 15.5f, 19.0f, 15.5f, 0.0f, 0.0f}},
     {Shape::Triangle, Tone::None, Tone::Primary, 0.0f, {20.0f, 18.0f, 29.0f, 24.0f, 24.0f, 26.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {24.0f, 25.0f, 26.0f, 29.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry50[] = {
+static const Primitive geometry59[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 9.0f, 26.0f, 14.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 10.0f, 7.0f, 12.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {12.0f, 10.0f, 12.0f, 22.0f, 0.0f, 0.0f}},
@@ -494,7 +587,7 @@ static const Primitive geometry50[] = {
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {15.0f, 16.0f, 17.0f, 16.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {23.0f, 16.0f, 26.0f, 16.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry51[] = {
+static const Primitive geometry60[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {5.0f, 3.0f, 22.0f, 26.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {6.0f, 4.0f, 20.0f, 10.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.6f, {8.0f, 12.0f, 12.0f, 7.0f, 0.0f, 0.0f}},
@@ -506,7 +599,7 @@ static const Primitive geometry51[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {8.0f, 22.0f, 18.0f, 22.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {19.0f, 25.5f, 23.0f, 25.5f, 0.0f, 0.0f}},
 };
-static const Primitive geometry52[] = {
+static const Primitive geometry61[] = {
     {Shape::Rect, Tone::Muted, Tone::None, 1.6f, {3.0f, 8.0f, 3.0f, 14.0f, 1.0f, 0.0f}},
     {Shape::Rect, Tone::Muted, Tone::None, 1.6f, {26.0f, 8.0f, 3.0f, 14.0f, 1.0f, 0.0f}},
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {6.0f, 4.0f, 20.0f, 21.0f, 3.0f, 0.0f}},
@@ -521,12 +614,12 @@ static const Primitive geometry52[] = {
     {Shape::Circle, Tone::None, Tone::Muted, 1.6f, {16.0f, 29.0f, 1.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Muted, 1.6f, {20.0f, 29.0f, 1.0f, 0.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry53[] = {
+static const Primitive geometry62[] = {
     {Shape::Circle, Tone::Primary, Tone::None, 1.8f, {16.0f, 16.0f, 12.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {11.0f, 11.0f, 21.0f, 21.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {21.0f, 11.0f, 11.0f, 21.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry54[] = {
+static const Primitive geometry63[] = {
     {Shape::Rect, Tone::Accent, Tone::Blue, 1.8f, {3.0f, 3.0f, 26.0f, 7.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {7.0f, 6.5f, 17.0f, 6.5f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.6f, {23.0f, 5.0f, 25.0f, 7.0f, 0.0f, 0.0f}},
@@ -537,7 +630,7 @@ static const Primitive geometry54[] = {
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {16.0f, 11.0f, 16.0f, 13.0f, 0.0f, 0.0f}},
     {Shape::Triangle, Tone::None, Tone::Accent, 0.0f, {13.0f, 12.0f, 19.0f, 12.0f, 16.0f, 15.0f}},
 };
-static const Primitive geometry55[] = {
+static const Primitive geometry64[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 3.0f, 26.0f, 8.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {7.0f, 7.0f, 18.0f, 7.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {23.0f, 6.0f, 25.0f, 8.0f, 0.0f, 0.0f}},
@@ -548,7 +641,7 @@ static const Primitive geometry55[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {13.0f, 22.0f, 24.0f, 22.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {13.0f, 26.0f, 20.0f, 26.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry56[] = {
+static const Primitive geometry65[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {5.0f, 3.0f, 22.0f, 26.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {6.0f, 4.0f, 20.0f, 6.0f, 1.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {5.0f, 11.0f, 27.0f, 11.0f, 0.0f, 0.0f}},
@@ -560,7 +653,7 @@ static const Primitive geometry56[] = {
     {Shape::Circle, Tone::None, Tone::Muted, 1.6f, {9.0f, 24.0f, 1.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {13.0f, 24.0f, 20.0f, 24.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry57[] = {
+static const Primitive geometry66[] = {
     {Shape::Rect, Tone::Muted, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {6.0f, 7.0f, 20.0f, 19.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {7.0f, 8.0f, 18.0f, 5.0f, 1.0f, 0.0f}},
@@ -570,7 +663,7 @@ static const Primitive geometry57[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {9.0f, 20.0f, 18.0f, 20.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {18.0f, 23.0f, 23.0f, 23.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry58[] = {
+static const Primitive geometry67[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 5.0f, 26.0f, 22.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 6.0f, 24.0f, 7.0f, 2.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Accent, 1.6f, {7.5f, 9.5f, 1.5f, 0.0f, 0.0f, 0.0f}},
@@ -579,7 +672,7 @@ static const Primitive geometry58[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {7.0f, 18.0f, 24.0f, 18.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {7.0f, 23.0f, 18.0f, 23.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry59[] = {
+static const Primitive geometry68[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 10.0f, 26.0f, 18.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::Accent, Tone::Blue, 1.8f, {3.0f, 4.0f, 9.0f, 7.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::Muted, Tone::None, 1.6f, {14.0f, 5.0f, 6.0f, 5.0f, 1.0f, 0.0f}},
@@ -587,7 +680,7 @@ static const Primitive geometry59[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {8.0f, 17.0f, 23.0f, 17.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {8.0f, 22.0f, 18.0f, 22.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry60[] = {
+static const Primitive geometry69[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 3.0f, 26.0f, 26.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::Accent, Tone::Blue, 1.8f, {17.0f, 4.0f, 11.0f, 24.0f, 1.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {20.0f, 9.0f, 25.0f, 9.0f, 0.0f, 0.0f}},
@@ -597,7 +690,7 @@ static const Primitive geometry60[] = {
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {9.0f, 16.0f, 13.0f, 20.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {9.0f, 16.0f, 17.0f, 16.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry61[] = {
+static const Primitive geometry70[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 10.0f, 26.0f, 12.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {17.0f, 11.0f, 5.0f, 10.0f, 1.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {10.0f, 11.0f, 10.0f, 21.0f, 0.0f, 0.0f}},
@@ -611,13 +704,13 @@ static const Primitive geometry61[] = {
     {Shape::Circle, Tone::None, Tone::Accent, 1.6f, {19.5f, 16.0f, 1.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {17.0f, 26.0f, 22.0f, 26.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry62[] = {
+static const Primitive geometry71[] = {
     {Shape::Rect, Tone::None, Tone::Muted, 1.6f, {3.0f, 5.0f, 26.0f, 7.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {3.0f, 17.0f, 17.0f, 4.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Muted, 1.6f, {23.0f, 17.0f, 6.0f, 4.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Muted, 1.6f, {3.0f, 25.0f, 22.0f, 4.0f, 2.0f, 0.0f}},
 };
-static const Primitive geometry63[] = {
+static const Primitive geometry72[] = {
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 4.0f, 24.0f, 5.0f, 1.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {6.0f, 3.0f, 26.0f, 3.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {26.0f, 3.0f, 29.0f, 6.0f, 0.0f, 0.0f}},
@@ -634,7 +727,7 @@ static const Primitive geometry63[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {7.0f, 16.0f, 19.0f, 16.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::Accent, Tone::None, 1.8f, {16.0f, 27.5f, 1.5f, 0.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry64[] = {
+static const Primitive geometry73[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 11.0f, 26.0f, 10.0f, 5.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 12.0f, 17.0f, 8.0f, 4.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {21.0f, 13.0f, 21.0f, 19.0f, 0.0f, 0.0f}},
@@ -642,7 +735,7 @@ static const Primitive geometry64[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {16.0f, 25.0f, 16.0f, 27.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {28.0f, 25.0f, 28.0f, 27.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry65[] = {
+static const Primitive geometry74[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 3.0f, 26.0f, 26.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 4.0f, 7.0f, 24.0f, 1.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {6.0f, 8.0f, 9.0f, 8.0f, 0.0f, 0.0f}},
@@ -655,11 +748,11 @@ static const Primitive geometry65[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {26.0f, 7.0f, 26.0f, 24.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Accent, 1.6f, {26.0f, 14.0f, 1.5f, 0.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry66[] = {
+static const Primitive geometry75[] = {
     {Shape::Arc, Tone::Accent, Tone::None, 2.0f, {16.0f, 16.0f, 11.0f, 30.0f, 300.0f, 0.0f}},
     {Shape::Arc, Tone::Blue, Tone::None, 1.8f, {16.0f, 16.0f, 7.0f, 105.0f, 210.0f, 0.0f}},
 };
-static const Primitive geometry67[] = {
+static const Primitive geometry76[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 7.0f, 26.0f, 19.0f, 3.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Blue, 1.6f, {8.0f, 12.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {13.0f, 12.0f, 20.0f, 12.0f, 0.0f, 0.0f}},
@@ -669,7 +762,7 @@ static const Primitive geometry67[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {7.0f, 21.0f, 24.0f, 21.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {23.0f, 3.0f, 28.0f, 3.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry68[] = {
+static const Primitive geometry77[] = {
     {Shape::Rect, Tone::Accent, Tone::Blue, 1.8f, {4.0f, 4.0f, 24.0f, 10.0f, 3.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 2.0f, {8.0f, 9.0f, 24.0f, 9.0f, 0.0f, 0.0f}},
     {Shape::Triangle, Tone::None, Tone::Accent, 0.0f, {13.0f, 14.0f, 19.0f, 14.0f, 16.0f, 18.0f}},
@@ -677,7 +770,7 @@ static const Primitive geometry68[] = {
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {12.0f, 29.0f, 16.0f, 26.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {16.0f, 26.0f, 20.0f, 29.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry69[] = {
+static const Primitive geometry78[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 4.0f, 12.0f, 4.0f, 0.0f, 0.0f}},
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 7.0f, 26.0f, 8.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {7.0f, 11.0f, 17.0f, 11.0f, 0.0f, 0.0f}},
@@ -685,7 +778,7 @@ static const Primitive geometry69[] = {
     {Shape::Rect, Tone::Accent, Tone::Blue, 1.8f, {3.0f, 23.0f, 26.0f, 6.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {8.0f, 25.0f, 8.0f, 27.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry70[] = {
+static const Primitive geometry79[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 9.0f, 26.0f, 14.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 10.0f, 8.0f, 12.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {12.0f, 10.0f, 12.0f, 22.0f, 0.0f, 0.0f}},
@@ -694,7 +787,7 @@ static const Primitive geometry70[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {16.0f, 16.0f, 23.0f, 16.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {25.0f, 13.0f, 25.0f, 19.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry71[] = {
+static const Primitive geometry80[] = {
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {7.0f, 9.0f, 3.0f, 9.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {3.0f, 9.0f, 3.0f, 28.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {3.0f, 28.0f, 29.0f, 28.0f, 0.0f, 0.0f}},
@@ -704,7 +797,7 @@ static const Primitive geometry71[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {7.0f, 19.0f, 21.0f, 19.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {24.0f, 16.0f, 24.0f, 22.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry72[] = {
+static const Primitive geometry81[] = {
     {Shape::Rect, Tone::Accent, Tone::Blue, 1.8f, {5.0f, 4.0f, 9.0f, 9.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {7.0f, 8.0f, 9.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {9.0f, 10.0f, 12.0f, 6.0f, 0.0f, 0.0f}},
@@ -713,7 +806,7 @@ static const Primitive geometry72[] = {
     {Shape::Circle, Tone::None, Tone::Accent, 1.6f, {9.5f, 23.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {19.0f, 23.0f, 28.0f, 23.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry73[] = {
+static const Primitive geometry82[] = {
     {Shape::Line, Tone::Muted, Tone::None, 2.0f, {4.0f, 16.0f, 28.0f, 16.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 2.0f, {4.0f, 16.0f, 18.0f, 16.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::Primary, Tone::Blue, 1.8f, {18.0f, 16.0f, 4.0f, 0.0f, 0.0f, 0.0f}},
@@ -723,7 +816,7 @@ static const Primitive geometry73[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {16.0f, 24.0f, 16.0f, 26.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {28.0f, 24.0f, 28.0f, 26.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry74[] = {
+static const Primitive geometry83[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 7.0f, 20.0f, 17.0f, 3.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {7.0f, 15.5f, 15.0f, 15.5f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {18.0f, 12.0f, 18.0f, 19.0f, 0.0f, 0.0f}},
@@ -731,7 +824,7 @@ static const Primitive geometry74[] = {
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {21.0f, 24.0f, 23.0f, 26.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {23.0f, 26.0f, 27.0f, 22.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry75[] = {
+static const Primitive geometry84[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 5.0f, 24.0f, 6.0f, 1.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {3.0f, 11.0f, 29.0f, 11.0f, 0.0f, 0.0f}},
@@ -742,7 +835,7 @@ static const Primitive geometry75[] = {
     {Shape::Circle, Tone::None, Tone::Primary, 1.6f, {16.5f, 8.0f, 1.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Primary, 1.6f, {25.0f, 8.0f, 1.0f, 0.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry76[] = {
+static const Primitive geometry85[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 3.0f, 26.0f, 26.0f, 3.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {4.0f, 4.0f, 8.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {12.0f, 4.0f, 12.0f, 28.0f, 0.0f, 0.0f}},
@@ -754,7 +847,7 @@ static const Primitive geometry76[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {16.0f, 20.0f, 25.0f, 20.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {16.0f, 24.0f, 22.0f, 24.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry77[] = {
+static const Primitive geometry86[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.8f, {3.0f, 5.0f, 26.0f, 23.0f, 3.0f, 0.0f}},
     {Shape::Circle, Tone::Accent, Tone::None, 1.8f, {8.0f, 11.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {13.0f, 11.0f, 23.0f, 11.0f, 0.0f, 0.0f}},
@@ -766,7 +859,7 @@ static const Primitive geometry77[] = {
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {24.0f, 15.0f, 28.0f, 15.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {28.0f, 15.0f, 28.0f, 19.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry78[] = {
+static const Primitive geometry87[] = {
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {4.0f, 4.0f, 4.0f, 28.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {4.0f, 28.0f, 29.0f, 28.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {5.0f, 20.0f, 28.0f, 20.0f, 0.0f, 0.0f}},
@@ -779,14 +872,14 @@ static const Primitive geometry78[] = {
     {Shape::Circle, Tone::None, Tone::Blue, 1.6f, {18.0f, 20.0f, 1.5f, 0.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::None, Tone::Accent, 1.6f, {26.0f, 7.0f, 1.5f, 0.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry79[] = {
+static const Primitive geometry88[] = {
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {4.0f, 4.0f, 4.0f, 28.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.8f, {4.0f, 28.0f, 29.0f, 28.0f, 0.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {8.0f, 17.0f, 4.0f, 10.0f, 1.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Accent, 1.6f, {16.0f, 10.0f, 4.0f, 17.0f, 1.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {24.0f, 5.0f, 4.0f, 22.0f, 1.0f, 0.0f}},
 };
-static const Primitive geometry80[] = {
+static const Primitive geometry89[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {7.0f, 5.0f, 7.0f, 28.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::Primary, Tone::Blue, 1.8f, {7.0f, 7.0f, 3.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::Accent, Tone::None, 1.8f, {7.0f, 16.0f, 2.5f, 0.0f, 0.0f, 0.0f}},
@@ -797,7 +890,7 @@ static const Primitive geometry80[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {13.0f, 19.0f, 21.0f, 19.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {13.0f, 25.0f, 26.0f, 25.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry81[] = {
+static const Primitive geometry90[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {10.0f, 10.0f, 10.0f, 28.0f, 0.0f, 0.0f}},
@@ -810,7 +903,7 @@ static const Primitive geometry81[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {6.0f, 18.0f, 7.0f, 18.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.8f, {6.0f, 22.0f, 7.0f, 22.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry82[] = {
+static const Primitive geometry91[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {7.0f, 14.0f, 7.0f, 24.0f, 0.0f, 0.0f}},
@@ -823,7 +916,7 @@ static const Primitive geometry82[] = {
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {24.0f, 19.0f, 28.0f, 19.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Blue, Tone::None, 1.6f, {7.0f, 7.0f, 12.0f, 7.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry83[] = {
+static const Primitive geometry92[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Rect, Tone::Accent, Tone::None, 1.8f, {7.0f, 16.0f, 10.0f, 9.0f, 1.0f, 0.0f}},
@@ -832,7 +925,7 @@ static const Primitive geometry83[] = {
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {25.0f, 16.0f, 2.0f, 9.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.6f, {7.0f, 7.0f, 14.0f, 7.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry84[] = {
+static const Primitive geometry93[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Circle, Tone::Accent, Tone::None, 1.8f, {16.0f, 16.0f, 3.0f, 0.0f, 0.0f, 0.0f}},
@@ -842,7 +935,7 @@ static const Primitive geometry84[] = {
     {Shape::Circle, Tone::Blue, Tone::None, 1.6f, {25.0f, 17.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Arc, Tone::Blue, Tone::None, 1.6f, {25.0f, 25.0f, 3.0f, 255.0f, 360.0f, 0.0f}},
 };
-static const Primitive geometry85[] = {
+static const Primitive geometry94[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {7.0f, 15.0f, 25.0f, 15.0f, 0.0f, 0.0f}},
@@ -853,7 +946,7 @@ static const Primitive geometry85[] = {
     {Shape::Circle, Tone::Accent, Tone::Accent, 1.6f, {16.0f, 25.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.6f, {7.0f, 7.0f, 11.0f, 7.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry86[] = {
+static const Primitive geometry95[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Circle, Tone::Accent, Tone::None, 1.8f, {14.0f, 11.0f, 2.0f, 0.0f, 0.0f, 0.0f}},
     {Shape::Arc, Tone::Accent, Tone::None, 1.8f, {14.0f, 18.0f, 4.0f, 180.0f, 360.0f, 0.0f}},
@@ -862,7 +955,7 @@ static const Primitive geometry86[] = {
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {25.0f, 13.0f, 28.0f, 16.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {28.0f, 16.0f, 25.0f, 19.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry87[] = {
+static const Primitive geometry96[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {6.0f, 10.0f, 9.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {9.0f, 10.0f, 11.0f, 19.0f, 0.0f, 0.0f}},
@@ -874,7 +967,7 @@ static const Primitive geometry87[] = {
     {Shape::Line, Tone::Blue, Tone::None, 1.8f, {21.0f, 8.0f, 23.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Blue, Tone::None, 1.8f, {23.0f, 10.0f, 27.0f, 6.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry88[] = {
+static const Primitive geometry97[] = {
     {Shape::Rect, Tone::Muted, Tone::None, 1.6f, {3.0f, 9.0f, 7.0f, 17.0f, 1.0f, 0.0f}},
     {Shape::Rect, Tone::Accent, Tone::None, 1.8f, {12.0f, 5.0f, 8.0f, 22.0f, 1.0f, 0.0f}},
     {Shape::Rect, Tone::Muted, Tone::None, 1.6f, {22.0f, 9.0f, 7.0f, 17.0f, 1.0f, 0.0f}},
@@ -886,7 +979,7 @@ static const Primitive geometry88[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {24.0f, 14.0f, 27.0f, 14.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {24.0f, 18.0f, 27.0f, 18.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry89[] = {
+static const Primitive geometry98[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Rect, Tone::Accent, Tone::None, 1.6f, {6.0f, 13.0f, 9.0f, 11.0f, 1.0f, 0.0f}},
@@ -896,7 +989,7 @@ static const Primitive geometry89[] = {
     {Shape::Line, Tone::Accent, Tone::None, 1.6f, {7.0f, 22.0f, 10.0f, 19.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.6f, {10.0f, 19.0f, 13.0f, 22.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry90[] = {
+static const Primitive geometry99[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {7.0f, 8.0f, 25.0f, 8.0f, 0.0f, 0.0f}},
     {Shape::Rect, Tone::Blue, Tone::None, 1.6f, {7.0f, 12.0f, 11.0f, 7.0f, 1.0f, 0.0f}},
@@ -906,7 +999,7 @@ static const Primitive geometry90[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {22.0f, 21.0f, 25.0f, 21.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {22.0f, 25.0f, 25.0f, 25.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry91[] = {
+static const Primitive geometry100[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.6f, {6.0f, 13.0f, 12.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Accent, Tone::None, 1.6f, {12.0f, 10.0f, 18.0f, 13.0f, 0.0f, 0.0f}},
@@ -921,7 +1014,7 @@ static const Primitive geometry91[] = {
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {22.0f, 17.0f, 26.0f, 17.0f, 0.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Blue, 1.6f, {21.0f, 21.0f, 6.0f, 3.0f, 1.0f, 0.0f}},
 };
-static const Primitive geometry92[] = {
+static const Primitive geometry101[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Blue, Tone::None, 1.6f, {4.0f, 19.0f, 10.0f, 13.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Blue, Tone::None, 1.6f, {10.0f, 13.0f, 16.0f, 19.0f, 0.0f, 0.0f}},
@@ -931,7 +1024,7 @@ static const Primitive geometry92[] = {
     {Shape::Line, Tone::Accent, Tone::None, 1.8f, {10.0f, 22.0f, 22.0f, 22.0f, 0.0f, 0.0f}},
     {Shape::Line, Tone::Primary, Tone::None, 1.6f, {13.0f, 25.0f, 19.0f, 25.0f, 0.0f, 0.0f}},
 };
-static const Primitive geometry93[] = {
+static const Primitive geometry102[] = {
     {Shape::Rect, Tone::Primary, Tone::None, 1.6f, {3.0f, 4.0f, 26.0f, 24.0f, 2.0f, 0.0f}},
     {Shape::Line, Tone::Muted, Tone::None, 1.6f, {3.0f, 10.0f, 29.0f, 10.0f, 0.0f, 0.0f}},
     {Shape::Rect, Tone::None, Tone::Accent, 1.6f, {6.0f, 13.0f, 8.0f, 4.0f, 1.0f, 0.0f}},
@@ -988,53 +1081,62 @@ static const Icon catalog[] = {
     {"widget.symbol_button", "Symbol Button", geometry42, 13},
     {"widget.time_picker", "Time picker", geometry43, 13},
     {"widget.advanced_slider", "Advanced Slider", geometry44, 11},
-    {"bootstrap.accordion", "Accordion", geometry45, 14},
-    {"bootstrap.alert", "Alert", geometry46, 6},
-    {"bootstrap.badge", "Badge", geometry47, 4},
-    {"bootstrap.breadcrumb", "Breadcrumb", geometry48, 12},
-    {"bootstrap.primary_button", "Primary button", geometry49, 4},
-    {"bootstrap.button_group", "Button group", geometry50, 7},
-    {"bootstrap.card", "Card", geometry51, 10},
-    {"bootstrap.carousel", "Carousel", geometry52, 13},
-    {"bootstrap.close_button", "Close button", geometry53, 3},
-    {"bootstrap.collapse", "Collapse", geometry54, 9},
-    {"bootstrap.dropdown", "Dropdown", geometry55, 9},
-    {"bootstrap.list_group", "List group", geometry56, 10},
-    {"bootstrap.modal", "Modal", geometry57, 8},
-    {"bootstrap.navbar", "Navbar", geometry58, 7},
-    {"bootstrap.navs_tabs", "Navs and tabs", geometry59, 6},
-    {"bootstrap.offcanvas", "Offcanvas", geometry60, 8},
-    {"bootstrap.pagination", "Pagination", geometry61, 12},
-    {"bootstrap.placeholder", "Placeholder", geometry62, 4},
-    {"bootstrap.popover", "Popover", geometry63, 15},
-    {"bootstrap.progress", "Progress", geometry64, 6},
-    {"bootstrap.scrollspy", "Scrollspy", geometry65, 11},
-    {"bootstrap.spinner", "Spinner", geometry66, 2},
-    {"bootstrap.toast", "Toast", geometry67, 8},
-    {"bootstrap.tooltip", "Tooltip", geometry68, 6},
-    {"bootstrap.form_controls", "Form controls", geometry69, 6},
-    {"bootstrap.input_group", "Input group", geometry70, 7},
-    {"bootstrap.floating_label", "Floating label", geometry71, 8},
-    {"bootstrap.checks_radios", "Checks and radios", geometry72, 7},
-    {"bootstrap.range", "Range", geometry73, 8},
-    {"bootstrap.validation", "Validation", geometry74, 6},
-    {"bootstrap.data_table", "Data table", geometry75, 9},
-    {"bootstrap.sidebar", "Sidebar", geometry76, 10},
-    {"bootstrap.statistic_card", "Statistic card", geometry77, 10},
-    {"bootstrap.line_chart", "Line chart", geometry78, 11},
-    {"bootstrap.bar_chart", "Bar chart", geometry79, 5},
-    {"bootstrap.activity_feed", "Activity feed", geometry80, 9},
-    {"template.admin-dashboard", "Admin dashboard", geometry81, 11},
-    {"template.analytics-dashboard", "Analytics dashboard", geometry82, 11},
-    {"template.commerce-dashboard", "Commerce dashboard", geometry83, 7},
-    {"template.user-management", "User management", geometry84, 8},
-    {"template.settings-page", "Settings page", geometry85, 9},
-    {"template.sign-in", "Sign in", geometry86, 7},
-    {"template.checkout", "Checkout", geometry87, 10},
-    {"template.pricing", "Pricing", geometry88, 10},
-    {"template.album", "Album", geometry89, 8},
-    {"template.blog", "Blog", geometry90, 8},
-    {"template.product", "Product", geometry91, 13},
-    {"template.cover", "Cover", geometry92, 8},
-    {"template.component-gallery", "Component gallery", geometry93, 9},
+    {"widget.numeric_text_box", "Numeric Text Box", geometry45, 11},
+    {"widget.weekly_schedule", "Weekly Schedule", geometry46, 9},
+    {"widget.telemetry_card", "Telemetry Card", geometry47, 11},
+    {"widget.live_trend", "Live Trend Chart", geometry48, 9},
+    {"widget.alarm_list", "Alarm / Event List", geometry49, 6},
+    {"widget.countdown_timer", "Countdown Timer", geometry50, 7},
+    {"widget.searchable_list", "Searchable Data List", geometry51, 7},
+    {"widget.color_picker", "Color Picker", geometry52, 8},
+    {"widget.rich_text", "Rich Text", geometry53, 7},
+    {"bootstrap.accordion", "Accordion", geometry54, 14},
+    {"bootstrap.alert", "Alert", geometry55, 6},
+    {"bootstrap.badge", "Badge", geometry56, 4},
+    {"bootstrap.breadcrumb", "Breadcrumb", geometry57, 12},
+    {"bootstrap.primary_button", "Primary button", geometry58, 4},
+    {"bootstrap.button_group", "Button group", geometry59, 7},
+    {"bootstrap.card", "Card", geometry60, 10},
+    {"bootstrap.carousel", "Carousel", geometry61, 13},
+    {"bootstrap.close_button", "Close button", geometry62, 3},
+    {"bootstrap.collapse", "Collapse", geometry63, 9},
+    {"bootstrap.dropdown", "Dropdown", geometry64, 9},
+    {"bootstrap.list_group", "List group", geometry65, 10},
+    {"bootstrap.modal", "Modal", geometry66, 8},
+    {"bootstrap.navbar", "Navbar", geometry67, 7},
+    {"bootstrap.navs_tabs", "Navs and tabs", geometry68, 6},
+    {"bootstrap.offcanvas", "Offcanvas", geometry69, 8},
+    {"bootstrap.pagination", "Pagination", geometry70, 12},
+    {"bootstrap.placeholder", "Placeholder", geometry71, 4},
+    {"bootstrap.popover", "Popover", geometry72, 15},
+    {"bootstrap.progress", "Progress", geometry73, 6},
+    {"bootstrap.scrollspy", "Scrollspy", geometry74, 11},
+    {"bootstrap.spinner", "Spinner", geometry75, 2},
+    {"bootstrap.toast", "Toast", geometry76, 8},
+    {"bootstrap.tooltip", "Tooltip", geometry77, 6},
+    {"bootstrap.form_controls", "Form controls", geometry78, 6},
+    {"bootstrap.input_group", "Input group", geometry79, 7},
+    {"bootstrap.floating_label", "Floating label", geometry80, 8},
+    {"bootstrap.checks_radios", "Checks and radios", geometry81, 7},
+    {"bootstrap.range", "Range", geometry82, 8},
+    {"bootstrap.validation", "Validation", geometry83, 6},
+    {"bootstrap.data_table", "Data table", geometry84, 9},
+    {"bootstrap.sidebar", "Sidebar", geometry85, 10},
+    {"bootstrap.statistic_card", "Statistic card", geometry86, 10},
+    {"bootstrap.line_chart", "Line chart", geometry87, 11},
+    {"bootstrap.bar_chart", "Bar chart", geometry88, 5},
+    {"bootstrap.activity_feed", "Activity feed", geometry89, 9},
+    {"template.admin-dashboard", "Admin dashboard", geometry90, 11},
+    {"template.analytics-dashboard", "Analytics dashboard", geometry91, 11},
+    {"template.commerce-dashboard", "Commerce dashboard", geometry92, 7},
+    {"template.user-management", "User management", geometry93, 8},
+    {"template.settings-page", "Settings page", geometry94, 9},
+    {"template.sign-in", "Sign in", geometry95, 7},
+    {"template.checkout", "Checkout", geometry96, 10},
+    {"template.pricing", "Pricing", geometry97, 10},
+    {"template.album", "Album", geometry98, 8},
+    {"template.blog", "Blog", geometry99, 8},
+    {"template.product", "Product", geometry100, 13},
+    {"template.cover", "Cover", geometry101, 8},
+    {"template.component-gallery", "Component gallery", geometry102, 9},
 };

@@ -5,6 +5,9 @@
 #include "lvgl_runtime.h"
 #include <Serialization/Base64.h>
 #include <Serialization/LVFont.h>
+#include <Serialization/AdvancedControls.h>
+#include <Serialization/AdvancedKeyboard.h>
+#include <Serialization/NumericTextBox.h>
 #include <Serialization/ObjectSerializer.h>
 #include <Serialization/Protobuf.h>
 #include <cstring>
@@ -49,6 +52,86 @@ json Var(std::string name, int type, json value, int history = 2)
     return {{"var", {{"name", name}, {"dataType", type}, {"default", value}, {"history", history}}}};
 }
 } // namespace
+
+#if LVSERIAL_USE_NUMERIC_TEXTBOX && LVSERIAL_USE_ADVANCED_KEYBOARD
+TEST_CASE("Numeric text box runtime keeps drafts separate and opens only its numeric targets", "[runtime][numeric-textbox][advanced-keyboard]")
+{
+    const auto legacy=GENERATE(false,true);
+    auto document=Empty();
+    const json numeric={{"numberType","float"},{"min",-2.5},{"max",10000000000.0},{"value",0.25}};
+    document["obj"]=json::array({
+        {{"oid",1},{"par",-1},{"base",json::object()},{"numericTextBox",numeric}},
+        {{"oid",2},{"par",-1},{"base",json::object()},{"numericTextBox",numeric}},
+        {{"oid",3},{"par",-1},{"base",json::object()},{"textarea",{{"text","Ordinary text"}}}}});
+    auto variable=Var("amount",3,0.25);
+    variable["var"]["bindings"]=json::array({
+        {{"oid",1},{"property","/numericTextBox/value"},{"direction","two-way"}},
+        {{"oid",2},{"property","/numericTextBox/value"},{"direction","two-way"}}});
+    document["variables"]=json::array({variable});
+    if(legacy)document["obj"].push_back({{"oid",0},{"par",-1},{"base",json::object()},
+        {"advancedKeyboard",{{"targetOid",3},{"autoFocus",false},{"trieId",""}}}});
+    auto runtime=Load(document);
+    auto* field=lvgl_runtime_object(runtime.get(),0,1);
+    auto* peer=lvgl_runtime_object(runtime.get(),0,2);
+    auto* ordinary=lvgl_runtime_object(runtime.get(),0,3);
+    auto* keyboard=lvgl_runtime_object(runtime.get(),0,0);
+    REQUIRE(field);REQUIRE(peer);REQUIRE(ordinary);REQUIRE(keyboard);
+    CHECK(lv_advanced_keyboard_is_instance(keyboard));CHECK(lv_advanced_keyboard_bound_textarea_count(keyboard)==(legacy?3:2));
+    if(legacy)lv_advanced_keyboard_close(keyboard);
+    CHECK(lv_obj_is_hidden(keyboard));
+    lv_obj_send_event(ordinary,LV_EVENT_FOCUSED,nullptr);
+    if(legacy){CHECK(lv_advanced_keyboard_get_textarea(keyboard)==ordinary);lv_advanced_keyboard_close(keyboard);}
+    CHECK(lv_obj_is_hidden(keyboard));
+    lv_obj_send_event(field,LV_EVENT_FOCUSED,nullptr);
+    CHECK_FALSE(lv_obj_is_hidden(keyboard));CHECK(lv_advanced_keyboard_get_textarea(keyboard)==field);
+    if(legacy) {
+        AdvancedKeyboard::BindTargets(lvgl_runtime_screen(runtime.get(),0),std::map<int,lv_obj_t*>{{0,keyboard},{1,field},{2,peer},{3,ordinary}});
+        CHECK(lv_advanced_keyboard_get_textarea(keyboard)==field);
+    }
+    lv_textarea_set_text(field,"-.");CHECK(std::string(lv_textarea_get_text(field))=="-.");
+    CHECK(NumericTextBox::GetValue(field)==0.25);
+    lvgl_runtime_value_t value{};REQUIRE(lvgl_runtime_get_variable(runtime.get(),"amount",&value));CHECK(value.real_value==0.25);
+    lv_textarea_set_text(field,"-1.25");lv_obj_send_event(field,LV_EVENT_READY,nullptr);
+    REQUIRE(lvgl_runtime_get_variable(runtime.get(),"amount",&value));CHECK(value.real_value==-1.25);
+    CHECK(NumericTextBox::GetValue(peer)==-1.25);
+    lv_textarea_set_text(field,"-4");lv_obj_send_event(field,LV_EVENT_DEFOCUSED,nullptr);
+    CHECK(NumericTextBox::GetValue(field)==-1.25);CHECK(std::string(lv_textarea_get_text(field))=="-1.25");
+    value.type=LVGL_RUNTIME_FLOAT;value.real_value=-3;
+    CHECK_FALSE(lvgl_runtime_set_variable(runtime.get(),"amount",&value));CHECK(NumericTextBox::GetValue(field)==-1.25);
+    value.real_value=5000000000.25;REQUIRE(lvgl_runtime_set_variable(runtime.get(),"amount",&value));
+    CHECK(NumericTextBox::GetValue(field)==5000000000.25);CHECK(NumericTextBox::GetValue(peer)==5000000000.25);
+}
+
+TEST_CASE("Numeric text box lazy screen bindings validate unloaded bounds and restore committed state", "[runtime][numeric-textbox][lazy]")
+{
+    auto document=Empty();document.erase("obj");
+    document["screens"]=json::array({
+        {{"canvas",{{"width",320},{"height",240}}},{"obj",json::array({{{"oid",7},{"par",-1},{"base",json::object()},
+            {"numericTextBox",{{"numberType","integer"},{"min",-10},{"max",10},{"value",-2}}}}})}},
+        {{"canvas",{{"width",320},{"height",240}}},{"obj",json::array()}}});
+    auto variable=Var("count",1,-2);
+    variable["var"]["bindings"]=json::array({{{"screen",0},{"oid",7},{"property","/numericTextBox/value"},{"direction","two-way"}}});
+    document["variables"]=json::array({variable});
+    auto bytes=Protobuf::Encode(EntityKind::Project,"project",document);lvgl_runtime_t* raw=nullptr;char error[256]{};
+    REQUIRE(lvgl_runtime_load_memory_ex(bytes.data(),bytes.size(),nullptr,LVGL_RUNTIME_LAZY_SCREENS,&raw,error,sizeof error));
+    Handle runtime(raw,lvgl_runtime_destroy);
+    for(int cycle=0;cycle<3;++cycle) {
+        REQUIRE(lvgl_runtime_show_screen(runtime.get(),0));
+        auto* field=lvgl_runtime_object(runtime.get(),0,7);REQUIRE(field);
+        lv_textarea_set_text(field,std::to_string(cycle+1).c_str());lv_obj_send_event(field,LV_EVENT_READY,nullptr);
+        CHECK(NumericTextBox::GetValue(field)==cycle+1);
+        lv_textarea_set_text(field,"-");
+        REQUIRE(lvgl_runtime_show_screen(runtime.get(),1));
+        for(int frame=0;frame<2;++frame){lv_tick_inc(25);lv_timer_handler();}
+        REQUIRE(lvgl_runtime_unload_screen(runtime.get(),0));
+        lvgl_runtime_value_t value{};value.type=LVGL_RUNTIME_INTEGER;value.integer_value=99;
+        CHECK_FALSE(lvgl_runtime_set_variable(runtime.get(),"count",&value));
+        value.integer_value=cycle+2;REQUIRE(lvgl_runtime_set_variable(runtime.get(),"count",&value));
+    }
+    REQUIRE(lvgl_runtime_show_screen(runtime.get(),0));
+    CHECK(NumericTextBox::GetValue(lvgl_runtime_object(runtime.get(),0,7))==4);
+}
+#endif
 
 namespace {
 struct SettingsFake {
@@ -113,6 +196,44 @@ void SetSettingText(lvgl_runtime_t* runtime,const char* name,const char* text) {
     REQUIRE(lvgl_runtime_set_variable(runtime,name,&value));
 }
 }
+
+#if LVSERIAL_USE_NUMERIC_TEXTBOX && LVSERIAL_USE_ADVANCED_KEYBOARD
+TEST_CASE("Numeric Text Box saves committed X-close values and preserves settings policies", "[runtime][numeric-textbox][settings]")
+{
+    for(const auto* policy:{"on-edit","debounced","manual"}) {
+        INFO(policy);
+        auto document=Empty();
+        const json numeric={{"numberType","float"},{"min",-2.5},{"max",2.5},{"value",0.25}};
+        document["obj"]=json::array({
+            {{"oid",1},{"par",-1},{"base",json::object()},{"numericTextBox",numeric}},
+            {{"oid",2},{"par",-1},{"base",json::object()},{"numericTextBox",numeric}}});
+        auto variable=SettingVar("fraction",3,0.25,"double",policy);
+        variable["var"]["bindings"]=json::array({
+            {{"oid",1},{"property","/numericTextBox/value"},{"direction","two-way"}},
+            {{"oid",2},{"property","/numericTextBox/value"},{"direction","two-way"}}});
+        document["variables"]=json::array({variable});
+        auto runtime=Load(document);SettingsFake fake;
+        REQUIRE(lvgl_runtime_set_settings_provider(runtime.get(),SettingsFake::Provider(),&fake));
+        auto* keyboard=lvgl_runtime_object(runtime.get(),0,0);auto* field=lvgl_runtime_object(runtime.get(),0,1);
+        auto* peer=lvgl_runtime_object(runtime.get(),0,2);REQUIRE(keyboard);REQUIRE(field);REQUIRE(peer);
+        lv_obj_send_event(field,LV_EVENT_FOCUSED,nullptr);lv_textarea_set_text(field,"-1.25");
+        CHECK(fake.writes==0);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+        lv_advanced_keyboard_close(keyboard);
+        CHECK(lv_obj_is_hidden(keyboard));CHECK(NumericTextBox::GetValue(peer)==-1.25);
+        if(std::string(policy)=="on-edit")CHECK(fake.writes==1);
+        else {
+            CHECK(fake.writes==0);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==1);
+            if(std::string(policy)=="debounced"){lv_tick_inc(501);lv_timer_handler();}
+            else REQUIRE(lvgl_runtime_commit_settings(runtime.get()));
+        }
+        CHECK(fake.writes==1);CHECK(fake.commits==1);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+        CHECK(fake.values.at("default/fraction").value.type==LVGL_SETTINGS_DOUBLE);
+        CHECK(fake.values.at("default/fraction").value.real_value==-1.25);
+        lv_obj_send_event(field,LV_EVENT_FOCUSED,nullptr);lv_textarea_set_text(field,"-.");lv_advanced_keyboard_close(keyboard);
+        CHECK(NumericTextBox::GetValue(field)==-1.25);CHECK(fake.writes==1);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+    }
+}
+#endif
 
 TEST_CASE("Runtime persistent settings load without echo and retain failed writes", "[runtime][settings]") {
     auto document=SettingsDocument(json::array({SettingVar("volume",1,10,"int64"),SettingVar("missing",1,20,"int64")}));
@@ -233,6 +354,106 @@ TEST_CASE("Runtime settings slider peers persist once after editing", "[runtime]
     lv_obj_send_event(first,LV_EVENT_RELEASED,nullptr);
     CHECK(fake.writes==1);CHECK(fake.commits==1);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
 }
+#if LVSERIAL_USE_ADVANCED_SLIDER
+TEST_CASE("Advanced Slider settings restore typed values and persist shared peers on track release", "[runtime][settings][advanced-slider]") {
+    for(const bool floating:{false,true}) {
+        CAPTURE(floating);
+        const double authored=floating?0.25:10,loaded=floating?0.75:20,edited=floating?1.25:30;
+        const auto slider=json{{"min",floating?-1:0},{"max",floating?1.5:100},{"tick",floating?0.25:5},
+            {"value",authored},{"numberType",floating?"float":"integer"},{"decimalPlaces",floating?2:0}};
+        auto document=Empty();
+        document["obj"]=json::array({
+            {{"oid",0},{"par",-1},{"base",json::object()},{"advancedSlider",slider}},
+            {{"oid",1},{"par",-1},{"base",json::object()},{"advancedSlider",slider}}});
+        auto variable=SettingVar("advanced_level",floating?3:1,floating?json(authored):json(int64_t(authored)),floating?"double":"int64","on-edit");
+        variable["var"]["bindings"]=json::array({
+            {{"oid",0},{"property","/advancedSlider/value"},{"direction","two-way"}},
+            {{"oid",1},{"property","/advancedSlider/value"},{"direction","two-way"}}});
+        document["variables"]=json::array({variable});
+        auto runtime=Load(document);SettingsFake fake;
+        auto& stored=fake.values["default/advanced_level"].value;
+        stored.type=floating?LVGL_SETTINGS_DOUBLE:LVGL_SETTINGS_INT64;
+        if(floating)stored.real_value=loaded;else stored.integer_value=int64_t(loaded);
+        REQUIRE(lvgl_runtime_set_settings_provider(runtime.get(),SettingsFake::Provider(),&fake));
+        auto* first=lvgl_runtime_object(runtime.get(),0,0);auto* peer=lvgl_runtime_object(runtime.get(),0,1);
+        REQUIRE(first);REQUIRE(peer);
+        CHECK(ui_adv_slider_get_value(first)==loaded);CHECK(ui_adv_slider_get_value(peer)==loaded);
+        CHECK(fake.writes==0);CHECK(fake.commits==0);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+
+        auto* track=ui_adv_slider_part(first,"Slider");REQUIRE(track);
+        lv_slider_set_value(track,int32_t(edited*(floating?100:1)),LV_ANIM_OFF);
+        lv_obj_send_event(track,LV_EVENT_VALUE_CHANGED,nullptr);
+        lvgl_runtime_value_t value{};REQUIRE(lvgl_runtime_get_variable(runtime.get(),"advanced_level",&value));
+        if(floating){CHECK(value.type==LVGL_RUNTIME_FLOAT);CHECK(value.real_value==edited);}
+        else {CHECK(value.type==LVGL_RUNTIME_INTEGER);CHECK(value.integer_value==int64_t(edited));}
+        CHECK(ui_adv_slider_get_value(peer)==edited);CHECK(fake.writes==0);CHECK(fake.commits==0);
+        CHECK(lvgl_runtime_settings_pending_count(runtime.get())==1);
+        lv_obj_send_event(track,LV_EVENT_RELEASED,nullptr);
+        CHECK(fake.writes==1);CHECK(fake.commits==1);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+        CHECK(stored.type==(floating?LVGL_SETTINGS_DOUBLE:LVGL_SETTINGS_INT64));
+        if(floating)CHECK(stored.real_value==edited);else CHECK(stored.integer_value==int64_t(edited));
+        lv_obj_send_event(track,LV_EVENT_RELEASED,nullptr);CHECK(fake.writes==1);
+
+        runtime.reset();runtime=Load(document);
+        REQUIRE(lvgl_runtime_set_settings_provider(runtime.get(),SettingsFake::Provider(),&fake));
+        CHECK(ui_adv_slider_get_value(lvgl_runtime_object(runtime.get(),0,0))==edited);
+        CHECK(ui_adv_slider_get_value(lvgl_runtime_object(runtime.get(),0,1))==edited);
+        CHECK(fake.writes==1);CHECK(fake.commits==1);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+    }
+}
+
+TEST_CASE("Advanced Slider decimal settings debounce without truncation or load feedback", "[runtime][settings][advanced-slider]") {
+    auto document=Empty();
+    document["obj"]=json::array({{{"oid",0},{"par",-1},{"base",json::object()},
+        {"advancedSlider",{{"min",0},{"max",2},{"tick",0.25},{"value",0.25},{"numberType","float"},{"decimalPlaces",2}}}}});
+    auto variable=SettingVar("fraction",3,0.25,"double","debounced");
+    variable["var"]["bindings"]=json::array({{{"oid",0},{"property","/advancedSlider/value"},{"direction","two-way"}}});
+    document["variables"]=json::array({variable});auto runtime=Load(document);SettingsFake fake;
+    auto& stored=fake.values["default/fraction"].value;stored.type=LVGL_SETTINGS_DOUBLE;stored.real_value=0.5;
+    REQUIRE(lvgl_runtime_set_settings_provider(runtime.get(),SettingsFake::Provider(),&fake));
+    auto* root=lvgl_runtime_object(runtime.get(),0,0);auto* track=ui_adv_slider_part(root,"Slider");REQUIRE(track);
+    auto drag=[&](int32_t units){lv_slider_set_value(track,units,LV_ANIM_OFF);lv_obj_send_event(track,LV_EVENT_VALUE_CHANGED,nullptr);};
+    drag(75);lv_tick_inc(300);lv_timer_handler();CHECK(fake.writes==0);
+    drag(100);lv_tick_inc(300);lv_timer_handler();CHECK(fake.writes==0);
+    lv_tick_inc(251);lv_timer_handler();
+    CHECK(fake.writes==1);CHECK(fake.commits==1);CHECK(stored.type==LVGL_SETTINGS_DOUBLE);CHECK(stored.real_value==1.0);
+    CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+    stored.real_value=0.75;REQUIRE(lvgl_runtime_refresh_settings(runtime.get()));
+    CHECK(ui_adv_slider_get_value(root)==0.75);CHECK(fake.writes==1);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+}
+
+TEST_CASE("Advanced Slider setting callbacks reconnect once across lazy screen unloads", "[runtime][settings][advanced-slider][lazy]") {
+    auto document=Empty();document.erase("obj");
+    document["screens"]=json::array({
+        {{"canvas",{{"width",320},{"height",240}}},{"obj",json::array({{{"oid",7},{"par",-1},{"base",json::object()},
+            {"advancedSlider",{{"min",0},{"max",2},{"tick",0.25},{"value",0.25},{"numberType","float"},{"decimalPlaces",2}}}}})}},
+        {{"canvas",{{"width",320},{"height",240}}},{"obj",json::array({{{"oid",8},{"par",-1},{"base",json::object()},{"text","Other screen"}}})}}});
+    auto variable=SettingVar("fraction",3,0.25,"double","on-edit");
+    variable["var"]["bindings"]=json::array({{{"screen",0},{"oid",7},{"property","/advancedSlider/value"},{"direction","two-way"}}});
+    document["variables"]=json::array({variable});
+    auto bytes=Protobuf::Encode(EntityKind::Project,"project",document);lvgl_runtime_t* pointer=nullptr;char error[256]{};
+    REQUIRE(lvgl_runtime_load_memory_ex(bytes.data(),bytes.size(),nullptr,LVGL_RUNTIME_LAZY_SCREENS,&pointer,error,sizeof error));
+    Handle runtime(pointer,lvgl_runtime_destroy);SettingsFake fake;
+    REQUIRE(lvgl_runtime_set_settings_provider(runtime.get(),SettingsFake::Provider(),&fake));
+    for(unsigned cycle=0;cycle<3;++cycle) {
+        REQUIRE(lvgl_runtime_show_screen(runtime.get(),0));
+        auto* root=lvgl_runtime_object(runtime.get(),0,7);REQUIRE(root);
+        auto* track=ui_adv_slider_part(root,"Slider");REQUIRE(track);
+        CHECK(fake.writes==cycle);CHECK(fake.commits==cycle);
+        lv_slider_set_value(track,int32_t((cycle+2)*25),LV_ANIM_OFF);lv_obj_send_event(track,LV_EVENT_VALUE_CHANGED,nullptr);
+        CHECK(lvgl_runtime_settings_pending_count(runtime.get())==1);
+        lv_obj_send_event(track,LV_EVENT_RELEASED,nullptr);
+        CHECK(fake.writes==cycle+1);CHECK(fake.commits==cycle+1);CHECK(lvgl_runtime_settings_pending_count(runtime.get())==0);
+        REQUIRE(lvgl_runtime_show_screen(runtime.get(),1));
+        for(unsigned frame=0;frame<2;++frame){lv_tick_inc(25);lv_timer_handler();}
+        REQUIRE(lvgl_runtime_unload_screen(runtime.get(),0));
+        CHECK(lvgl_runtime_object(runtime.get(),0,7)==nullptr);
+    }
+    runtime.reset();lv_tick_inc(1000);lv_timer_handler();CHECK(fake.writes==3);CHECK(fake.commits==3);
+}
+
+#endif
+
 TEST_CASE("Runtime write-only settings never load over widget values", "[runtime][settings]") {
     auto document=Empty();document["obj"]=json::array({
         {{"oid",0},{"par",-1},{"base",json::object()},{"slider",{{"min",0},{"max",100},{"value",15}}}}});

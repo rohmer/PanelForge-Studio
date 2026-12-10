@@ -80,6 +80,16 @@ For an event-driven assignment, use **Set variable → Widget value** and select
 
 Runtime assignments must be finite, within range, and on a legal tick or at Maximum. Off-grid or out-of-range values are rejected before changing the bound storage or history. Do not rely on runtime setters to snap arbitrary application values as the authoring inspector does.
 
+## ESP-OS persistent setting
+
+Select the Advanced Slider and expand **ESP-OS persistent setting** in Properties. Enable **Connect to persistent storage**, choose **Value** as Widget data, and enter a setting key such as `display/gain`. Select the store, connection direction and save policy, then choose **Connect setting**.
+
+Integer sliders default to `int64` storage. Float sliders use `double`, preserving fractional values without integer truncation. Sliders sharing a store and key share one setting and must use compatible value types and save policies.
+
+**When editing finishes** saves when the slider track is released. Delayed and manual save policies work the same way as other persistent controls. The connection survives JSON, Protobuf and Creator XML save/load and is included in generated C and on-device runtime projects.
+
+Firmware must register the ESP-OS persistent-settings adapter. The designer and F6 preview do not access device storage. See [Persistent settings](Persistent-Settings) for the adapter, commit and error-handling APIs.
+
 ## Saving and export
 
 Value type, precision, range, tick increment, value and appearance options survive project save/load, Undo/Redo, Protobuf, Creator XML and supported exports. F6 value changes exercise runtime behavior without rewriting the authored initial value.

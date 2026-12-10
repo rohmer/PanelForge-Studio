@@ -11,6 +11,9 @@
 #include <Serialization/Base64.h>
 #include <Serialization/LVFont.h>
 #include <Serialization/ObjectSerializer.h>
+#include <Serialization/NumericTextBox.h>
+#include <Serialization/ControlWidgets.h>
+#include <Serialization/DataWidgets.h>
 #include <Serialization/ResourceArena.h>
 #include "../../../UICreator/Fonts/FontConverter.h"
 #include <iostream>
@@ -191,9 +194,62 @@ void CheckScreenMemory(UI& editor, SdlSimulator& simulator)
     Drain(simulator);
     ExpectBytes(badge, sizeof(lv_obj_t), "Deleting a widget subtree did not reduce the byte count");
 
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+    // Numeric fields need one shared keyboard even when the project-wide
+    // alphabetic keyboard is disabled. Their native textareas remain small.
+    const auto badgeBytes=[&] {
+        const std::string text=lv_label_get_text(badge);
+        return static_cast<size_t>(std::stoull(text.substr(std::string("Screen Memory: ").size())));
+    };
+    auto* firstNumeric=Serialization::NumericTextBox::Create(surface);
+    Drain(simulator);
+    const auto oneNumeric=badgeBytes();
+    const auto nativeNumeric=sizeof(lv_obj_t)+sizeof(lv_textarea_t)+sizeof(lv_label_t)+defaultFontBytes;
+    Require(oneNumeric>nativeNumeric,"A Numeric Text Box omitted the automatically available keyboard from Screen Memory");
+    auto* secondNumeric=Serialization::NumericTextBox::Create(surface);
+    Drain(simulator);
+    ExpectBytes(badge,oneNumeric+sizeof(lv_textarea_t)+sizeof(lv_label_t),"Two Numeric Text Boxes counted their shared keyboard or font twice");
+    lv_obj_delete(firstNumeric);Drain(simulator);
+    ExpectBytes(badge,oneNumeric,"Removing a Numeric Text Box discarded its peer's shared keyboard estimate");
+    Serialization::NumericTextBox::Apply(secondNumeric,{{"numberType","float"},{"min",-100},{"max",100},{"value",0}});
+    Drain(simulator);
+    Require(badgeBytes()>=oneNumeric,"A signed float numeric keyboard did not include its decimal and minus keys");
+    lv_obj_delete(secondNumeric);Drain(simulator);
+    ExpectBytes(badge,sizeof(lv_obj_t),"Removing the last Numeric Text Box retained its automatic keyboard or fonts");
+#endif
+
     lv_obj_send_event(badge,LV_EVENT_HOVER_OVER,nullptr);
     Require(Label(lv_layer_sys(),"LVGL widget instances plus unique used bitmap-font",true),"The memory badge does not explain its font/data estimate");
     lv_obj_send_event(badge,LV_EVENT_HOVER_LEAVE,nullptr);
+
+#if LVSERIAL_USE_LIVE_TREND
+    // Chart history is a real allocated ring: capacity changes must update
+    // the badge without adding more LVGL widget instances or fonts.
+    auto* trend=Serialization::DataWidgets::Create("liveTrend",surface);
+    Serialization::DataWidgets::SetInteractive(trend,false);
+    Serialization::DataWidgets::Apply(trend,{{"capacity",16}});Drain(simulator);
+    const auto smallData=ui_data_owned_bytes(trend);
+    const auto readBadge=[&] {
+        return static_cast<size_t>(std::stoull(std::string(lv_label_get_text(badge)).substr(15)));
+    };
+    const auto smallTotal=readBadge();
+    Serialization::DataWidgets::Apply(trend,{{"capacity",128}});Drain(simulator);
+    Require(ui_data_owned_bytes(trend)>smallData,"Trend capacity did not allocate a larger bounded ring");
+    ExpectBytes(badge,smallTotal+ui_data_owned_bytes(trend)-smallData+2*(128-16)*sizeof(int32_t),"The chart's allocated sample and coordinate buffers were omitted from Screen Memory");
+    lv_obj_delete(trend);Drain(simulator);
+    ExpectBytes(badge,sizeof(lv_obj_t),"Deleting a trend retained its buffers or fonts in Screen Memory");
+#endif
+#if LVSERIAL_USE_RICH_TEXT
+    auto* rich=Serialization::ControlWidgets::Create("richText",surface);
+    Serialization::ControlWidgets::Apply(rich,{{"spans",json::array({{{"text","A"},{"size",0}}})}});Drain(simulator);
+    const auto richBytes=static_cast<size_t>(std::stoull(std::string(lv_label_get_text(badge)).substr(15)));
+    Require(richBytes>ui_control_owned_bytes(rich)+sizeof(lv_obj_t),"Rich text omitted its native instances or shared font");
+    Serialization::ControlWidgets::Apply(rich,{{"spans",json::array({{{"text","A"},{"size",0}},{{"text","B"},{"size",24}}})}});Drain(simulator);
+    Require(static_cast<size_t>(std::stoull(std::string(lv_label_get_text(badge)).substr(15)))>richBytes+100,
+        "An explicit rich-text span font did not increase Screen Memory");
+    lv_obj_delete(rich);Drain(simulator);
+    ExpectBytes(badge,sizeof(lv_obj_t),"Deleting rich text retained its span fonts or strings");
+#endif
 
     // Native-sized payloads are separate from text length and source TTF size.
     // Reusing one font across widgets must not charge its tables repeatedly.

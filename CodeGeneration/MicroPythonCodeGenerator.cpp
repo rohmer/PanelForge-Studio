@@ -353,6 +353,10 @@ struct Exporter {
         }
         if (value.contains("text") && value["text"].is_object() && value["text"].contains("font"))
             value["text"]["font"] = font(value["text"]["font"]);
+        for(const auto* widget:{"weeklySchedule","telemetryCard","liveTrend","alarmList","countdownTimer","searchableList","colorPicker","richText"})
+            if(value.contains(widget))throw std::invalid_argument(std::string(widget)+" requires the PanelForge native composite runtime, which is not exposed by the pinned official MicroPython binding. Use C, Protobuf or XML export, or add the matching native C extension to your MicroPython firmware");
+        if (value.contains("numericTextBox"))
+            throw std::invalid_argument("Numeric Text Box requires the custom Advanced Keyboard numeric constraints; the official MicroPython binding does not expose them. Use C/Protobuf export");
         if (value.contains("advancedKeyboard"))
             throw std::invalid_argument("Advanced Keyboard requires the custom C++ widget; the official MicroPython binding does not expose it. Use a standard Keyboard or C/Protobuf export");
         if(value.contains("base") && value.contains("text") && value["text"].is_string() && Serialization::WidgetPropertySettings::MaxLines(value)>0)

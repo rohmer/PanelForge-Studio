@@ -11,6 +11,9 @@ extern "C" { ui_compat_base* lvgl_runtime_compat_states = nullptr; }
 #include <Serialization/Base64.h>
 #include <Serialization/CustomWidgets.h>
 #include <Serialization/AdvancedControls.h>
+#include <Serialization/NumericTextBox.h>
+#include <Serialization/ControlWidgets.h>
+#include <Serialization/DataWidgets.h>
 #include <Serialization/RuntimeFeatures.h>
 #if LVSERIAL_USE_XML
 #include <Serialization/Xml.h>
@@ -211,7 +214,7 @@ struct lvgl_runtime : Serialization::AssetProvider
     lvgl_runtime_event_callback_t event_callback = nullptr;
     void* event_user_data = nullptr;
     std::string error;
-    bool updating = false;
+    bool updating = false, countdown_syncing = false;
     const void *Resolve(const json &asset) override;
     Image &ResourceImage(const json &asset)
     {
@@ -321,6 +324,201 @@ bool AdvancedBinding(const VariableBindingState& binding)
         (binding.type=="timePicker" && binding.property=="time") ||
         (binding.type=="advancedSlider" && binding.property=="value");
 }
+bool SuiteBinding(const VariableBindingState& binding)
+{
+    const auto& type=binding.type;const auto& field=binding.property;
+    return (type=="weeklySchedule"&&(field=="enabled"||field=="schedule")) ||
+        (type=="countdownTimer"&&(field=="duration"||field=="remaining"||field=="running")) ||
+        (type=="colorPicker"&&field=="color") || (type=="richText"&&field=="text") ||
+        (type=="telemetryCard"&&field=="value") || (type=="liveTrend"&&(field=="value"||field=="historySeconds")) ||
+        (type=="alarmList"&&field=="selected") ||
+        (type=="searchableList"&&(field=="selectedId"||field=="query"||field=="selected"));
+}
+json SuiteRecord(const VariableBindingState& binding)
+{
+    if(binding.object)return Serialization::ReadSection(binding.object,binding.type.c_str());
+    const auto& objects=binding.variable->owner->screens.at(binding.definition.screen)->definition.at("obj");
+    const auto found=std::find_if(objects.begin(),objects.end(),[&](const json& item){return item.value("oid",-1)==binding.definition.objectId;});
+    if(found==objects.end())throw std::invalid_argument("Control/data binding references a missing widget");
+    return found->at(binding.type);
+}
+void ValidateSuiteBinding(const VariableBindingState& binding,const json& value)
+{
+    const auto& type=binding.type;const auto& field=binding.property;
+    const auto integer=[&](uint64_t maximum){
+        if(!value.is_number_integer()||(value.is_number_unsigned()?value.get<uint64_t>()>maximum:value.get<int64_t>()<0||uint64_t(value.get<int64_t>())>maximum))
+            throw std::invalid_argument("Control binding needs a nonnegative integer in its supported range");
+        return value.get<uint64_t>();
+    };
+    const auto text=[&](size_t maximum)->const std::string& {
+        if(!value.is_string())throw std::invalid_argument("Control binding needs a string");
+        const auto& text=value.get_ref<const std::string&>();
+        if(text.size()>maximum||text.find('\0')!=std::string::npos)throw std::invalid_argument("Control binding string is too long or contains a NUL byte");
+        return text;
+    };
+    if((type=="telemetryCard"||type=="liveTrend")&&field=="value") {
+        if(binding.variable->definition.type!=Serialization::VariableType::Float||!value.is_number()||!std::isfinite(value.get<double>()))
+            throw std::invalid_argument("Telemetry and trend values require a finite floating-point variable");
+        return;
+    }
+    if(field=="enabled"||field=="running") {
+        if(!value.is_boolean())throw std::invalid_argument("Control binding needs a Boolean variable");
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+        if(type=="countdownTimer"&&value.get<bool>()&&binding.object&&!ui_control_countdown_get_remaining(binding.object))
+            throw std::invalid_argument("A completed countdown must be reset before it can run");
+#endif
+        if(type=="countdownTimer"&&value.get<bool>()&&!binding.object) {
+            const auto settings=Serialization::ControlWidgets::Normalize(type,SuiteRecord(binding));
+            if(settings.at("remaining")==0)throw std::invalid_argument("A completed countdown must be reset before it can run");
+        }
+        return;
+    }
+    if(type=="countdownTimer") {
+        const auto number=integer(604800);auto settings=SuiteRecord(binding);
+        uint64_t duration=settings.value("duration",300u),remaining=settings.value("remaining",duration);
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+        if(binding.object){duration=ui_control_countdown_get_duration(binding.object);remaining=ui_control_countdown_get_remaining(binding.object);}
+#endif
+        if((field=="duration"&&!number)||(field=="remaining"&&number>duration))
+            throw std::invalid_argument("Countdown duration must be 1-604800 seconds; remaining time cannot exceed duration");
+        return;
+    }
+    if(type=="colorPicker") {
+        const auto number=integer(UINT32_MAX);bool alpha=SuiteRecord(binding).value("showAlpha",false);
+#if LVSERIAL_USE_COLOR_PICKER
+        if(binding.object)alpha=ui_control_color_get_show_alpha(binding.object);
+#endif
+        if(!alpha&&(number&UINT32_C(0xff000000))!=UINT32_C(0xff000000))
+            throw std::invalid_argument("Color binding must be opaque ARGB when the alpha control is disabled");
+        return;
+    }
+    if(type=="richText"){text(16384);return;}
+    if(type=="weeklySchedule") {
+        const auto& schedule=text(1024);
+#if LVSERIAL_USE_WEEKLY_SCHEDULE
+        if(binding.object){if(!ui_control_schedule_accepts_text(binding.object,schedule.c_str()))throw std::invalid_argument("Weekly schedule contains invalid periods");return;}
+        ui_control_period_t periods[16];size_t count=0;
+        if(!ui_control_schedule_parse(schedule.c_str(),periods,16,&count)||count>SuiteRecord(binding).value("maxPeriods",8u))
+            throw std::invalid_argument("Weekly schedule contains invalid periods");
+        return;
+#else
+        throw std::invalid_argument("Weekly schedule is disabled in this runtime");
+#endif
+    }
+    if(type=="liveTrend") {
+        const auto seconds=integer(3600);
+        if(seconds!=60&&seconds!=300&&seconds!=900&&seconds!=3600)throw std::invalid_argument("Trend history must be 60, 300, 900 or 3600 seconds");
+        return;
+    }
+    if(type=="searchableList"&&field=="query"){const auto& query=text(128);if(!ui_data_query_valid(query.c_str()))throw std::invalid_argument("Search query must contain valid UTF-8");return;}
+    if(type=="searchableList"&&field=="selected") {
+        const auto& encoded=text(45058);
+#if LVSERIAL_USE_SEARCHABLE_LIST
+        if(binding.object){if(!ui_data_list_accepts_canonical_selection(binding.object,encoded.c_str()))throw std::invalid_argument("Selected IDs must be compact JSON in option order");return;}
+#endif
+        auto selected=json::parse(encoded);
+        if(!selected.is_array()||selected.dump()!=encoded)throw std::invalid_argument("Selected IDs must be a compact JSON array");
+        auto settings=SuiteRecord(binding);settings["selected"]=selected;
+        if(Serialization::DataWidgets::Normalize(type,settings).at("selected")!=selected)throw std::invalid_argument("Selected IDs must be in option order");return;
+    }
+    const auto id=integer(UINT32_MAX);
+#if LVSERIAL_USE_ALARM_LIST
+    if(type=="alarmList"&&binding.object){if(!ui_data_alarm_can_select(binding.object,uint32_t(id)))throw std::invalid_argument("Alarm ID does not exist");return;}
+#endif
+#if LVSERIAL_USE_SEARCHABLE_LIST
+    if(type=="searchableList"&&binding.object){if(!ui_data_list_can_select(binding.object,uint32_t(id)))throw std::invalid_argument("List ID does not identify an enabled option");return;}
+#endif
+    auto settings=SuiteRecord(binding);
+    if(type=="alarmList")settings["selected"]=id;
+    else settings["selected"]=id?json::array({id}):json::array();
+    (void)Serialization::DataWidgets::Normalize(type,settings);
+}
+json ReadSuiteBinding(const VariableBindingState& binding)
+{
+    const auto& type=binding.type;const auto& field=binding.property;auto* object=binding.object;
+#if LVSERIAL_USE_WEEKLY_SCHEDULE
+    if(type=="weeklySchedule")return field=="enabled"?json(ui_control_schedule_get_enabled(object)):json(ui_control_schedule_get_schedule(object));
+#endif
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+    if(type=="countdownTimer")return field=="running"?json(ui_control_countdown_get_running(object)):json(field=="duration"?ui_control_countdown_get_duration(object):ui_control_countdown_get_remaining(object));
+#endif
+#if LVSERIAL_USE_COLOR_PICKER
+    if(type=="colorPicker")return ui_control_color_get_value(object);
+#endif
+#if LVSERIAL_USE_RICH_TEXT
+    if(type=="richText")return ui_control_rich_get_text(object);
+#endif
+#if LVSERIAL_USE_TELEMETRY_CARD
+    if(type=="telemetryCard")return ui_data_telemetry_get_value(object);
+#endif
+#if LVSERIAL_USE_LIVE_TREND
+    if(type=="liveTrend")return field=="value"?json(ui_data_trend_get_value(object)):json(ui_data_trend_get_history_seconds(object));
+#endif
+#if LVSERIAL_USE_ALARM_LIST
+    if(type=="alarmList")return ui_data_alarm_get_selected(object);
+#endif
+#if LVSERIAL_USE_SEARCHABLE_LIST
+    if(type=="searchableList") {
+        if(field=="query")return ui_data_list_get_query(object);
+        if(field=="selectedId")return ui_data_list_get_value(object);
+        const auto size=ui_data_list_get_selection(object,nullptr,0);std::vector<char> buffer(size?size:1);
+        ui_data_list_get_selection(object,buffer.data(),buffer.size());return std::string(buffer.data());
+    }
+#endif
+    throw std::invalid_argument("Control/data widget is disabled in this runtime");
+}
+void ApplySuiteBinding(const VariableBindingState& binding,const json& value)
+{
+    ValidateSuiteBinding(binding,value);
+    const auto& type=binding.type;const auto& field=binding.property;auto* object=binding.object;bool applied=false;
+#if LVSERIAL_USE_WEEKLY_SCHEDULE
+    if(type=="weeklySchedule")applied=field=="enabled"?ui_control_schedule_set_enabled(object,value.get<bool>()):ui_control_schedule_set_schedule(object,value.get_ref<const std::string&>().c_str());
+#endif
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+    if(type=="countdownTimer")applied=field=="running"?ui_control_countdown_set_running(object,value.get<bool>()):field=="duration"?ui_control_countdown_set_duration(object,value.get<uint32_t>()):ui_control_countdown_set_remaining(object,value.get<uint32_t>());
+#endif
+#if LVSERIAL_USE_COLOR_PICKER
+    if(type=="colorPicker")applied=ui_control_color_set_value(object,value.get<uint32_t>());
+#endif
+#if LVSERIAL_USE_RICH_TEXT
+    if(type=="richText")applied=ui_control_rich_set_text(object,value.get_ref<const std::string&>().c_str());
+#endif
+#if LVSERIAL_USE_TELEMETRY_CARD
+    if(type=="telemetryCard")applied=ui_data_telemetry_set_value(object,value.get<double>());
+#endif
+#if LVSERIAL_USE_LIVE_TREND
+    if(type=="liveTrend")applied=field=="value"?ui_data_trend_set_value(object,value.get<double>()):ui_data_trend_set_history_seconds(object,value.get<uint32_t>());
+#endif
+#if LVSERIAL_USE_ALARM_LIST
+    if(type=="alarmList")applied=ui_data_alarm_set_selected(object,value.get<uint32_t>());
+#endif
+#if LVSERIAL_USE_SEARCHABLE_LIST
+    if(type=="searchableList")applied=field=="selectedId"?ui_data_list_set_value(object,value.get<uint32_t>()):field=="query"?ui_data_list_set_query(object,value.get_ref<const std::string&>().c_str()):ui_data_list_set_selection(object,value.get_ref<const std::string&>().c_str());
+#endif
+    if(!applied)throw std::invalid_argument("Control/data widget rejected the bound value");
+}
+void ValidateNumericBinding(const VariableBindingState& binding, const json& value)
+{
+    json record;
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+    if(binding.object) {
+        lv_advanced_keyboard_numeric_config_t config{};
+        if(!lv_advanced_keyboard_get_textarea_numeric_config(binding.object,&config))throw std::invalid_argument("Expected a numeric text box");
+        record={{"numberType",config.integer?"integer":"float"},{"min",config.minimum},{"max",config.maximum}};
+    }
+    else
+#endif
+    {
+        const auto& objects=binding.variable->owner->screens.at(binding.definition.screen)->definition.at("obj");
+        const auto found=std::find_if(objects.begin(),objects.end(),[&](const json& item){return item.value("oid",-1)==binding.definition.objectId;});
+        if(found==objects.end())throw std::invalid_argument("Numeric text box binding references a missing widget");
+        record=found->at("numericTextBox");
+    }
+    if(record.value("numberType",std::string("integer"))=="float" && binding.variable->definition.type!=Serialization::VariableType::Float)
+        throw std::invalid_argument("Float text boxes require a floating-point variable");
+    record["value"]=value;
+    (void)Serialization::NumericTextBox::Normalize(record);
+}
 json AdvancedBindingRecord(const VariableBindingState& binding, const json& value)
 {
     json record;
@@ -374,6 +572,7 @@ void Apply(VariableBindingState &v, const json& x)
 {
     if (!v.object || v.definition.direction == Serialization::VariableBindingDirection::FromWidget)
         return;
+    if(SuiteBinding(v)){ApplySuiteBinding(v,x);return;}
     auto numeric = [&]() {
         if (x.is_boolean())
             return int64_t(x.get<bool>());
@@ -392,6 +591,11 @@ void Apply(VariableBindingState &v, const json& x)
             throw std::invalid_argument("Binding value outside LVGL integer range");
         return int32_t(n);
     };
+    if(v.type=="numericTextBox" && v.property=="value") {
+        ValidateNumericBinding(v,x);
+        if(!Serialization::NumericTextBox::SetValue(v.object,x.get<double>()))throw std::invalid_argument("Numeric text box value is unavailable");
+        return;
+    }
     if(AdvancedBinding(v)) {
 #if LVSERIAL_USE_ADVANCED_SLIDER
         if(v.type=="advancedSlider") {
@@ -465,11 +669,13 @@ void Apply(Variable& variable)
 {
     for(auto& binding:variable.bindings)Apply(*binding,variable.current);
 }
-void Assign(Variable &v, json value, bool history)
+void AssignCore(Variable &v, json value, bool history)
 {
     ValidateValue(v, value);
     // Check every output before touching any widget, including unloaded screens.
     for(const auto& binding:v.bindings)if(binding->definition.direction!=Serialization::VariableBindingDirection::FromWidget) {
+        if(SuiteBinding(*binding)){ValidateSuiteBinding(*binding,value);continue;}
+        if(binding->type=="numericTextBox" && binding->property=="value") {ValidateNumericBinding(*binding,value);continue;}
         if(AdvancedBinding(*binding)) { (void)AdvancedBindingRecord(*binding,value); continue; }
         if(binding->property=="text"||binding->property=="checked"||binding->property=="hidden"||binding->property=="disabled") continue;
         const double number=value.is_boolean()?double(value.get<bool>()):value.get<double>();
@@ -505,6 +711,65 @@ void Assign(Variable &v, json value, bool history)
             v.history.push_back(v.current);
         }
     }
+}
+// Duration edits reset remaining and stop the native timer. Commit every
+// dependent variable as one mutation, including histories/settings, and roll
+// back the complete group if a peer rejects the derived value.
+void Assign(Variable& variable,json value,bool history)
+{
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+    auto& owner=*variable.owner;
+    std::set<lv_obj_t*> timers;
+    if(!owner.loading&&!owner.countdown_syncing)for(const auto& binding:variable.bindings)
+        if(binding->object&&binding->type=="countdownTimer"&&
+           (binding->property=="duration"||(binding->property=="remaining"&&value==0)))timers.insert(binding->object);
+    if(!timers.empty()) {
+        struct Model {Variable* variable;json current;std::vector<json> history;size_t start;bool dirty,staged,blocked;uint32_t changed;uint64_t elapsed;};
+        struct Timer {lv_obj_t* object;uint32_t duration,remaining;bool running;};
+        std::vector<Model> models;std::vector<Timer> native;
+        // Include peers on other timers reached by a shared variable.
+        bool added=true;std::set<Variable*> peers{&variable};
+        while(added){added=false;for(const auto& item:owner.variables)for(const auto& binding:item->bindings)
+            if(binding->object&&binding->type=="countdownTimer"&&(peers.count(item.get())||timers.count(binding->object))){added|=peers.insert(item.get()).second;added|=timers.insert(binding->object).second;}}
+        for(auto* peer:peers)models.push_back({peer,peer->current,peer->history,peer->history_start,peer->settings_dirty,peer->settings_staged,peer->settings_blocked,peer->settings_changed,peer->settings_elapsed});
+        for(auto* timer:timers) {
+            Timer state{timer,ui_control_countdown_get_duration(timer),ui_control_countdown_get_remaining(timer),ui_control_countdown_get_running(timer)};
+            // A user event arrives after the native control changes. Bound
+            // models retain the last committed values needed for rollback.
+            for(auto* peer:peers)for(const auto& binding:peer->bindings)if(binding->object==timer&&binding->type=="countdownTimer") {
+                if(binding->property=="duration")state.duration=peer->current.get<uint32_t>();
+                else if(binding->property=="remaining")state.remaining=peer->current.get<uint32_t>();
+                else if(binding->property=="running")state.running=peer->current.get<bool>();
+            }
+            native.push_back(state);
+        }
+        owner.countdown_syncing=true;
+        try {
+            AssignCore(variable,std::move(value),history);
+            // Duration first, then remaining, then running. Same-value native
+            // setters preserve the state already established by the edit.
+            for(const char* field:{"duration","remaining","running"})for(auto* peer:peers) {
+                bool found=false;json candidate;
+                for(const auto& binding:peer->bindings)if(binding->object&&timers.count(binding->object)&&binding->type=="countdownTimer"&&binding->property==field) {
+                    auto next=ReadSuiteBinding(*binding);
+                    if(found&&candidate!=next)throw std::invalid_argument("Shared countdown bindings disagree after a duration edit");
+                    candidate=std::move(next);found=true;
+                }
+                if(found&&candidate!=peer->current)AssignCore(*peer,std::move(candidate),history);
+            }
+            owner.countdown_syncing=false;return;
+        } catch(...) {
+            for(auto& model:models){auto& peer=*model.variable;peer.current=std::move(model.current);peer.history=std::move(model.history);peer.history_start=model.start;peer.settings_dirty=model.dirty;peer.settings_staged=model.staged;peer.settings_blocked=model.blocked;peer.settings_changed=model.changed;peer.settings_elapsed=model.elapsed;}
+            // Restore timers explicitly: restoring a duration alone would reset
+            // the old remaining value and running flag a second time.
+            for(const auto& timer:native){ui_control_countdown_set_duration(timer.object,timer.duration);ui_control_countdown_set_remaining(timer.object,timer.remaining);ui_control_countdown_set_running(timer.object,timer.running);}
+            for(const auto& model:models)try{Apply(*model.variable);}catch(...){}
+            for(const auto& timer:native){ui_control_countdown_set_remaining(timer.object,timer.remaining);ui_control_countdown_set_running(timer.object,timer.running);}
+            owner.countdown_syncing=false;throw;
+        }
+    }
+#endif
+    AssignCore(variable,std::move(value),history);
 }
 void ConfigureSetting(Variable& variable)
 {
@@ -725,6 +990,8 @@ void SettingsTimer(lv_timer_t* timer)
     if(!pending){runtime->settings_timer=nullptr;lv_timer_delete(timer);}
 }
 json ReadVariable(const VariableBindingState& v) {
+    if(SuiteBinding(v))return ReadSuiteBinding(v);
+    if(v.type=="numericTextBox" && v.property=="value")return Serialization::NumericTextBox::GetValue(v.object);
 #if LVSERIAL_USE_ADVANCED_SLIDER
     if(v.type=="advancedSlider" && v.property=="value"){
         if(ui_adv_slider_is_float(v.object)){
@@ -781,6 +1048,9 @@ void Changed(lv_event_t *e)
             return;
         }
         json x=ReadVariable(*binding);
+        // Native numeric textareas keep temporary drafts separately. Reapplying
+        // their unchanged committed value would erase '-' or an unfinished decimal.
+        if(binding->type=="numericTextBox" && x==v->current)return;
         if (v->definition.type == Serialization::VariableType::Boolean && !x.is_boolean())
             x = x.get<int64_t>() != 0;
         else if (v->definition.type == Serialization::VariableType::Float)
@@ -792,8 +1062,14 @@ void Changed(lv_event_t *e)
         v->owner->updating = true;
         Assign(*v, std::move(x), true);
         v->owner->updating = false;
-        const bool final=binding->property=="checked" || binding->type=="dropdown" || binding->type=="roller" ||
-            binding->type=="radioGroup" || binding->type=="menu" || binding->type=="datePicker" || binding->type=="timePicker" || binding->type=="layerView";
+        bool final=binding->property=="checked" || binding->type=="dropdown" || binding->type=="roller" ||
+            binding->type=="radioGroup" || binding->type=="menu" || binding->type=="datePicker" || binding->type=="timePicker" || binding->type=="layerView" || binding->type=="numericTextBox" ||
+            binding->type=="weeklySchedule" || binding->type=="alarmList" ||
+            (binding->type=="searchableList"&&binding->property!="query") ||
+            (binding->type=="countdownTimer"&&binding->property!="remaining");
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+        if(binding->type=="countdownTimer"&&binding->property=="remaining"&&!ui_control_countdown_get_running(binding->object))final=true;
+#endif
         if(final && v->persistent && v->owner->settings_provider)FlushSettings(*v->owner,false,v);
     }
     catch (const std::exception &error)
@@ -823,10 +1099,12 @@ void Bind(VariableBindingState &v)
     if (!v.object) {
         v.type="object";
         for(const auto& kind:std::vector<std::pair<const char*,const char*>>{
-            {"text","label"},{"textarea","textarea"},{"textBox","textBox"},{"layerView","layerView"},
+            {"text","label"},{"textarea","textarea"},{"textBox","textBox"},{"numericTextBox","numericTextBox"},{"layerView","layerView"},
             {"advancedKeyboard","advancedKeyboard"},{"cb","checkbox"},{"arc","arc"},{"bar","bar"},
             {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},
             {"datePicker","datePicker"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"},{"menu","menu"},{"clock","clock"},
+            {"weeklySchedule","weeklySchedule"},{"telemetryCard","telemetryCard"},{"liveTrend","liveTrend"},{"alarmList","alarmList"},
+            {"countdownTimer","countdownTimer"},{"searchableList","searchableList"},{"colorPicker","colorPicker"},{"richText","richText"},
             {"slider","slider"},{"spinbox","spinbox"},{"dropdown","dropdown"},{"roller","roller"},{"led","led"}})
             if(record->contains(kind.first)){v.type=kind.second;break;}
     } else v.type = Serialization::ObjectSerializer::TypeName(v.object);
@@ -834,8 +1112,16 @@ void Bind(VariableBindingState &v)
     auto *target = v.object;
     if (v.type == "textBox" && v.property == "text")
         target = Serialization::CustomWidgets::Part(v.object, "Entry");
-    if (v.readable && binding.direction != Serialization::VariableBindingDirection::ToWidget)
+    if (v.readable && binding.direction != Serialization::VariableBindingDirection::ToWidget) {
         lv_obj_add_event_cb(target, Changed, LV_EVENT_ALL, &v);
+#if LVSERIAL_USE_ADVANCED_SLIDER
+        // The composite emits value changes from its root, but dragging ends
+        // on the native track. Its release event does not bubble to the root.
+        if(v.variable->persistent && v.type=="advancedSlider" && v.property=="value")
+            if(auto* slider=ui_adv_slider_part(v.object,"Slider"))
+                lv_obj_add_event_cb(slider,Changed,LV_EVENT_RELEASED,&v);
+#endif
+    }
     Track(v.object, &v.object);
 }
 void ExportValue(const Variable &v, const json &x, lvgl_runtime_value_t *result)
@@ -1149,6 +1435,15 @@ json SnapshotObject(lv_obj_t* object)
     // the same widget feature gates as construction. Never snapshot the
     // Advanced Keyboard's transient overlay geometry or attached text twice.
     if(saved.contains("advancedKeyboard"))return saved;
+#if LVSERIAL_USE_WEEKLY_SCHEDULE || LVSERIAL_USE_COUNTDOWN_TIMER || LVSERIAL_USE_COLOR_PICKER || LVSERIAL_USE_RICH_TEXT
+    if(const auto* type=Serialization::ControlWidgets::Type(object))saved[type]=Serialization::ControlWidgets::ToJSON(object).at(type);
+#endif
+#if LVSERIAL_USE_TELEMETRY_CARD || LVSERIAL_USE_LIVE_TREND || LVSERIAL_USE_ALARM_LIST || LVSERIAL_USE_SEARCHABLE_LIST
+    if(const auto* type=Serialization::DataWidgets::Type(object))saved[type]=Serialization::DataWidgets::ToJSON(object).at(type);
+#endif
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+    if(saved.contains("numericTextBox"))saved["numericTextBox"]["value"]=Serialization::NumericTextBox::GetValue(object);
+#endif
     auto& base=saved["base"];
     base["hidden"]=lv_obj_is_hidden(object);
     base["checked"]=lv_obj_has_state(object,LV_STATE_CHECKED);
@@ -1478,7 +1773,7 @@ extern "C"
                 throw std::invalid_argument("Expected a project record");
             auto document = std::move(record.data);
             std::map<std::string,size_t> trieSourceIndices;
-            if(document.contains("advancedKeyboard") && !record.borrowedAssets.empty() && document.contains("tries")) {
+            if(!record.borrowedAssets.empty() && document.contains("tries")) {
                 size_t index=0;
                 for(const auto& asset:document["tries"])trieSourceIndices.emplace(asset.at("id").get<std::string>(),index++);
             }
@@ -1486,7 +1781,10 @@ extern "C"
             if(!trieSourceIndices.empty()) {
                 // Pruning the project model library changes its array indices.
                 // Preserve zero-copy spans, rebasing only trusted decoder paths.
-                Serialization::BorrowedAssets retained;
+                Serialization::BorrowedAssets retained=record.borrowedAssets;
+                for(auto it=retained.begin();it!=retained.end();) {
+                    if(it->first.rfind("/tries/",0)==0)it=retained.erase(it);else ++it;
+                }
                 size_t index=0;
                 if(document.contains("tries"))for(auto& asset:document["tries"]) {
                     const auto source=trieSourceIndices.find(asset.at("id").get<std::string>());

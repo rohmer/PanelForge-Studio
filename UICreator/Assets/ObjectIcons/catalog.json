@@ -369,6 +369,78 @@
       "svg": "svg/widget.advanced_slider.svg"
     },
     {
+      "family": "widgets",
+      "id": 45,
+      "key": "widget.numeric_text_box",
+      "name": "Numeric Text Box",
+      "primitives": 11,
+      "svg": "svg/widget.numeric_text_box.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 46,
+      "key": "widget.weekly_schedule",
+      "name": "Weekly Schedule",
+      "primitives": 9,
+      "svg": "svg/widget.weekly_schedule.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 47,
+      "key": "widget.telemetry_card",
+      "name": "Telemetry Card",
+      "primitives": 11,
+      "svg": "svg/widget.telemetry_card.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 48,
+      "key": "widget.live_trend",
+      "name": "Live Trend Chart",
+      "primitives": 9,
+      "svg": "svg/widget.live_trend.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 49,
+      "key": "widget.alarm_list",
+      "name": "Alarm / Event List",
+      "primitives": 6,
+      "svg": "svg/widget.alarm_list.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 50,
+      "key": "widget.countdown_timer",
+      "name": "Countdown Timer",
+      "primitives": 7,
+      "svg": "svg/widget.countdown_timer.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 51,
+      "key": "widget.searchable_list",
+      "name": "Searchable Data List",
+      "primitives": 7,
+      "svg": "svg/widget.searchable_list.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 52,
+      "key": "widget.color_picker",
+      "name": "Color Picker",
+      "primitives": 8,
+      "svg": "svg/widget.color_picker.svg"
+    },
+    {
+      "family": "widgets",
+      "id": 53,
+      "key": "widget.rich_text",
+      "name": "Rich Text",
+      "primitives": 7,
+      "svg": "svg/widget.rich_text.svg"
+    },
+    {
       "family": "bootstrap",
       "id": 0,
       "key": "bootstrap.accordion",

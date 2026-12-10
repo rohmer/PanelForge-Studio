@@ -5,6 +5,9 @@
 #include "CodeWidgets.h"
 #include "AdvancedControls.h"
 #include "AdvancedKeyboard.h"
+#include "NumericTextBox.h"
+#include "ControlWidgets.h"
+#include "DataWidgets.h"
 #include <algorithm>
 using namespace Serialization;
 
@@ -15,6 +18,9 @@ json ObjectSerializer::SerializeObject(lv_obj_t* obj)
 #if LVGL_VERSION_MAJOR >= 9 || defined(LV_RUNTIME_PORTABLE)
     const auto* type = lv_obj_get_class(obj);
     if (AdvancedKeyboard::Type(obj)) return AdvancedKeyboard::ToJSON(obj);
+    if (NumericTextBox::Type(obj)) return NumericTextBox::ToJSON(obj);
+    if (ControlWidgets::Type(obj)) return ControlWidgets::ToJSON(obj);
+    if (DataWidgets::Type(obj)) return DataWidgets::ToJSON(obj);
     if (CodeWidgets::Type(obj)) return CodeWidgets::ToJSON(obj);
     if (AdvancedControls::Type(obj)) return AdvancedControls::ToJSON(obj);
     if (CustomWidgets::Type(obj)) return CustomWidgets::ToJSON(obj);
@@ -109,13 +115,17 @@ lv_obj_t* ObjectSerializer::DeserializeObject(json record)
         {"tabview","tabview"},{"tileview","tileview"},{"window","window"},{"messagebox","messagebox"},
         {"imagebutton","imagebutton"},{"textBox","textBox"},{"layerView","layerView"},
         {"barcode","barcode"},{"qrcode","qrcode"},{"advancedKeyboard","advancedKeyboard"},
-        {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},{"datePicker","datePicker"},{"menu","menu"},{"clock","clock"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"}})
+        {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},{"datePicker","datePicker"},{"menu","menu"},{"clock","clock"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"},{"numericTextBox","numericTextBox"},
+        {"weeklySchedule","weeklySchedule"},{"telemetryCard","telemetryCard"},{"liveTrend","liveTrend"},{"alarmList","alarmList"},{"countdownTimer","countdownTimer"},{"searchableList","searchableList"},{"colorPicker","colorPicker"},{"richText","richText"}})
         if(record.contains(item.first) && std::find(enabled.begin(),enabled.end(),item.second)==enabled.end())
             throw std::invalid_argument(std::string("Widget disabled in this runtime: ")+item.second);
 #endif
     // Advanced keyboard must fail explicitly on older or feature-trimmed builds.
     if (record.contains("advancedKeyboard")) return AdvancedKeyboard::FromJSON(record);
 #if LVGL_VERSION_MAJOR >= 9 || defined(LV_RUNTIME_PORTABLE)
+    if (auto* object = NumericTextBox::FromJSON(record)) return object;
+    if (auto* object = ControlWidgets::FromJSON(record)) return object;
+    if (auto* object = DataWidgets::FromJSON(record)) return object;
     if (auto* object = CodeWidgets::FromJSON(record)) return object;
     if (auto* object = AdvancedControls::FromJSON(record)) return object;
     if (auto* object = CustomWidgets::FromJSON(record)) return object;
@@ -157,6 +167,9 @@ const char* ObjectSerializer::TypeName(lv_obj_t* object)
 {
 #if LVGL_VERSION_MAJOR >= 9 || defined(LV_RUNTIME_PORTABLE)
     if (const auto* type = AdvancedKeyboard::Type(object)) return type;
+    if (const auto* type = NumericTextBox::Type(object)) return type;
+    if (const auto* type = ControlWidgets::Type(object)) return type;
+    if (const auto* type = DataWidgets::Type(object)) return type;
     if (const auto* type = CodeWidgets::Type(object)) return type;
     if (const auto* type = AdvancedControls::Type(object)) return type;
     if (const auto* type = CustomWidgets::Type(object)) return type;
@@ -331,6 +344,33 @@ std::vector<std::string> ObjectSerializer::SupportedTypes()
 #if LVSERIAL_USE_ADVANCED_SLIDER
     result.push_back("advancedSlider");
 #endif
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+    result.push_back("numericTextBox");
+#endif
+#if LVSERIAL_USE_WEEKLY_SCHEDULE
+    result.push_back("weeklySchedule");
+#endif
+#if LVSERIAL_USE_TELEMETRY_CARD
+    result.push_back("telemetryCard");
+#endif
+#if LVSERIAL_USE_LIVE_TREND
+    result.push_back("liveTrend");
+#endif
+#if LVSERIAL_USE_ALARM_LIST
+    result.push_back("alarmList");
+#endif
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+    result.push_back("countdownTimer");
+#endif
+#if LVSERIAL_USE_SEARCHABLE_LIST
+    result.push_back("searchableList");
+#endif
+#if LVSERIAL_USE_COLOR_PICKER
+    result.push_back("colorPicker");
+#endif
+#if LVSERIAL_USE_RICH_TEXT
+    result.push_back("richText");
+#endif
     return result;
 }
 lv_obj_t* ObjectSerializer::Create(const std::string& type, lv_obj_t* parent)
@@ -338,6 +378,9 @@ lv_obj_t* ObjectSerializer::Create(const std::string& type, lv_obj_t* parent)
 #if LVGL_VERSION_MAJOR >= 9 || defined(LV_RUNTIME_PORTABLE)
     if (!parent) parent = lv_screen_active();
     lv_obj_t* object = type == "advancedKeyboard" ? AdvancedKeyboard::Create(parent) : nullptr;
+    if (!object && type == "numericTextBox") object = NumericTextBox::Create(parent);
+    if (!object) object = ControlWidgets::Create(type,parent);
+    if (!object) object = DataWidgets::Create(type,parent);
     if (!object) {
         object = CodeWidgets::Create(type, parent);
         if (object) CodeWidgets::Apply(object, json::object());

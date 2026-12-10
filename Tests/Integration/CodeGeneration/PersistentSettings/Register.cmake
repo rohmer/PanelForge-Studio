@@ -17,6 +17,18 @@ if(UICREATOR_TEST_LVGL_VERSIONS)
                 -P "${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/PersistentSettings/Verify.cmake")
             set_tests_properties("LVGLGeneratorSettings${suffix}" PROPERTIES DEPENDS "LVGLGenerator${suffix}"
                 TIMEOUT 120 LABELS "functional;versions;persistent-settings")
+            if(version STREQUAL "9.6")
+                add_test(NAME LVGLGeneratorAdvancedSliderSettings COMMAND "${CMAKE_COMMAND}"
+                    "-DCOMPILER=$<TARGET_FILE:LVGLCompiler>" "-DTARGET_VERSION=${version}"
+                    "-DLVGL_SOURCE_DIR=${version_source}" "-DLVGL_BUILD_DIR=${PROJECT_BINARY_DIR}/version-matrix/${version}"
+                    "-DBINARY_DIR=${PROJECT_BINARY_DIR}/advanced-slider-settings" "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}"
+                    "-DPARENT_TOOLCHAIN=${CMAKE_TOOLCHAIN_FILE}" "-DPARENT_EMULATOR_SETTINGS=${generator_parent_emulator_settings}"
+                    "-DSETTINGS_PROJECT_FILE=${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/PersistentSettings/advanced_slider.json"
+                    "-DSETTINGS_CONSUMER_SOURCE=${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/PersistentSettings/advanced_slider.c"
+                    -P "${PROJECT_SOURCE_DIR}/Tests/Integration/CodeGeneration/PersistentSettings/Verify.cmake")
+                set_tests_properties(LVGLGeneratorAdvancedSliderSettings PROPERTIES DEPENDS LVGLGenerator96
+                    TIMEOUT 120 LABELS "functional;advanced-slider;persistent-settings;export")
+            endif()
         endif()
     endforeach()
 endif()

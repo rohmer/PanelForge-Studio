@@ -150,6 +150,15 @@ public:
             }
             else if (settings.at("autoFocus").get<bool>())
                 for (const auto& authored : objects) if (Within(authored.second, root)) Collect(authored.second, fields);
+            // Numeric Text Box promises an automatic keypad even in older
+            // projects whose keyboard has a manually selected generic target.
+            for (const auto& authored : objects)
+                if (Within(authored.second, root)) Collect(authored.second, fields, true);
+            if (settings.value("numericOnly", false))
+                fields.erase(std::remove_if(fields.begin(), fields.end(), [](lv_obj_t* field) {
+                    lv_advanced_keyboard_numeric_config_t config;
+                    return !lv_advanced_keyboard_get_textarea_numeric_config(field, &config);
+                }), fields.end());
             for (size_t index = lv_advanced_keyboard_bound_textarea_count(keyboard); index > 0; --index) {
                 auto* old = lv_advanced_keyboard_bound_textarea(keyboard, index - 1);
                 if (std::find(fields.begin(), fields.end(), old) == fields.end()) lv_advanced_keyboard_unbind_textarea(keyboard, old);
@@ -159,7 +168,9 @@ public:
             active = lv_advanced_keyboard_get_textarea(keyboard);
             if (!active) lv_obj_set_hidden(keyboard, true);
             if (lv_advanced_keyboard_is_dismissed(keyboard)) continue;
-            if (targetId >= 0 && !settings.at("autoFocus").get<bool>() && active != fields.front())
+            lv_advanced_keyboard_numeric_config_t activeNumeric{};
+            if (targetId >= 0 && !settings.at("autoFocus").get<bool>() && !fields.empty() && active != fields.front() &&
+                (!active || !lv_advanced_keyboard_get_textarea_numeric_config(active, &activeNumeric)))
                 lv_advanced_keyboard_set_textarea(keyboard, fields.front());
             else if (!active) for (auto* field : fields) if (lv_obj_has_state(field, LV_STATE_FOCUSED)) {
                 lv_advanced_keyboard_set_textarea(keyboard, field); break;
@@ -217,11 +228,13 @@ private:
         const auto* type = CustomWidgets::Type(object);
         return type && std::string(type) == "textBox" ? CustomWidgets::Part(object, "Entry") : nullptr;
     }
-    static void Collect(lv_obj_t* root, std::vector<lv_obj_t*>& fields)
+    static void Collect(lv_obj_t* root, std::vector<lv_obj_t*>& fields, bool numericOnly = false)
     {
         if (!root) return;
-        if (lv_obj_has_class(root, &lv_textarea_class) && std::find(fields.begin(), fields.end(), root) == fields.end()) fields.push_back(root);
-        for (uint32_t index = 0; index < lv_obj_get_child_count(root); ++index) Collect(lv_obj_get_child(root, index), fields);
+        lv_advanced_keyboard_numeric_config_t numeric{};
+        if (lv_obj_has_class(root, &lv_textarea_class) && (!numericOnly || lv_advanced_keyboard_get_textarea_numeric_config(root,&numeric)) &&
+            std::find(fields.begin(), fields.end(), root) == fields.end()) fields.push_back(root);
+        for (uint32_t index = 0; index < lv_obj_get_child_count(root); ++index) Collect(lv_obj_get_child(root, index), fields, numericOnly);
     }
     static bool Within(lv_obj_t* object, lv_obj_t* root)
     {

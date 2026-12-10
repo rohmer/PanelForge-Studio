@@ -71,6 +71,10 @@ static void Walk(json &value, const json &caps, const std::string &target, bool 
             Walk(wrapper,caps,target,runtime);part.value()=std::move(wrapper["nativeStyles"][0]["values"]);
         }
     }
+    if(value.contains("base") && value.contains("numericTextBox"))
+        throw std::invalid_argument("Numeric Text Box requires the bundled LVGL 9.6 Advanced Keyboard target");
+    if(value.contains("base"))for(const auto* type:{"weeklySchedule","telemetryCard","liveTrend","alarmList","countdownTimer","searchableList","colorPicker","richText"})
+        if(value.contains(type))throw std::invalid_argument(std::string(type)+" requires the bundled LVGL 9.6 target");
     if (value.contains("base") && (value.contains("barcode") || value.contains("qrcode") || value.contains("advancedKeyboard")))
         throw std::invalid_argument("Barcode, QR code and Advanced Keyboard widgets require the bundled LVGL 9.6 target");
     if(runtime && value.contains("base") && value.contains("clock"))

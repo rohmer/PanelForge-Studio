@@ -38,6 +38,8 @@
 #include "Clock.h"
 #include "TimePicker.h"
 #include "AdvancedSlider.h"
+#include "NumericTextBox.h"
+#include "WidgetSuite.h"
 #include "WidgetFonts.h"
 #include "FontPickerEditor.h"
 #include "WidgetProperties.h"
@@ -162,6 +164,8 @@ int main(int argc, char* argv[])
         UI editor(simulator.GetKeyboard());
         if (argc == 3 && std::string(argv[1]) == "--time-picker") { CheckTimePickerEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
         if (argc == 3 && std::string(argv[1]) == "--advanced-slider") { CheckAdvancedSliderEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
+        if (argc == 3 && std::string(argv[1]) == "--numeric-text-box") { CheckNumericTextBoxEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
+        if (argc == 3 && std::string(argv[1]) == "--widget-suite") { CheckWidgetSuiteEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
         if (argc == 3 && std::string(argv[1]) == "--font-picker") { CheckFontPickerEditor(editor,simulator,std::filesystem::u8path(argv[2])); return 0; }
         if (argc == 3 && std::string(argv[1]) == "--bootstrap-content") { CheckBootstrapContent(editor, simulator, std::filesystem::u8path(argv[2])); return 0; }
         if (argc == 3 && std::string(argv[1]) == "--symbol-widgets") { CheckSymbolWidgets(editor, simulator, std::filesystem::u8path(argv[2])); return 0; }

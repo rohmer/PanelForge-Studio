@@ -23,8 +23,9 @@ The screen frame displays **Screen Memory: _N_ bytes**. Click the total to see i
 | Screen and widget instances | Current native LVGL class sizes, including managed child widgets. |
 | Used bitmap fonts | Glyph descriptors, bitmaps, Unicode maps, and kerning tables; shared data counted once per screen. |
 | Enabled project keyboard | Largest configured layout plus fonts required by its enabled languages. |
+| Dashboard control data | The eight dashboard controls' helper state, owned strings, allocated trend sample/coordinate buffers, alarm and searchable-list storage, and rich-text span descriptors. |
 
-The estimate excludes prediction workspace, source TTFs, allocator overhead, widget-specific state/timers, text/style/image buffers, opaque external font data, temporary menus, and rendering memory. It uses the current desktop LVGL build; pointer width and configuration can differ on a microcontroller.
+The estimate excludes prediction workspace, source TTFs, allocator overhead, native timer records, other widgets' state, native text/style/image buffers, opaque external font data, temporary menus, and rendering memory. It uses the current desktop LVGL build; pointer width and configuration can differ on a microcontroller. Increasing the Live Trend's capacity or the Alarm List's history capacity increases the displayed total even before those buffers fill.
 
 Built-in font tables normally reside in flash/read-only memory. A larger Screen Memory font total does not imply that the same number of bytes is newly allocated from device RAM for every widget. The default font avoids adding another separate font resource; an optional compact Clock font can be useful when its restricted glyph set fits the design.
 

@@ -17,7 +17,10 @@ find_library(settings_lvgl NAMES lvgl PATHS "${LVGL_BUILD_DIR}" "${LVGL_BUILD_DI
 if(NOT settings_lvgl)
     message(FATAL_ERROR "Run LVGLGenerator for ${TARGET_VERSION} first to prepare its LVGL archive")
 endif()
-run_step(generate ${fixture_compiler_emulator} "${COMPILER}" "${CMAKE_CURRENT_LIST_DIR}/project.json"
+if(NOT SETTINGS_PROJECT_FILE)
+    set(SETTINGS_PROJECT_FILE "${CMAKE_CURRENT_LIST_DIR}/project.json")
+endif()
+run_step(generate ${fixture_compiler_emulator} "${COMPILER}" "${SETTINGS_PROJECT_FILE}"
     --target "${TARGET_VERSION}" --format c --output "${BINARY_DIR}/generated")
 foreach(header lvgl_persistent_settings.h lvgl_persistent_settings_espos.hpp)
     if(NOT EXISTS "${BINARY_DIR}/generated/${header}")
@@ -41,7 +44,7 @@ if(NOT setting STREQUAL "level")
 endif()
 
 # No-feature builds retain the small existing variable code and no provider ABI.
-file(READ "${CMAKE_CURRENT_LIST_DIR}/project.json" project)
+file(READ "${SETTINGS_PROJECT_FILE}" project)
 string(JSON variable_count LENGTH "${project}" variables)
 math(EXPR last_variable "${variable_count}-1")
 set(plain "${project}")
@@ -60,7 +63,7 @@ endif()
 # existing destination byte-for-byte, instead of emitting a disconnected UI.
 file(MAKE_DIRECTORY "${BINARY_DIR}/micropython")
 file(WRITE "${BINARY_DIR}/micropython/user-file.txt" "preserve me\n")
-execute_process(COMMAND ${fixture_compiler_emulator} "${COMPILER}" "${CMAKE_CURRENT_LIST_DIR}/project.json"
+execute_process(COMMAND ${fixture_compiler_emulator} "${COMPILER}" "${SETTINGS_PROJECT_FILE}"
     --format micropython --output "${BINARY_DIR}/micropython"
     RESULT_VARIABLE mpy_result OUTPUT_VARIABLE mpy_out ERROR_VARIABLE mpy_error)
 file(WRITE "${BINARY_DIR}/micropython-rejection.log" "${mpy_out}${mpy_error}")
@@ -74,6 +77,7 @@ endif()
 
 run_step(configure "${CMAKE_COMMAND}" ${parent_options} -S "${CMAKE_CURRENT_LIST_DIR}"
     -B "${BINARY_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Release
-    "-DLVGL_ARCHIVE=${settings_lvgl}" "-DLVGL_SOURCE_DIR=${LVGL_SOURCE_DIR}" "-DGENERATED_DIR=${BINARY_DIR}/generated")
+    "-DLVGL_ARCHIVE=${settings_lvgl}" "-DLVGL_SOURCE_DIR=${LVGL_SOURCE_DIR}" "-DGENERATED_DIR=${BINARY_DIR}/generated"
+    "-DSETTINGS_CONSUMER_SOURCE=${SETTINGS_CONSUMER_SOURCE}")
 run_step(build "${CMAKE_COMMAND}" --build "${BINARY_DIR}" --config Release --parallel 3)
 run_step(tests "${CMAKE_CTEST_COMMAND}" --test-dir "${BINARY_DIR}" -C Release --output-on-failure)

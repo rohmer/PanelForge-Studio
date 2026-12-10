@@ -2,7 +2,7 @@
 
 The **ESP-OS persistent setting** section connects widget data to ESP-OS's typed `persistent_settings` module. The design records the connection; firmware provides the storage service. This is useful for setpoints, preferences, and values that should survive a device restart.
 
-The section appears for supported data properties. The current standard Slider supports it; Advanced Slider does not yet expose this inspector connection. An ordinary variable binding alone does not enable durable storage.
+The section appears for supported data properties, including standard Slider and Advanced Slider values. An ordinary variable binding alone does not enable durable storage. Advanced Slider defaults to `int64` storage in Integer mode and uses `double` in Float mode; see [Advanced Slider](Advanced-Slider).
 
 ## Connect widget data
 

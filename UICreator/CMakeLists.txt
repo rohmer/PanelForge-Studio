@@ -275,6 +275,8 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/FontPickerEditor.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/TimePicker.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/AdvancedSlider.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/NumericTextBox.cpp"
+        "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/WidgetSuite.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/NativeProjectDialogs.cpp"
         "${PROJECT_SOURCE_DIR}/Tests/Integration/Editor/Clipboard.cpp")
     target_link_libraries(UICreatorEditorTests PRIVATE LVGLRuntime::Runtime UICreatorLanguageModels UICreatorProjectCreation UICreatorImageConversion UICreatorFontConversion UICreatorCodeGeneration LVSerial freetype SDL3::SDL3 spdlog::spdlog_header_only)
@@ -382,6 +384,10 @@ if(BUILD_TESTING AND UICREATOR_USE_LVGL9)
     set_tests_properties(UICreatorTimePickerEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;time-picker;widgets;serialization")
     add_test(NAME UICreatorAdvancedSliderEditor COMMAND UICreatorEditorTests --advanced-slider "${PROJECT_BINARY_DIR}/advanced-slider-editor-tests")
     set_tests_properties(UICreatorAdvancedSliderEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;advanced-slider;widgets;serialization")
+    add_test(NAME UICreatorNumericTextBoxEditor COMMAND UICreatorEditorTests --numeric-text-box "${PROJECT_BINARY_DIR}/numeric-text-box-editor-tests")
+    set_tests_properties(UICreatorNumericTextBoxEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 120 RUN_SERIAL TRUE LABELS "functional;editor;numeric-textbox;widgets;serialization;advanced-keyboard")
+    add_test(NAME UICreatorWidgetSuiteEditor COMMAND UICreatorEditorTests --widget-suite "${PROJECT_BINARY_DIR}/widget-suite-editor-tests")
+    set_tests_properties(UICreatorWidgetSuiteEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 300 RUN_SERIAL TRUE LABELS "functional;editor;widgets;data-widgets;control-widgets;serialization")
     add_test(NAME UICreatorWidgetFonts COMMAND UICreatorEditorTests --widget-fonts)
     set_tests_properties(UICreatorWidgetFonts PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 180 RUN_SERIAL TRUE LABELS "functional;editor;fonts;widgets")
     set_tests_properties(UICreatorClockEditor PROPERTIES ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software" TIMEOUT 90 RUN_SERIAL TRUE LABELS "functional;editor;clock;widgets")

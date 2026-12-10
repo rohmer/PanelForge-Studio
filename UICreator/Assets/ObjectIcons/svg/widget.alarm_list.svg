@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>Alarm / Event List</title>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <rect x="2" y="3" width="28" height="27" rx="3" fill="none" stroke="#D6E5F5" stroke-width="1.7"/>
+  <polygon points="8,7 4,14 12,14" fill="#45D6B3"/>
+  <path d="M16 10L26 10" fill="none" stroke="#65AFFF" stroke-width="1.8"/>
+  <circle cx="8" cy="20" r="2" fill="#8FA8C4" stroke="none" stroke-width="0"/>
+  <path d="M15 20L26 20" fill="none" stroke="#D6E5F5" stroke-width="1.7"/>
+  <path d="M15 25L23 25" fill="none" stroke="#8FA8C4" stroke-width="1.4"/>
+</g>
+</svg>

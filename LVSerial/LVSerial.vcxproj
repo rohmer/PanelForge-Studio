@@ -243,6 +243,11 @@
     <ClInclude Include="Serialization\InteractionActions.h" />
     <ClInclude Include="Serialization\ProjectDesign.h" />
     <ClInclude Include="Serialization\AdvancedControls.h" />
+    <ClInclude Include="Serialization\NumericTextBox.h" />
+    <ClInclude Include="Serialization\ControlWidgets.h" />
+    <ClInclude Include="Serialization\ControlWidgetsRuntime.h" />
+    <ClInclude Include="Serialization\DataWidgets.h" />
+    <ClInclude Include="Serialization\DataWidgetsRuntime.h" />
     <ClInclude Include="Serialization\AdvancedControlsRuntime.h" />
   </ItemGroup>
   <Import Project="..\3rdParty\LVGL\LVGL9.props" />

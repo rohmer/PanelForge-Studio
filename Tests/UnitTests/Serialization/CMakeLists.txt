@@ -7,3 +7,11 @@ set_tests_properties(SerializationUnitTests PROPERTIES
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     ENVIRONMENT "SDL_VIDEO_DRIVER=dummy"
     TIMEOUT 30)
+if(NOT LVSERIAL_MINIMAL_RUNTIME)
+    add_test(NAME UICreatorNumericTextBoxSerialization COMMAND SerializationUnitTests "[numeric-textbox]")
+    set_tests_properties(UICreatorNumericTextBoxSerialization PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy"
+        LABELS "unit;serialization;numeric-textbox;variables"
+        TIMEOUT 30)
+endif()

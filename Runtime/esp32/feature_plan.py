@@ -32,7 +32,11 @@ CUSTOM = {"textBox": "LVSERIAL_USE_TEXTBOX", "layerView": "LVSERIAL_USE_LAYERVIE
           "radioGroup": "LVSERIAL_USE_RADIO_GROUP", "checkboxButton": "LVSERIAL_USE_CHECKBOX_BUTTON",
           "labeledCheckbox": "LVSERIAL_USE_LABELED_CHECKBOX", "datePicker": "LVSERIAL_USE_DATE_PICKER",
           "menu": "LVSERIAL_USE_MENU", "clock": "LVSERIAL_USE_CLOCK", "timePicker": "LVSERIAL_USE_TIME_PICKER",
-          "advancedSlider": "LVSERIAL_USE_ADVANCED_SLIDER"}
+          "advancedSlider": "LVSERIAL_USE_ADVANCED_SLIDER", "numericTextBox": "LVSERIAL_USE_NUMERIC_TEXTBOX",
+          "weeklySchedule": "LVSERIAL_USE_WEEKLY_SCHEDULE", "telemetryCard": "LVSERIAL_USE_TELEMETRY_CARD",
+          "liveTrend": "LVSERIAL_USE_LIVE_TREND", "alarmList": "LVSERIAL_USE_ALARM_LIST",
+          "countdownTimer": "LVSERIAL_USE_COUNTDOWN_TIMER", "searchableList": "LVSERIAL_USE_SEARCHABLE_LIST",
+          "colorPicker": "LVSERIAL_USE_COLOR_PICKER", "richText": "LVSERIAL_USE_RICH_TEXT"}
 CUSTOM_DEPENDENCIES = {
     "textBox": {"FLEX", "LABEL", "BUTTON", "TEXTAREA"},
     "layerView": {"FLEX", "LABEL", "BUTTON"},
@@ -46,6 +50,15 @@ CUSTOM_DEPENDENCIES = {
     "clock": {"LABEL"},
     "timePicker": {"ROLLER"},
     "advancedSlider": {"SLIDER", "LABEL"},
+    "numericTextBox": {"TEXTAREA"},
+    "weeklySchedule": {"LABEL", "BUTTON", "DROPDOWN", "SWITCH", "FLEX"},
+    "telemetryCard": {"LABEL", "FLEX"},
+    "liveTrend": {"LABEL", "CHART", "DROPDOWN", "FLEX"},
+    "alarmList": {"LABEL", "BUTTON", "DROPDOWN", "FLEX"},
+    "countdownTimer": {"LABEL", "BUTTON", "ROLLER", "FLEX"},
+    "searchableList": {"LABEL", "BUTTON", "TEXTAREA", "FLEX"},
+    "colorPicker": {"LABEL", "BUTTON", "SLIDER", "TEXTAREA", "FLEX"},
+    "richText": {"SPAN"},
 }
 CUSTOM_SOURCES = {"LVSERIAL_USE_ADVANCED_KEYBOARD": [keyboard_dependency.PREFIX + "/src/" + name for name in (
     "Key.cpp", "Keyboard.cpp", "TypingView.cpp", "SuggestionText.cpp", "Utf8Fold.cpp", "AdvancedKeyboard.cpp", "KeyboardFont.c")]}
@@ -67,7 +80,7 @@ WIDGET_DIRS = {
     "SPINBOX": "spinbox", "SWITCH": "switch", "TEXTAREA": "textarea", "LED": "led", "LINE": "line",
     "SPINNER": "spinner", "CHART": "chart", "TABLE": "table", "SCALE": "scale", "KEYBOARD": "keyboard",
     "TABVIEW": "tabview", "TILEVIEW": "tileview", "MSGBOX": "msgbox", "IMAGEBUTTON": "imagebutton",
-    "BARCODE": "barcode", "QRCODE": "qrcode",
+    "BARCODE": "barcode", "QRCODE": "qrcode", "SPAN": "span",
 }
 COLOR_FORMATS = {1: "RAW", 2: "RAW_ALPHA", 6: "L8", 7: "I1", 8: "I2", 9: "I4", 10: "I8", 11: "A1", 12: "A2", 13: "A4",
                  14: "A8", 18: "RGB565", 20: "RGB565A8", 21: "AL88", 27: "RGB565_SWAPPED",
@@ -366,15 +379,34 @@ def _project_keyboard_settings(value: dict) -> dict:
     return result
 
 
-def _materialize_keyboard(screen: dict, project_settings: dict):
+def _has_numeric_field(value):
+    if isinstance(value, list):
+        return any(_has_numeric_field(child) for child in value)
+    if not isinstance(value, dict):
+        return False
+    if "base" in value and "numericTextBox" in value:
+        return True
+    return any(_has_numeric_field(child) for key, child in value.items()
+               if key in ("obj", "screens", "contentChildren", "children"))
+
+
+def _materialize_keyboard(screen: dict, project_settings: dict, explicit_settings=True):
     settings = copy.deepcopy(project_settings)
     records = screen.setdefault("obj", [])
     if not isinstance(records, list):
         raise ValueError("Screen widget records must be an array")
     previous = next((record for record in records if isinstance(record, dict) and "advancedKeyboard" in record), None)
-    records[:] = [record for record in records if not isinstance(record, dict) or "advancedKeyboard" not in record]
-    if not settings.pop("enabled"):
+    if not explicit_settings and (previous is not None or not _has_numeric_field(records)):
         return
+    records[:] = [record for record in records if not isinstance(record, dict) or "advancedKeyboard" not in record]
+    numeric_only = not settings.pop("enabled")
+    if numeric_only:
+        if not _has_numeric_field(records):
+            return
+        settings.update(language="en-US", trieId="", trieSizeKiB=0, rightToLeft=False,
+                        multiLanguage=False, languages=[], autocorrect=False, spellcheck=False, numericOnly=True)
+    else:
+        settings.pop("numericOnly", None)
     settings["languages"] = trie_assets.language_profiles(settings)
     canvas = screen.get("canvas", {})
     if not isinstance(canvas, dict):
@@ -403,14 +435,15 @@ def _materialize_keyboard(screen: dict, project_settings: dict):
 
 def _materialize_project_keyboard(document: dict):
     """Create runtime records from the global option, never on the saved input."""
-    if "advancedKeyboard" not in document:
+    explicit_settings = "advancedKeyboard" in document
+    if not explicit_settings and not _has_numeric_field(document):
         return
-    settings = _project_keyboard_settings(document.pop("advancedKeyboard"))
+    settings = _project_keyboard_settings(document.pop("advancedKeyboard", {}))
     pages = document.get("screens", [document] if "obj" in document else [])
     for screen in pages:
         if not isinstance(screen, dict):
             raise ValueError("Project screens must be objects")
-        _materialize_keyboard(screen, settings)
+        _materialize_keyboard(screen, settings, explicit_settings)
 
 
 def _prune_inactive_scale_needles(document: dict) -> None:
@@ -505,6 +538,119 @@ def optimize_document(document: dict, retain_editor_assets=False) -> dict:
     return result
 
 
+def _validate_suite(kind: str, settings: dict) -> set[int]:
+    """Check portable control/data records before selecting a firmware closure."""
+    if not isinstance(settings, dict):
+        raise ValueError(kind + " properties must be an object")
+    def integer(data, key, default, low, high):
+        value = data.get(key, default)
+        if type(value) is not int or not low <= value <= high:
+            raise ValueError(kind + " " + key + " must be an integer in its supported range")
+        return value
+    def flag(data, key, default=False):
+        value = data.get(key, default)
+        if type(value) is not bool: raise ValueError(kind + " " + key + " must be a boolean")
+        return value
+    def text(data, key, default="", limit=256):
+        value = data.get(key, default)
+        if not isinstance(value, str) or "\0" in value or len(value.encode()) > limit:
+            raise ValueError(kind + " " + key + " is invalid or too long")
+        return value
+    def number(data, key, default=0):
+        value = data.get(key, default)
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError(kind + " " + key + " must be finite")
+        return value
+    def array(data, key, maximum, default=None):
+        value = data.get(key, [] if default is None else default)
+        if not isinstance(value, list) or len(value) > maximum: raise ValueError(kind + " " + key + " exceeds its bounded capacity")
+        return value
+    if kind in ("weeklySchedule", "countdownTimer"):
+        text(settings, "title", kind, 128)
+    elif kind != "richText": text(settings, "title", kind)
+    if kind == "weeklySchedule":
+        flag(settings, "enabled", True)
+        capacity = integer(settings, "maxPeriods", 8, 1, 16)
+        for period in array(settings, "periods", capacity, [{"days":31,"start":"08:00","end":"18:00","enabled":True}]):
+            if not isinstance(period, dict): raise ValueError("Each schedule period must be an object")
+            integer(period, "days", 31, 1, 127); flag(period, "enabled", True)
+            start, end = text(period, "start", "08:00", 5), text(period, "end", "18:00", 5)
+            for value in (start, end):
+                if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value): raise ValueError("Schedule times must use valid HH:MM")
+            if start == end: raise ValueError("Schedule start and end must differ")
+    elif kind == "countdownTimer":
+        duration = integer(settings, "duration", 300, 1, 604800)
+        remaining = integer(settings, "remaining", duration, 0, duration)
+        if flag(settings, "running") and not remaining: raise ValueError("A running countdown must have remaining time")
+        flag(settings, "showHours", True); flag(settings, "disabled")
+    elif kind == "colorPicker":
+        integer(settings, "color", 0xff4caf50, 0, 0xffffffff)
+        flag(settings, "showAlpha"); flag(settings, "disabled")
+        if text(settings, "format", "rgb", 3) not in ("rgb", "hsv"): raise ValueError("Color format must be rgb or hsv")
+        for color in array(settings, "presets", 16): integer({"color": color}, "color", 0, 0, 0xffffffff)
+    elif kind == "richText":
+        if text(settings, "align", "left", 8) not in ("left", "center", "right"): raise ValueError("Invalid rich text alignment")
+        flag(settings, "wrap", True); total = 0; fonts = set()
+        default = [{"text":"PanelForge "}, {"text":"rich text", "size":0}]
+        for span in array(settings, "spans", 64, default):
+            if not isinstance(span, dict): raise ValueError("Each rich text span must be an object")
+            total += len(text(span, "text", "", 16384).encode())
+            if total > 16384: raise ValueError("Rich text exceeds its 16384-byte limit")
+            integer(span, "color", 0xffeaf3ef, 0, 0xffffffff); flag(span, "underline")
+            size = integer(span, "size", 0, 0, 32)
+            if size not in (0, 14, 18, 24, 32): raise ValueError("Rich text sizes must be inherited, 14, 18, 24 or 32")
+            custom = span.get("font")
+            if custom is not None and not isinstance(custom, dict): raise ValueError("Rich text font must be embedded or referenced")
+            if size and custom is None: fonts.add(size)
+        return fonts
+    elif kind == "telemetryCard":
+        text(settings, "unit", "", 32); number(settings, "value"); integer(settings, "precision", 1, 0, 6)
+        thresholds = [number(settings,key,default) for key,default in (("criticalLow",-10),("warningLow",0),("warningHigh",100),("criticalHigh",110))]
+        if thresholds != sorted(thresholds): raise ValueError("Telemetry thresholds must increase")
+        integer(settings, "staleAfterMs", 10000, 0, 86400000); flag(settings, "showStatus", True); flag(settings, "hasSample")
+    elif kind == "liveTrend":
+        text(settings, "unit", "", 32); number(settings, "value")
+        low, high = number(settings,"min",0),number(settings,"max",100)
+        if low >= high or not math.isfinite(high-low): raise ValueError("Trend range must have a finite positive span")
+        if number(settings,"thresholdLow",low) > number(settings,"thresholdHigh",high): raise ValueError("Trend thresholds are inverted")
+        flag(settings, "showThresholds")
+        capacity = integer(settings,"capacity",128,16,1024)
+        if integer(settings,"historySeconds",300,60,3600) not in (60,300,900,3600): raise ValueError("Invalid trend history window")
+        previous = 0
+        for sample in array(settings,"samples",capacity):
+            if not isinstance(sample, dict): raise ValueError("Each trend sample must be an object")
+            stamp = integer(sample,"timestamp",0,0,9007199254740991); number(sample,"value")
+            if stamp < previous: raise ValueError("Trend samples must have monotonic timestamps")
+            previous = stamp
+    elif kind == "alarmList":
+        capacity = integer(settings,"capacity",100,1,1024)
+        if text(settings,"filter","all",32) not in ("all","active","unacknowledged"): raise ValueError("Invalid event filter")
+        ids = set()
+        for event in array(settings,"events",capacity):
+            if not isinstance(event, dict): raise ValueError("Each event must be an object")
+            identity = integer(event,"id",0,1,0xffffffff)
+            if identity in ids: raise ValueError("Event IDs must be unique")
+            ids.add(identity); integer(event,"timestamp",0,0,9007199254740991); text(event,"text","Event",512)
+            if text(event,"severity","info",16) not in ("info","warning","critical"): raise ValueError("Invalid severity")
+            flag(event,"active",True); flag(event,"acknowledged")
+        selected = integer(settings,"selected",0,0,0xffffffff)
+        if selected and selected not in ids: raise ValueError("Selected event ID is missing")
+    elif kind == "searchableList":
+        text(settings,"query","",128); multiple = flag(settings,"multiple"); integer(settings,"visibleRows",5,3,12)
+        ids, enabled = set(), set()
+        for option in array(settings,"options",4096):
+            if not isinstance(option, dict): raise ValueError("Each list option must be an object")
+            identity = integer(option,"id",0,1,0xffffffff)
+            if identity in ids: raise ValueError("List IDs must be unique")
+            ids.add(identity)
+            if not flag(option,"disabled"): enabled.add(identity)
+            text(option,"text","Item",256); text(option,"description","",256); text(option,"icon","",32)
+        selected = array(settings,"selected",4096)
+        if (not multiple and len(selected)>1) or any(type(identity) is not int or identity not in enabled for identity in selected) or len(set(selected))!=len(selected):
+            raise ValueError("List selection must contain unique enabled IDs")
+    return set()
+
+
 def analyze_projects(documents: list[dict], *, color_depth=16, default_font=14) -> dict:
     if color_depth not in (16, 32):
         raise ValueError("ESP32 software display color depth must be 16 or 32")
@@ -513,6 +659,7 @@ def analyze_projects(documents: list[dict], *, color_depth=16, default_font=14) 
     compressed_fonts = large_fonts = complex_gradients = False
     font_count = image_count = 0
     keyboard_languages = set()
+    builtin_font_sizes = {default_font}
     trie_summaries = []
     def need(feature, reason):
         enabled.add(feature)
@@ -568,6 +715,8 @@ def analyze_projects(documents: list[dict], *, color_depth=16, default_font=14) 
                     kind = special[0]; kinds.add(kind); custom.add(CUSTOM[kind])
                     reasons.setdefault(CUSTOM[kind], set()).add(path or "widget")
                     for dependency in CUSTOM_DEPENDENCIES[kind]: need(dependency, kind)
+                    if kind in ("weeklySchedule","telemetryCard","liveTrend","alarmList","countdownTimer","searchableList","colorPicker","richText"):
+                        builtin_font_sizes.update(_validate_suite(kind,value[kind]))
                     if kind == "clock":
                         compact = value[kind].get("useCompactFont", False)
                         if not isinstance(compact, bool):
@@ -623,6 +772,24 @@ def analyze_projects(documents: list[dict], *, color_depth=16, default_font=14) 
                         for field, default in (("disabled", False), ("showTicks", True)):
                             if type(settings.get(field, default)) is not bool:
                                 raise ValueError("Advanced slider " + field + " must be a boolean")
+                    if kind == "numericTextBox":
+                        settings = value[kind]
+                        mode = settings.get("numberType", "integer")
+                        if mode not in ("integer", "float"):
+                            raise ValueError("Numeric text box number type must be integer or float")
+                        low, high, current = (settings.get(key, default) for key, default in (("min", 0), ("max", 100), ("value", 0)))
+                        for number in (low, high, current):
+                            if type(number) not in (int, float) or not math.isfinite(number):
+                                raise ValueError("Numeric text box values must be finite numbers")
+                            if mode == "integer" and (int(number) != number or abs(number) > 9007199254740991):
+                                raise ValueError("Integer text box values must be whole numbers in the exact double range")
+                        if low > high or not low <= current <= high:
+                            raise ValueError("Numeric text box value must be between its minimum and maximum")
+                        if type(settings.get("disabled", False)) is not bool:
+                            raise ValueError("Numeric text box disabled must be a boolean")
+                        placeholder = settings.get("placeholder", "")
+                        if not isinstance(placeholder, str) or len(placeholder.encode()) > 4096 or "\0" in placeholder:
+                            raise ValueError("Invalid numeric text box placeholder")
                     if kind == "advancedKeyboard":
                         settings = value[kind]
                         for language_profile in trie_assets.language_profiles(settings):
@@ -731,7 +898,7 @@ def analyze_projects(documents: list[dict], *, color_depth=16, default_font=14) 
     return {"schemaVersion": 1, "lvglVersion": "9.6.0", "runtimeTarget": "9.6", "colorDepth": color_depth,
             "defaultFont": default_font, "widgetSections": sorted(kinds), "enabledFeatures": sorted(enabled),
             "customFeatures": sorted(custom), "softwareFormats": sorted(sw_formats),
-            "keyboardLanguages": sorted(keyboard_languages),
+            "keyboardLanguages": sorted(keyboard_languages), "builtinFontSizes": sorted(builtin_font_sizes),
             "legacyImageFormats": sorted(legacy_formats), "fontCompressed": compressed_fonts,
             "fontLargeDescriptors": large_fonts, "complexGradients": complex_gradients,
             "fontAssetCount": font_count, "imageAssetCount": image_count,
@@ -765,7 +932,8 @@ def lvgl_config(plan: dict, root: Path) -> str:
                         "LV_BUILD_EXAMPLES": 0, "LV_BUILD_DEMOS": 0,
                         "LV_CACHE_DEF_SIZE": 0, "LV_IMAGE_HEADER_CACHE_DEF_CNT": 0})
     fonts = set(re.findall(r"^\s*#define\s+(LV_FONT_(?:MONTSERRAT|UNSCII|DEJAVU|SOURCE_HAN)[A-Z0-9_]+)\s+[01](?:\s|$)", internal, re.M))
-    for name in fonts: definitions[name] = int(name == "LV_FONT_MONTSERRAT_" + str(plan["defaultFont"]))
+    selected_fonts = {"LV_FONT_MONTSERRAT_" + str(size) for size in plan.get("builtinFontSizes",[plan["defaultFont"]])}
+    for name in fonts: definitions[name] = int(name in selected_fonts)
     definitions["LV_FONT_MONTSERRAT_" + str(plan["defaultFont"])] = 1
     languages = set(plan.get("keyboardLanguages", []))
     definitions["LV_FONT_SOURCE_HAN_SANS_SC_16_CJK"] = int("zh-CN" in languages)
@@ -807,7 +975,7 @@ def source_plan(plan: dict, root: Path) -> list[str]:
                     "src/fs/lv_fs.c", "src/layouts/lv_layout.c", "src/font/lv_font.c", "src/font/fmt_txt/*.c",
                     "src/themes/lv_theme.c", "src/themes/default/*.c", "src/image/lv_bin_decoder.c", "src/image/lv_image_decoder.c"):
         add(pattern)
-    add(f"src/font/lv_font_montserrat_{plan['defaultFont']}.c")
+    for size in plan.get("builtinFontSizes",[plan['defaultFont']]): add(f"src/font/lv_font_montserrat_{size}.c")
     languages = set(plan.get("keyboardLanguages", []))
     if "zh-CN" in languages: add("src/font/lv_font_source_han_sans_sc_16_cjk.c")
     if "ar-SA" in languages: add("src/font/lv_font_dejavu_16_persian_hebrew.c")

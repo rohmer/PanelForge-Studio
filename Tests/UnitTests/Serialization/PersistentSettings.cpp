@@ -151,6 +151,69 @@ TEST_CASE("Creating a setting connection captures widget defaults and rejects du
     CHECK_THROWS(PersistentSettings::MakeVariable(slider,0,7,"/base/hidden",Config("bool"),VariableBindingDirection::ToWidget,"bad"));
 }
 
+TEST_CASE("Advanced sliders connect integer and decimal values without losing precision", "[variables][persistent-settings][advanced-slider]")
+{
+    const json integer={{"advancedSlider",{{"min",-100},{"max",100},{"tick",2},{"value",42}}}};
+    const json fractional={{"advancedSlider",{{"numberType","float"},{"decimalPlaces",3},{"min",-1.0},{"max",1.0},{"tick",0.125},{"value",-0.375}}}};
+    const auto integerChoice=Property(integer,"/advancedSlider/value");
+    CHECK(integerChoice.readable);CHECK(integerChoice.types.front()=="int64");
+    const auto fractionalChoice=Property(fractional,"/advancedSlider/value");
+    CHECK(fractionalChoice.readable);CHECK(fractionalChoice.types==std::vector<std::string>{"double"});
+    for(const auto direction:{VariableBindingDirection::TwoWay,VariableBindingDirection::ToWidget,VariableBindingDirection::FromWidget}){
+        const auto integerSetting=PersistentSettings::MakeVariable(integer,0,7,"/advancedSlider/value",Config("int64"),direction,"level");
+        CHECK(integerSetting.type==VariableType::Integer);CHECK(integerSetting.defaultValue==42);
+        CHECK(LVVariable::CodeType(integerSetting)=="int64_t");
+        const auto decimalSetting=PersistentSettings::MakeVariable(fractional,0,8,"/advancedSlider/value",Config("double"),direction,"gain");
+        CHECK(decimalSetting.type==VariableType::Float);CHECK(decimalSetting.defaultValue==-0.375);
+        CHECK(LVVariable::CodeType(decimalSetting)=="double");
+        CHECK(LVVariable::Bindings(decimalSetting).at(0).direction==direction);
+        for(const auto* invalid:{"int64","uint64","bool","string","date","time","timestamp","duration"})
+            CHECK_THROWS(PersistentSettings::MakeVariable(fractional,0,8,"/advancedSlider/value",Config(invalid),direction,"bad"));
+    }
+    auto invalid=integer;invalid["advancedSlider"]["value"]=0.5;
+    CHECK_THROWS(PersistentSettings::MakeVariable(invalid,0,7,"/advancedSlider/value",Config("int64"),VariableBindingDirection::TwoWay,"bad"));
+    invalid=integer;invalid["advancedSlider"]["value"]=-1;
+    CHECK_THROWS(PersistentSettings::MakeVariable(invalid,0,7,"/advancedSlider/value",Config("uint64"),VariableBindingDirection::TwoWay,"bad"));
+    invalid=fractional;invalid["advancedSlider"]["value"]=int64_t(9007199254740993);
+    CHECK_THROWS(PersistentSettings::MakeVariable(invalid,0,8,"/advancedSlider/value",Config("double"),VariableBindingDirection::TwoWay,"bad"));
+    invalid=fractional;invalid["advancedSlider"]["value"]=std::numeric_limits<double>::infinity();
+    CHECK_THROWS(PersistentSettings::MakeVariable(invalid,0,8,"/advancedSlider/value",Config("double"),VariableBindingDirection::TwoWay,"bad"));
+}
+
+TEST_CASE("Advanced slider settings preserve shared defaults bindings and storage metadata", "[variables][persistent-settings][advanced-slider]")
+{
+    namespace B=PersistentSettingsBinding;
+    const json fractional={{"advancedSlider",{{"numberType","float"},{"decimalPlaces",3},{"min",-1.0},{"max",1.0},{"tick",0.125},{"value",0.375}}}};
+    auto config=Config("double");config["store"]="nvs";config["save"]="debounced";config["debounceMs"]=750;
+    auto records=B::Bind(json::array(),fractional,0,7,"/advancedSlider/value",config,VariableBindingDirection::TwoWay);
+    auto peer=fractional;peer["advancedSlider"]["value"]=-0.5;
+    records=B::Bind(records,peer,1,8,"/advancedSlider/value",config,VariableBindingDirection::TwoWay);
+    records=B::Bind(records,{{"text","Gain"}},0,9,"/text",config,VariableBindingDirection::ToWidget);
+    REQUIRE(records.size()==1);const auto variable=LVVariable::FromJSON(records.at(0));
+    CHECK(variable.type==VariableType::Float);CHECK(variable.defaultValue==0.375);
+    REQUIRE(LVVariable::Bindings(variable).size()==3);
+    CHECK(LVVariable::Bindings(variable).at(1).screen==1);
+    CHECK(LVVariable::Bindings(variable).at(1).property=="/advancedSlider/value");
+    CHECK(variable.extra.at("persistentSetting").at("store")=="nvs");
+    CHECK(variable.extra.at("persistentSetting").at("save")=="debounced");
+    CHECK(variable.extra.at("persistentSetting").at("debounceMs")==750);
+    const auto record=records.at(0);
+    CHECK(LVVariable::ToJSON(LVVariable::FromJSON(json::parse(record.dump())))==record);
+    CHECK(LVVariable::ToJSON(LVVariable::FromProtobuf(LVVariable::ToProtobuf(variable)))==record);
+    CHECK(LVVariable::ToJSON(LVVariable::FromJSON(Xml::Decode(Xml::Encode(EntityKind::Variable,"variable",record)).data))==record);
+    records=B::Detach(records,0,7,"/advancedSlider/value");REQUIRE(records.size()==1);
+    CHECK(LVVariable::Bindings(LVVariable::FromJSON(records.at(0))).size()==2);
+    CHECK(B::Find(records,1,8,"/advancedSlider/value")==0);
+    records=B::Detach(records,1,8,"/advancedSlider/value");REQUIRE(records.size()==1);
+    CHECK(LVVariable::Bindings(LVVariable::FromJSON(records.at(0))).at(0).objectId==9);
+    CHECK(B::Detach(records,0,9,"/text").empty());
+    const json integer={{"advancedSlider",{{"value",7}}}};
+    records=B::Bind(json::array(),integer,0,7,"/advancedSlider/value",Config("int64"),VariableBindingDirection::TwoWay);
+    const auto before=records;
+    CHECK_THROWS(B::Bind(records,fractional,0,8,"/advancedSlider/value",Config("double"),VariableBindingDirection::TwoWay));
+    CHECK(records==before);
+}
+
 TEST_CASE("Settings connections reuse one identity preserve authored metadata and detach only their own target", "[variables][persistent-settings]")
 {
     namespace B=PersistentSettingsBinding;

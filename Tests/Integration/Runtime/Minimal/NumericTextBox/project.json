@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "runtimeTarget": "9.6",
+  "canvas": {"width": 360, "height": 280},
+  "obj": [
+    {"oid": 1, "par": -1, "base": {}, "numericTextBox": {"numberType": "integer", "min": -10, "max": 10, "value": -2}},
+    {"oid": 2, "par": -1, "base": {}, "numericTextBox": {"numberType": "float", "min": -2.5, "max": 10000000000.0, "value": 0.25}},
+    {"oid": 3, "par": -1, "base": {}, "textarea": {"text": "Ordinary text"}},
+    {"oid": 4, "par": -1, "base": {}, "numericTextBox": {"numberType": "float", "min": -2.5, "max": 10000000000.0, "value": 0.25}}
+  ],
+  "variables": [
+    {"var": {"name": "count", "dataType": 1, "default": -2, "history": 2, "bindings": [{"oid": 1, "property": "/numericTextBox/value", "direction": "two-way"}]}},
+    {"var": {"name": "fraction", "dataType": 3, "default": 0.25, "history": 2, "persistentSetting": {"provider": "esp-os", "store": "default", "key": "fraction", "type": "double", "save": "on-edit"}, "bindings": [{"oid": 2, "property": "/numericTextBox/value", "direction": "two-way"}, {"oid": 4, "property": "/numericTextBox/value", "direction": "two-way"}]}}
+  ]
+}

@@ -14,6 +14,15 @@
 #include <Serialization/NativeStyles.h>
 #include <Serialization/ProjectKeyboard.h>
 #include <Serialization/RuntimeFeatures.h>
+#include <Serialization/NumericTextBox.h>
+#include <Serialization/ControlWidgets.h>
+#include <Serialization/DataWidgets.h>
+#if LV_USE_SPAN
+#include <src/widgets/span/lv_span_private.h>
+#endif
+#if LV_USE_CHART
+#include <src/widgets/chart/lv_chart_private.h>
+#endif
 #include "../Fonts/FontMemory.h"
 #if LVSERIAL_USE_ADVANCED_KEYBOARD
 #include <lv_advanced_keyboard.h>
@@ -24,6 +33,8 @@ struct RuntimeKeyboardMemory {
     const lv_font_t* inheritedFont = nullptr;
     nlohmann::json rawSettings, settings, languages;
     size_t widgets = 0;
+    unsigned numericModes = 0;
+    bool includeLanguages = false;
     std::vector<const lv_font_t*> fonts;
     bool inputKnown = false, attempted = false, available = false;
 };
@@ -97,6 +108,26 @@ size_t WidgetInstanceBytes(lv_obj_t* object,lv_obj_t* root,Fonts& fonts,bool ski
     const auto* widgetClass = lv_obj_get_class(object);
     while (widgetClass && !widgetClass->instance_size) widgetClass = widgetClass->base_class;
     size_t bytes = widgetClass ? widgetClass->instance_size : 0;
+#if LVSERIAL_USE_WEEKLY_SCHEDULE || LVSERIAL_USE_COUNTDOWN_TIMER || LVSERIAL_USE_COLOR_PICKER || LVSERIAL_USE_RICH_TEXT
+    bytes += ui_control_owned_bytes(object);
+#endif
+#if LVSERIAL_USE_TELEMETRY_CARD || LVSERIAL_USE_LIVE_TREND || LVSERIAL_USE_ALARM_LIST || LVSERIAL_USE_SEARCHABLE_LIST
+    bytes += ui_data_owned_bytes(object);
+#endif
+#if LVSERIAL_USE_LIVE_TREND && LV_USE_CHART
+    if(const auto* trend=ui_data_trend_state(object))
+        bytes += sizeof(lv_chart_series_t)+2*trend->capacity*sizeof(int32_t);
+#endif
+#if LVSERIAL_USE_RICH_TEXT && LV_USE_SPAN
+    if(const auto* type=Serialization::ControlWidgets::Type(object);type && std::strcmp(type,"richText")==0) {
+        const auto spans=ui_control_rich_count(object);
+        bytes += spans*sizeof(lv_span_t);
+        for(size_t i=0;i<spans;++i) {
+            ui_control_span_t span{};
+            if(ui_control_rich_get_span(object,i,&span))fonts.Include(span.font);
+        }
+    }
+#endif
     // Authored fonts remain resources even when assigned to a currently hidden
     // object or a part/state that is not active in the preview.
     AuthoredFonts(object,fonts);
@@ -118,6 +149,29 @@ struct ProfileFonts {
     std::set<const lv_font_t*> fonts;
     void Include(const lv_font_t* font) { if(font)fonts.insert(font); }
 };
+
+unsigned NumericKeyboardModes(lv_obj_t* object)
+{
+    unsigned modes=0;
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+    lv_advanced_keyboard_numeric_config_t config{};
+    if(lv_advanced_keyboard_get_textarea_numeric_config(object,&config))
+        modes|=1u<<((config.integer?0u:2u)+(config.minimum<0?1u:0u));
+#endif
+    for(uint32_t i=0;i<lv_obj_get_child_count(object);++i)
+        modes|=NumericKeyboardModes(lv_obj_get_child(object,i));
+    return modes;
+}
+
+bool HasLegacyKeyboard(lv_obj_t* object)
+{
+#if LVSERIAL_USE_ADVANCED_KEYBOARD
+    if(lv_advanced_keyboard_is_instance(object))return true;
+#endif
+    for(uint32_t i=0;i<lv_obj_get_child_count(object);++i)
+        if(HasLegacyKeyboard(lv_obj_get_child(object,i)))return true;
+    return false;
+}
 
 // A probe never becomes the active screen or joins an editor input group.
 // The canonical widget constructs its exact private LVGL tree for measurement;
@@ -154,15 +208,18 @@ struct KeyboardMemoryProbe {
     }
 };
 
-void MeasureRuntimeKeyboard(RuntimeKeyboardMemory& profile,lv_obj_t* canvas,lv_group_t* group,const nlohmann::json& settings)
+void MeasureRuntimeKeyboard(RuntimeKeyboardMemory& profile,lv_obj_t* canvas,lv_group_t* group,const nlohmann::json& settings,
+    bool includeLanguages,unsigned numericModes)
 {
 #if LVSERIAL_USE_ADVANCED_KEYBOARD
     const auto* font=lv_obj_get_style_text_font(canvas,LV_PART_MAIN);
     const int width=lv_obj_get_width(canvas),screenHeight=lv_obj_get_height(canvas);
     const int height=(std::min)(settings.value("height",Serialization::ProjectKeyboard::DefaultHeight(screenHeight)),screenHeight);
     const auto languages=Serialization::AdvancedKeyboardLanguageProfiles(settings);
-    if(profile.attempted && profile.languages==languages && profile.width==width && profile.height==height && profile.inheritedFont==font)return;
+    if(profile.attempted && profile.languages==languages && profile.width==width && profile.height==height && profile.inheritedFont==font &&
+        profile.includeLanguages==includeLanguages && profile.numericModes==numericModes)return;
     profile.languages=languages;profile.width=width;profile.height=height;profile.inheritedFont=font;
+    profile.includeLanguages=includeLanguages;profile.numericModes=numericModes;
     profile.attempted=true;profile.available=false;
     profile.widgets=0;profile.fonts.clear();
     KeyboardMemoryProbe probe(lv_obj_get_display(canvas),group);
@@ -186,15 +243,30 @@ void MeasureRuntimeKeyboard(RuntimeKeyboardMemory& profile,lv_obj_t* canvas,lv_g
     ProfileFonts fonts;
     // One layout exists at a time. Its largest persistent tree includes the
     // language button, while every enabled script's font is an export resource.
-    for(const auto& language:languages) {
-        if(!lv_advanced_keyboard_set_language(keyboard,language.at("language").get_ref<const std::string&>().c_str()))
-            throw std::invalid_argument("Could not measure the keyboard language");
-        profile.widgets=(std::max)(profile.widgets,WidgetInstanceBytes(keyboard,keyboard,fonts));
+    if(includeLanguages) {
+        for(const auto& language:languages) {
+            if(!lv_advanced_keyboard_set_language(keyboard,language.at("language").get_ref<const std::string&>().c_str()))
+                throw std::invalid_argument("Could not measure the keyboard language");
+            profile.widgets=(std::max)(profile.widgets,WidgetInstanceBytes(keyboard,keyboard,fonts));
+        }
+    }
+    if(numericModes) {
+        auto* field=lv_textarea_create(probe.screen);
+        if(!field)throw std::bad_alloc();
+        for(unsigned mode=0;mode<4;++mode) {
+            if(!(numericModes&(1u<<mode)))continue;
+            lv_advanced_keyboard_set_textarea(keyboard,nullptr);
+            const lv_advanced_keyboard_numeric_config_t config{mode<2,(mode&1)?-100.0:0.0,100.0};
+            if(!lv_advanced_keyboard_configure_textarea_numeric(field,&config,0) || !lv_advanced_keyboard_set_textarea(keyboard,field))
+                throw std::invalid_argument("Could not measure the numeric keyboard");
+            profile.widgets=(std::max)(profile.widgets,WidgetInstanceBytes(keyboard,keyboard,fonts));
+        }
+        lv_advanced_keyboard_set_textarea(keyboard,nullptr);
     }
     profile.fonts.assign(fonts.fonts.begin(),fonts.fonts.end());
     profile.available=true;
 #else
-    (void)profile;(void)canvas;(void)group;(void)settings;
+    (void)profile;(void)canvas;(void)group;(void)settings;(void)includeLanguages;(void)numericModes;
     throw std::invalid_argument("Advanced Keyboard is unavailable in this LVGL build");
 #endif
 }
@@ -223,7 +295,7 @@ void MemoryHintEvent(lv_event_t* event)
         lv_obj_set_style_text_color(hint->popup,lv_color_hex(EditorStyle::Text),0);
         lv_obj_set_clickable(hint->popup,false);lv_obj_set_scrollable(hint->popup,false);
         auto* text=lv_label_create(hint->popup);lv_obj_set_width(text,LV_PCT(100));lv_label_set_long_mode(text,LV_LABEL_LONG_MODE_WRAP);
-        lv_label_set_text_fmt(text,"LVGL widget instances plus unique used bitmap-font resources.\n\nWidget instances: %zu bytes (including the screen)\nShared font resources: %zu bytes\nTotal: %zu bytes\n\nFonts include glyphs, bitmaps, Unicode and kerning tables, counted once per screen. Built-in font tables normally live in flash or read-only memory. Includes the largest configured keyboard layout and fonts for every enabled language. Excludes prediction workspace, source TTFs, allocator overhead, widget-specific state/timers, text/style/image buffers, opaque external font data, temporary menus and rendering memory. Sizes use the current native LVGL build.",hint->widgets,hint->fonts,hint->widgets+hint->fonts);
+        lv_label_set_text_fmt(text,"LVGL widget instances plus unique used bitmap-font resources and bounded dashboard data.\n\nWidget instances and dashboard data: %zu bytes (including the screen)\nShared font resources: %zu bytes\nTotal: %zu bytes\n\nFonts include glyphs, bitmaps, Unicode and kerning tables, counted once per screen. Built-in font tables normally live in flash or read-only memory. Includes the largest configured keyboard layout, numeric layouts used by Numeric Text Boxes, and fonts for every enabled language. Includes the eight dashboard controls' owned state, allocated sample/event/list buffers, strings and rich-text spans. Excludes prediction workspace, source TTFs, allocator overhead, native timer records, other widgets' state, native text/style/image buffers, opaque external font data, temporary menus and rendering memory. Sizes use the current native LVGL build.",hint->widgets,hint->fonts,hint->widgets+hint->fonts);
         lv_obj_update_layout(hint->popup);lv_area_t anchor{};lv_obj_get_coords(hint->label,&anchor);
         const int width=lv_obj_get_width(hint->popup),height=lv_obj_get_height(hint->popup);
         const int x=std::clamp(anchor.x1,4,(std::max)(4,lv_display_get_horizontal_resolution(display)-width-4));
@@ -280,6 +352,8 @@ void SimWindow::RefreshMemoryUsage()
     if (!memoryLabel) return;
     const nlohmann::json* settings=nullptr;
     bool configured=false,enabled=false,unavailable=false;
+    const auto numericModes=NumericKeyboardModes(drawSurface);
+    nlohmann::json numericSettings;
     try {
         const auto raw=runtimeKeyboardSettings ? runtimeKeyboardSettings() : nlohmann::json{};
         configured=!raw.is_null();
@@ -296,9 +370,14 @@ void SimWindow::RefreshMemoryUsage()
     }catch(const std::exception&) {unavailable=true;}
     fontMemory->Begin();
     auto widgets=WidgetInstanceBytes(drawSurface,drawSurface,*fontMemory,configured);
-    if(enabled) {
+    const bool numericFallback=numericModes && !enabled && (configured || !HasLegacyKeyboard(drawSurface));
+    if(enabled || numericFallback) {
         try {
-            MeasureRuntimeKeyboard(*runtimeKeyboardMemory,drawSurface,keyboardGroup,*settings);
+            if(numericFallback) {
+                numericSettings=Serialization::ProjectKeyboard::NumericOnlySettings(settings?*settings:Serialization::ProjectKeyboard::Normalize(nlohmann::json::object()));
+                settings=&numericSettings;
+            }
+            MeasureRuntimeKeyboard(*runtimeKeyboardMemory,drawSurface,keyboardGroup,*settings,enabled,numericModes);
             if(runtimeKeyboardMemory->available) {
                 widgets+=runtimeKeyboardMemory->widgets;
                 for(const auto* font:runtimeKeyboardMemory->fonts)fontMemory->Include(font);

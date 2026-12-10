@@ -1,5 +1,7 @@
 #include "LVVariable.h"
 #include "PersistentSettings.h"
+#include "ControlWidgets.h"
+#include "DataWidgets.h"
 #include <algorithm>
 #include <charconv>
 #include <stdexcept>
@@ -92,7 +94,25 @@ namespace Serialization
         {
             json value;
             const json::json_pointer pointer(property);
-            if(widget.contains(pointer))value=widget.at(pointer);
+            if(widget.contains("weeklySchedule")&&property.rfind("/weeklySchedule/",0)==0) {
+                const auto record=ControlWidgets::Normalize("weeklySchedule",widget.at("weeklySchedule"));
+                if(property=="/weeklySchedule/schedule") {
+                    std::string text;
+                    for(const auto& period:record.at("periods")) {
+                        const auto minutes=[](const json& value){const auto text=value.get<std::string>();return std::stoi(text.substr(0,2))*60+std::stoi(text.substr(3,2));};
+                        if(!text.empty())text+=';';
+                        text+=std::to_string(period.at("days").get<unsigned>())+","+std::to_string(minutes(period.at("start")))+","+std::to_string(minutes(period.at("end")))+","+(period.at("enabled").get<bool>()?"1":"0");
+                    }
+                    value=std::move(text);
+                } else value=record.at("enabled");
+            } else if(widget.contains("richText")&&property=="/richText/text") {
+                const auto record=ControlWidgets::Normalize("richText",widget.at("richText"));std::string text;for(const auto& span:record.at("spans"))text+=span.at("text").get<std::string>();value=std::move(text);
+            } else if(widget.contains("searchableList")&&(property=="/searchableList/selectedId"||property=="/searchableList/selected")) {
+                const auto selected=DataWidgets::Normalize("searchableList",widget.at("searchableList")).at("selected");
+                value=property=="/searchableList/selected"?json(selected.dump()):(selected.empty()?json(0):selected.front());
+            } else if(widget.contains("countdownTimer")&&property=="/countdownTimer/duration")value=ControlWidgets::Normalize("countdownTimer",widget.at("countdownTimer")).at("duration");
+            else if(widget.contains("colorPicker")&&property=="/colorPicker/color")value=ControlWidgets::Normalize("colorPicker",widget.at("colorPicker")).at("color");
+            else if(widget.contains(pointer))value=widget.at(pointer);
             else value=type==VariableType::String?json(""):type==VariableType::Boolean?json(false):json(0);
             // Display-only text may intentionally format a numeric setting.
             // Parse its authored initial value exactly instead of truncating it.
@@ -173,17 +193,22 @@ namespace Serialization
         const std::vector<std::string> types={"bool","string","int64","uint64","double","date","time","timestamp","duration"};
         for(const auto& type:types)for(const auto& option:LVVariable::BindingProperties(widget,Type(type))){
             const auto& path=option.path;
-            const bool checked=path=="/base/checked"||path=="/checkboxButton/checked"||path=="/labeledCheckbox/checked";
+            const bool checked=path=="/base/checked"||path=="/checkboxButton/checked"||path=="/labeledCheckbox/checked"||path=="/weeklySchedule/enabled";
+            const bool textData=path=="/weeklySchedule/schedule"||path=="/searchableList/selected"||path=="/richText/text";
             const bool data=checked?option.readable:path=="/text"||path=="/textarea/text"||path=="/textBox/text"||path=="/textBox/value"||path=="/cb/text"||path=="/datePicker/date"||path=="/timePicker/time"||
-                path=="/arc/value"||path=="/bar/value"||path=="/slider/value"||path=="/spinbox/value"||path=="/dropdown/selected"||path=="/roller/selected"||
-                path=="/radioGroup/selected"||path=="/menu/selected"||path=="/layerView/selected"||path=="/led/brightness";
+                path=="/arc/value"||path=="/bar/value"||path=="/slider/value"||path=="/advancedSlider/value"||path=="/numericTextBox/value"||path=="/spinbox/value"||path=="/dropdown/selected"||path=="/roller/selected"||
+                path=="/radioGroup/selected"||path=="/menu/selected"||path=="/layerView/selected"||path=="/led/brightness"||
+                path=="/countdownTimer/duration"||path=="/searchableList/selectedId"||path=="/colorPicker/color"||textData;
             if(!data)continue;
             if(checked&&type!="bool")continue;
+            if(textData&&type!="string")continue;
+            if((path=="/colorPicker/color"||path=="/searchableList/selectedId")&&type!="int64"&&type!="uint64")continue;
+            if(path=="/countdownTimer/duration"&&type!="int64"&&type!="uint64")continue;
             if((path=="/textarea/text"||path=="/textBox/text")&&Type(type)!=VariableType::String)continue;
             if(path=="/datePicker/date"&&type!="date"&&type!="string")continue;
             if(path=="/timePicker/time"&&type!="time"&&type!="string")continue;
             if(!checked&&Leaf(path)!="text"&&path!="/datePicker/date"&&path!="/timePicker/time"&&type=="bool")continue;
-            if(Leaf(path)=="selected"&&type!="int64"&&type!="uint64")continue;
+            if(!textData&&Leaf(path)=="selected"&&type!="int64"&&type!="uint64")continue;
             auto found=std::find_if(result.begin(),result.end(),[&](const PropertyChoice& item){return item.path==path;});
             if(found==result.end()){
                 const bool readable=option.readable&&path!="/bar/value";
@@ -192,8 +217,11 @@ namespace Serialization
             found->types.push_back(type);
         }
         for(auto& property:result){
-            const bool checked=Leaf(property.path)=="checked";
-            const auto preferred=property.path=="/datePicker/date"?"date":property.path=="/timePicker/time"?"time":checked?"bool":(Leaf(property.path)=="text"?"string":"int64");
+            const bool checked=Leaf(property.path)=="checked"||property.path=="/weeklySchedule/enabled";
+            const bool fractionalSlider=property.path=="/advancedSlider/value"&&widget.at("advancedSlider").value("numberType",std::string("integer"))=="float";
+            const bool fractionalTextBox=property.path=="/numericTextBox/value"&&widget.at("numericTextBox").value("numberType",std::string("integer"))=="float";
+            const bool textData=property.path=="/weeklySchedule/schedule"||property.path=="/searchableList/selected"||Leaf(property.path)=="text";
+            const auto preferred=property.path=="/datePicker/date"?"date":property.path=="/timePicker/time"?"time":checked?"bool":(fractionalSlider||fractionalTextBox)?"double":(textData?"string":"int64");
             const auto first=std::find(property.types.begin(),property.types.end(),preferred);
             if(first!=property.types.end())std::rotate(property.types.begin(),first,first+1);
         }
@@ -314,6 +342,28 @@ namespace Serialization
         if(type==VariableType::String && widget.contains("timePicker"))add("/timePicker/time","Time (HH:mm)",true);
         if(numeric && widget.contains("advancedSlider") &&
            (widget.at("advancedSlider").value("numberType",std::string("integer"))!="float" || type==VariableType::Float))add("/advancedSlider/value","Value",true);
+        if((type==VariableType::Integer || type==VariableType::Float) && widget.contains("numericTextBox") &&
+           (widget.at("numericTextBox").value("numberType",std::string("integer"))!="float" || type==VariableType::Float))add("/numericTextBox/value","Value",true);
+        if(type==VariableType::Boolean) {
+            if(widget.contains("weeklySchedule"))add("/weeklySchedule/enabled","Schedule enabled",true);
+            if(widget.contains("countdownTimer"))add("/countdownTimer/running","Running",true);
+        }
+        if(type==VariableType::Integer) {
+            if(widget.contains("countdownTimer")){add("/countdownTimer/duration","Duration (seconds)",true);add("/countdownTimer/remaining","Time remaining (seconds)",true);}
+            if(widget.contains("colorPicker"))add("/colorPicker/color","Color (ARGB)",true);
+            if(widget.contains("liveTrend"))add("/liveTrend/historySeconds","History window (seconds)",true);
+            if(widget.contains("alarmList"))add("/alarmList/selected","Selected event",true);
+            if(widget.contains("searchableList")&&!widget.at("searchableList").value("multiple",false))add("/searchableList/selectedId","Selected item",true);
+        }
+        if(type==VariableType::Float) {
+            if(widget.contains("telemetryCard"))add("/telemetryCard/value","Value");
+            if(widget.contains("liveTrend"))add("/liveTrend/value","Latest value");
+        }
+        if(type==VariableType::String) {
+            if(widget.contains("weeklySchedule"))add("/weeklySchedule/schedule","Schedule",true);
+            if(widget.contains("richText"))add("/richText/text","Text");
+            if(widget.contains("searchableList")){add("/searchableList/query","Search text",true);if(widget.at("searchableList").value("multiple",false))add("/searchableList/selected","Selected items",true);}
+        }
         if(widget.contains("text"))add("/text","Text");
         if(widget.contains("textarea"))add("/textarea/text","Text",!numeric);
         if(widget.contains("cb"))add("/cb/text","Caption");

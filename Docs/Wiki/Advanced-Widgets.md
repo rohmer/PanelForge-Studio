@@ -4,6 +4,8 @@ Advanced Widgets combine LVGL primitives into controls for forms, dashboards, an
 
 Add them from **Tool Tray → Advanced Widgets**, configure them in Properties, and use **Run (F6)** to operate them. For the full palette, including Chart, Calendar, Table, and navigation containers, see [Widgets](Widgets).
 
+[Numeric Text Box](Numeric-Text-Box) provides native single-line Integer or Float entry with minimum/maximum limits. Its numeric Advanced Keyboard opens automatically when the field is edited, including when the project-wide keyboard option is disabled. It supports native LVGL 9.6 exports and display runtimes; MicroPython export rejects this extension.
+
 ## Composite form controls
 
 | Control | Value | Main settings | Interaction |
@@ -18,6 +20,25 @@ Add them from **Tool Tray → Advanced Widgets**, configure them in Properties, 
 | [Advanced Slider](Advanced-Slider) | Logical Integer or Float | Value type, precision, range, tick, value, visual tick marks, disabled | Drag or use directional keys to choose a legal tick |
 
 The controls' generated labels, indicators, rows and popups are implementation parts. The root remains a single composite document object. Use the provided structured settings and part styling; do not rely on a generated child's numeric index in application code.
+
+## Scheduling, monitoring, and rich content
+
+These controls provide native interaction, typed data properties, and bounded storage. Each reference includes its editable properties, events, memory limits, and generated C API.
+
+| Control | Value and interaction | Main settings |
+| --- | --- | --- |
+| [Weekly Schedule](Widget-Weekly-Schedule) | Enable switch and a full schedule string; touch weekday/time editing and period Add/Remove | Up to 16 periods, selected days, start/end times, per-period enable |
+| [Telemetry Card](Widget-Telemetry-Card) | Current numeric measurement with No data, Current, Warning, Critical, or Stale presentation | Unit, precision, ordered thresholds, sample freshness timeout |
+| [Live Trend](Widget-Live-Trend) | Timestamped measurements and a selectable history window | Ring-buffer capacity 16–1,024, display range, threshold references |
+| [Alarm List](Widget-Alarm-List) | Stable event-ID selection, filters, and acknowledgment | Capacity 1–1,024, timestamped events, severity, active/acknowledged state |
+| [Countdown Timer](Widget-Countdown-Timer) | Duration, remaining time, and running state; time wheels and Start/Pause/Reset | Duration up to seven days, hour display, disabled state |
+| [Searchable List](Widget-Searchable-List) | Query, stable selected ID, or multiple selected IDs | Up to 4,096 options, descriptions, disabled options, recycled visible rows |
+| [Color Picker](Widget-Color-Picker) | ARGB color with RGB/HSV sliders, hex editing, and presets | Optional alpha, up to 16 presets, disabled state |
+| [Rich Text](Widget-Rich-Text) | Concatenated text; per-span formatting in the authored configuration | Up to 64 spans, colors, underline, project fonts, supported sizes, wrapping |
+
+Schedule and list selection strings can be bound to persistent String settings. Monitoring controls receive measurements and events from firmware; they do not acquire sensor data or implement an alarm service. Persisting a control's configuration does not create a data logger.
+
+These eight extensions require the bundled native LVGL 9.6 backend for C export and Protobuf/XML display. Their MicroPython export is explicitly rejected with guidance to use a native C extension or native export.
 
 ### Radio Group
 
@@ -87,11 +108,11 @@ Use [Variables and Bindings](Variables-and-Bindings) to share a value with one o
 
 Use semantic properties such as selected index, checked state, date, time, or slider value. Presentation strings may be formatted differently from the underlying value. For example, a Time picker showing `9:30 AM` still stores `09:30`.
 
-User changes produce the control's value-change behavior. Programmatic setters for Time picker and Advanced Slider are silent; use a variable setter or an explicit application update path when the change should propagate through the application's state model. See [Events and Actions](Events-and-Actions).
+User changes produce the control's value-change behavior. Programmatic setters for Time picker, Advanced Slider, and the scheduling/monitoring controls are silent; use a variable setter or an explicit application update path when the change should propagate through the application's state model. See [Events and Actions](Events-and-Actions).
 
 ## Export and runtime requirements
 
-Native C export and Protobuf/XML display runtimes for these composite controls target the bundled LVGL 9.6 backend. MicroPython export provides corresponding compositions for the official LVGL binding. Do not assume that an older LVGL backend supports these editor extensions.
+Native C export and Protobuf/XML display runtimes for these composite controls target the bundled LVGL 9.6 backend. MicroPython provides corresponding compositions for supported earlier controls; Numeric Text Box and the eight scheduling/monitoring/rich-content extensions above require native support and are rejected by MicroPython export. Do not assume that an older LVGL backend supports these editor extensions.
 
 Runtime profiles select the primitives required by the project. For example, Date Picker needs Calendar; Time picker needs Roller and Label; Advanced Slider needs Slider, its Bar dependency, and Label. Only enabled features and referenced assets belong in a minimal target build.
 

@@ -1,11 +1,15 @@
 #pragma once
 
 #include "Canvas.h"
+#include <algorithm>
 #include <Serialization/ExtendedWidgets.h>
 #include <Serialization/LVCanvas.h>
 #include <Serialization/CodeWidgets.h>
 #include <Serialization/AdvancedKeyboard.h>
 #include <Serialization/AdvancedControls.h>
+#include <Serialization/NumericTextBox.h>
+#include <Serialization/ControlWidgets.h>
+#include <Serialization/DataWidgets.h>
 
 namespace AdvancedWidget
 {
@@ -20,6 +24,25 @@ namespace AdvancedWidget
         int height = 160;
         switch (id)
         {
+        case 46: case 47: case 48: case 49: case 50: case 51: case 52: case 53:
+        {
+            static const char* names[]={"Weekly Schedule","Telemetry Card","Live Trend Chart","Alarm / Event List","Countdown Timer","Searchable Data List","Color Picker","Rich Text"};
+            static const char* types[]={"weeklySchedule","telemetryCard","liveTrend","alarmList","countdownTimer","searchableList","colorPicker","richText"};
+            name=names[id-46];
+            object=ControlWidgets::Create(types[id-46],parent);
+            if(!object)object=DataWidgets::Create(types[id-46],parent);
+            if(object) {
+                lv_obj_update_layout(parent);
+                const auto availableWidth=lv_obj_get_content_width(parent)-16;
+                const auto availableHeight=lv_obj_get_content_height(parent)-16;
+                if(availableWidth>0 && availableHeight>0) {
+                    lv_obj_set_size(object,(std::min)(lv_obj_get_width(object),availableWidth),
+                        (std::min)(lv_obj_get_height(object),availableHeight));
+                }
+                lv_obj_set_pos(object,x,y);
+            }
+            return object;
+        }
         case 35:
         case 36:
         case 37:
@@ -37,6 +60,11 @@ namespace AdvancedWidget
         case 43:
             name = "Time picker";
             object = AdvancedControls::Create("timePicker", parent);
+            if (object) lv_obj_set_pos(object, x, y);
+            return object;
+        case 45:
+            name = "Numeric Text Box";
+            object = NumericTextBox::Create(parent);
             if (object) lv_obj_set_pos(object, x, y);
             return object;
         case 44:

@@ -169,6 +169,20 @@ if(BUILD_TESTING AND TARGET UICreatorCodeGenFixture)
         -P "${PROJECT_SOURCE_DIR}/Tests/Integration/Runtime/Minimal/VerifyAdvancedSlider.cmake")
     set_tests_properties(LVGLRuntimeAdvancedSliderMinimal PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE
         LABELS "functional;firmware;advanced-slider;protobuf;minimal")
+    add_test(NAME LVGLRuntimeNumericTextBoxMinimal COMMAND "${CMAKE_COMMAND}"
+        "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" "-DBINARY_DIR=${PROJECT_BINARY_DIR}/minimal-numeric-text-box-runtime"
+        "-DPYTHON=${Python3_EXECUTABLE}" "-DPARENT_GENERATOR=${CMAKE_GENERATOR}"
+        "-DPARENT_TOOLCHAIN=${CMAKE_TOOLCHAIN_FILE}" "-DPARENT_EMULATOR_SETTINGS=${controls_minimal_emulator_settings}"
+        -P "${PROJECT_SOURCE_DIR}/Tests/Integration/Runtime/Minimal/NumericTextBox/Verify.cmake")
+    set_tests_properties(LVGLRuntimeNumericTextBoxMinimal PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE
+        LABELS "functional;firmware;numeric-textbox;advanced-keyboard;protobuf;minimal")
+    add_test(NAME LVGLRuntimeWidgetSuiteMinimal COMMAND "${CMAKE_COMMAND}"
+        "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" "-DBINARY_DIR=${PROJECT_BINARY_DIR}/minimal-widget-suite-runtime"
+        "-DPYTHON=${Python3_EXECUTABLE}" "-DPARENT_GENERATOR=${CMAKE_GENERATOR}"
+        "-DPARENT_TOOLCHAIN=${CMAKE_TOOLCHAIN_FILE}" "-DPARENT_EMULATOR_SETTINGS=${controls_minimal_emulator_settings}"
+        -P "${PROJECT_SOURCE_DIR}/Tests/Integration/Runtime/Minimal/WidgetSuite/Verify.cmake")
+    set_tests_properties(LVGLRuntimeWidgetSuiteMinimal PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE
+        LABELS "functional;firmware;widgets;protobuf;minimal;bindings")
     if(TARGET LVGLClockTests)
         add_test(NAME LVGLRuntimeClockMinimal COMMAND "${CMAKE_COMMAND}"
             "-DSOURCE_ROOT=${PROJECT_SOURCE_DIR}" "-DBINARY_DIR=${PROJECT_BINARY_DIR}/minimal-clock"

@@ -2,7 +2,7 @@
 
 Widgets are the building blocks of a PanelForge Studio screen. The Tool Tray groups them by purpose. Select an entry to insert it, then use the canvas, Hierarchy, and Properties to configure it. Use **Run (F6)** to try the control's behavior.
 
-The current palette contains 44 authorable widget entries, plus 36 Bootstrap components and starter templates. Every widget name below opens its own reference page with a rendered image, properties, event/data guidance, and a code example. Browse the [visual widget gallery](Widget-Gallery) to choose by appearance. This is the editor's inventory; it is not a list of every class available in upstream LVGL.
+The current palette contains 53 authorable widget entries, plus 36 Bootstrap components and starter templates. The references below describe properties, events, data connections and code examples. Browse the [visual widget gallery](Widget-Gallery) to choose by appearance. This is the editor's inventory; it is not a list of every class available in upstream LVGL.
 
 ## Choosing a widget
 
@@ -11,9 +11,13 @@ The current palette contains 44 authorable widget entries, plus 36 Bootstrap com
 | Show text or an image | Label, Image, [Symbol](Symbols-and-Symbol-Buttons) |
 | Trigger an action | Button, Image button, [Symbol Button](Symbols-and-Symbol-Buttons) |
 | Enter text | Text area and project-level [Advanced Keyboard](Advanced-Keyboard) |
-| Set a numeric value | Slider, Spinbox, Value spinner, or [Advanced Slider](Advanced-Slider) |
+| Set a numeric value | [Numeric Text Box](Numeric-Text-Box), Slider, Spinbox, Value spinner, or [Advanced Slider](Advanced-Slider) |
 | Choose a date or time | Date Picker or [Time picker](Time-Picker) |
 | Display current time | [Clock](Widget-Clock) |
+| Configure recurring periods or a countdown | [Weekly Schedule](Widget-Weekly-Schedule), [Countdown Timer](Widget-Countdown-Timer) |
+| Monitor measurements and alarms | [Telemetry Card](Widget-Telemetry-Card), [Live Trend](Widget-Live-Trend), [Alarm List](Widget-Alarm-List) |
+| Search choices or edit a color | [Searchable List](Widget-Searchable-List), [Color Picker](Widget-Color-Picker) |
+| Combine fonts and colors in one text block | [Rich Text](Widget-Rich-Text) |
 | Organize content | Container, Page, Tabview, Tile view, Window |
 | Build a dashboard quickly | Bootstrap components and Templates |
 
@@ -70,6 +74,15 @@ The standard Slider uses LVGL integer values. Use Advanced Slider when the scree
 | [Clock](Widget-Clock) | Current local time, optionally with date | 12/24-hour display, time/date display, optional compact clock font |
 | [Time picker](Time-Picker) | Compact time field with wheel popup | Initial time, 12/24-hour display, minute interval, disabled state |
 | [Advanced Slider](Advanced-Slider) | Stepped Integer or Float input with captions | Value type, precision, range, tick increment, current value, ticks, disabled state |
+| [Numeric Text Box](Numeric-Text-Box) | Bounded Integer or Float entry with automatic numeric keyboard | Value type, minimum, maximum, initial value, placeholder, disabled state |
+| [Weekly Schedule](Widget-Weekly-Schedule) | Recurring weekday and time-period editor | Master enable, bounded periods, weekdays, start/end times, individual enable states |
+| [Telemetry Card](Widget-Telemetry-Card) | Live measurement with freshness and status | Unit, precision, warning/critical limits, stale timeout, initial sample state |
+| [Live Trend](Widget-Live-Trend) | Timestamped rolling measurement chart | Display range, bounded capacity, history window, threshold references, samples |
+| [Alarm List](Widget-Alarm-List) | Filtered events with acknowledgment | Capacity, stable event IDs, timestamps, severity, active/acknowledged states |
+| [Countdown Timer](Widget-Countdown-Timer) | Duration wheels with Start/Pause/Reset | Duration, remaining seconds, running state, hour display, disabled state |
+| [Searchable List](Widget-Searchable-List) | Searchable single/multiple option selection | Stable IDs, captions, descriptions, text icons, visible rows, query, selection |
+| [Color Picker](Widget-Color-Picker) | RGB/HSV/hex color editing | ARGB value, optional alpha, presets, disabled state |
+| [Rich Text](Widget-Rich-Text) | Flowing text with styled spans | Text spans, colors, underline, per-span fonts/sizes, alignment, wrapping |
 
 See [Advanced Widgets](Advanced-Widgets) for interaction, data, and runtime requirements. Advanced Keyboard is configured on **Project** above Screens; it is not inserted from this palette. The standard Keyboard remains a separate LVGL control.
 

@@ -111,7 +111,7 @@ void CheckWidgetFonts(UI& editor,SdlSimulator& simulator) {
     screenFont["lineHeight"]=(LV_FONT_DEFAULT)->line_height+1;
     overrideFont["lineHeight"]=(LV_FONT_DEFAULT)->line_height+3;
     PropertyWindow* properties=nullptr;
-    const std::set<std::string> captions={"button","label","textarea","textBox","layerView","radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock","timePicker","advancedSlider"};
+    const std::set<std::string> captions={"button","label","textarea","numericTextBox","textBox","layerView","radioGroup","checkboxButton","labeledCheckbox","datePicker","menu","clock","timePicker","advancedSlider","weeklySchedule","telemetryCard","liveTrend","alarmList","countdownTimer","searchableList","colorPicker","richText"};
     unsigned tested=0;
     for(const auto& type:ObjectSerializer::SupportedTypes()) {
         // Advanced Keyboard is authored at project level. Its script fonts are
@@ -194,5 +194,40 @@ void CheckWidgetFonts(UI& editor,SdlSimulator& simulator) {
     Choose(dropdown,0,simulator);Input::Drain(simulator);
     Input::Require(lv_obj_get_style_text_font(object,LV_PART_MAIN)==inherited,"Default did not restore inheritance after an explicit style-font override");
     Input::Require(lv_obj_get_local_style_prop(object,LV_STYLE_TEXT_FONT,&value,LV_PART_MAIN|LV_STATE_PRESSED)==LV_STYLE_RES_FOUND&&value.ptr==custom,"Default selection removed a separate state font");
+
+    // Span fonts are resources held by Spangroup, rather than child object
+    // styles. Editing a project font must rebind those resources while keeping
+    // inherited and explicitly sized spans independent.
+    auto richFixture=Fixture("richText",screenFont,overrideFont);
+    richFixture["obj"][0]["richText"]["spans"]=json::array({
+        {{"text","Custom "},{"color",0xff287ddau},{"size",0},{"underline",true},{"font",{{"projectFont","widget_font"}}}},
+        {{"text","Inherited "},{"color",0xffeaf3efu},{"size",0},{"underline",false},{"font",nullptr}},
+        {{"text","Sized"},{"color",0xff78d9b0u},{"size",24},{"underline",false},{"font",nullptr}}
+    });
+    editor.ApplyDocument(richFixture);editor.SelectObjectIds({0});Input::Drain(simulator);
+    object=properties->GetSelectedObject();ui_control_span_t span{};
+    const auto* previousSpanFont=properties->Fonts().Get("widget_font");
+    Input::Require(ui_control_rich_get_span(object,0,&span)&&span.font==previousSpanFont,"Rich Text did not resolve its initial project span font");
+    auto updatedFont=overrideFont;updatedFont["lineHeight"]=overrideFont.at("lineHeight").get<int>()+2;
+    properties->Fonts().Update("widget_font","Updated typography",updatedFont,json::object(),object);
+    Input::Drain(simulator);
+    const auto* updatedSpanFont=properties->Fonts().Get("widget_font");
+    Input::Require(updatedSpanFont!=previousSpanFont&&ui_control_rich_get_span(object,0,&span)&&span.font==updatedSpanFont&&span.underline,
+        "Editing a project font did not refresh its Rich Text span resource");
+    Input::Require(ui_control_rich_get_span(object,1,&span)&&span.font==lv_obj_get_style_text_font(object,LV_PART_MAIN),
+        "Editing a project span font replaced an inherited Rich Text font");
+    Input::Require(ui_control_rich_get_span(object,2,&span)&&span.font==ui_control_font(24),
+        "Editing a project span font replaced a built-in Rich Text size");
+    properties->Fonts().Rebind(object);
+    Input::Require(ControlWidgets::Set(object,"text","Custom Inherited Sized")&&ui_control_rich_count(object)==3,
+        "Refreshing an unchanged text binding flattened Rich Text span styles");
+    const auto richSaved=editor.ProjectDocument();
+    Input::Require(richSaved.at("obj")[0].at("richText").at("spans")[0].at("font")==json{{"projectFont","widget_font"}},
+        "Editing a project font lost the stable Rich Text span font reference");
+    Input::Require(Protobuf::Decode(Protobuf::Encode(EntityKind::Project,"project",richSaved)).data==richSaved&&
+        Xml::Decode(Xml::Encode(EntityKind::Project,"project",richSaved)).data==richSaved,"Rich Text font updates changed during Protobuf/XML persistence");
+    editor.ApplyDocument(richSaved);editor.SelectObjectIds({0});Input::Drain(simulator);object=properties->GetSelectedObject();
+    Input::Require(ui_control_rich_get_span(object,0,&span)&&span.font==properties->Fonts().Get("widget_font"),
+        "Reload discarded an updated Rich Text project span font");
     std::cout<<"PASS: "<<tested<<" widget Font properties, inherited defaults, rendered parts, overrides/reset and JSON/Protobuf/XML persistence\n";
 }

@@ -24,8 +24,9 @@ int main(int argc,char** argv) {
             // Picker and Advanced Slider fixtures.
             if(type=="barcode" || type=="qrcode" || type=="advancedKeyboard" ||
                type=="radioGroup" || type=="checkboxButton" || type=="labeledCheckbox" ||
-               type=="datePicker" || type=="timePicker" || type=="advancedSlider" ||
-               type=="menu" || type=="clock") continue;
+               type=="datePicker" || type=="timePicker" || type=="advancedSlider" || type=="numericTextBox" ||
+               type=="menu" || type=="clock" || type=="weeklySchedule" || type=="telemetryCard" || type=="liveTrend" ||
+               type=="alarmList" || type=="countdownTimer" || type=="searchableList" || type=="colorPicker" || type=="richText") continue;
             auto* object=ObjectSerializer::Create(type);if(!object)throw std::runtime_error("Cannot create "+type);
             lv_obj_set_size(object,180,100);lv_obj_set_pos(object,9,13);
             lv_obj_set_style_border_width(object,3,LV_PART_MAIN);

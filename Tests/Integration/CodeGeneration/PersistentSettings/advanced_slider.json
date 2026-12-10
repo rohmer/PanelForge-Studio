@@ -1,0 +1,15 @@
+{
+  "canvas": {"width": 320, "height": 240},
+  "obj": [
+    {"oid":1,"par":-1,"base":{},"advancedSlider":{"min":0,"max":100,"tick":5,"value":10}},
+    {"oid":2,"par":-1,"base":{},"advancedSlider":{"min":0,"max":100,"tick":5,"value":10}},
+    {"oid":3,"par":-1,"base":{},"advancedSlider":{"numberType":"float","decimalPlaces":2,"min":-1,"max":1.5,"tick":0.25,"value":0.25}},
+    {"oid":4,"par":-1,"base":{},"advancedSlider":{"numberType":"float","decimalPlaces":2,"min":-1,"max":1.5,"tick":0.25,"value":0.25}},
+    {"oid":5,"par":-1,"base":{},"advancedSlider":{"numberType":"float","decimalPlaces":2,"min":0,"max":2,"tick":0.25,"value":0}}
+  ],
+  "variables": [
+    {"var":{"name":"level","dataType":1,"default":10,"history":1,"persistentSetting":{"provider":"esp-os","store":"nvs","key":"level","type":"int64","save":"on-edit","debounceMs":500},"bindings":[{"screen":0,"oid":1,"property":"/advancedSlider/value","direction":"two-way"},{"screen":0,"oid":2,"property":"/advancedSlider/value","direction":"two-way"}]}},
+    {"var":{"name":"fraction","dataType":3,"default":0.25,"history":1,"persistentSetting":{"provider":"esp-os","store":"fat","key":"fraction","type":"double","save":"on-edit","debounceMs":500},"bindings":[{"screen":0,"oid":3,"property":"/advancedSlider/value","direction":"two-way"},{"screen":0,"oid":4,"property":"/advancedSlider/value","direction":"two-way"}]}},
+    {"var":{"name":"delayed","dataType":3,"default":0,"history":1,"persistentSetting":{"provider":"esp-os","store":"fat","key":"delayed","type":"double","save":"debounced","debounceMs":500},"bindings":[{"screen":0,"oid":5,"property":"/advancedSlider/value","direction":"two-way"}]}}
+  ]
+}

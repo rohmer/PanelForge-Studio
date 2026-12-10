@@ -3,6 +3,7 @@
 #include <Serialization/ProjectFonts.h>
 #include <Serialization/ObjectUserData.h>
 #include <Serialization/NativeStyles.h>
+#include <Serialization/ControlWidgets.h>
 #include <map>
 
 class FontLibrary {
@@ -30,14 +31,14 @@ public:
         auto next=records;bool found=false;
         for(auto& record:next)if(record.at("id")==id){record["name"]=name;record["font"]=font;record["conversion"]=settings;found=true;break;}
         if(!found)throw std::invalid_argument("Project font not found");
-        Serialization::ProjectFonts::Normalize(next);auto previous=Serialization::LVFont::ToJSON(*Get(id));auto* loaded=&Serialization::LVFont::FromJSON(font);records=std::move(next);fonts[id]=loaded;
+        Serialization::ProjectFonts::Normalize(next);auto previous=Serialization::LVFont::ToJSON(*Get(id));const auto previousFonts=records;auto* loaded=&Serialization::LVFont::FromJSON(font);records=std::move(next);fonts[id]=loaded;
         if(root) {
             const auto replace=[&](const auto& self,lv_obj_t* object)->void {
                 for(const auto& style:Serialization::NativeStyles::Read(object))if(style.contains("values")&&style["values"].contains("text_font")&&style["values"]["text_font"]==previous)
                     lv_obj_set_style_text_font(object,loaded,style.value("selector",0u));
                 for(uint32_t i=0;i<lv_obj_get_child_count(object);++i)self(self,lv_obj_get_child(object,i));
             };
-            replace(replace,root);Rebind(root);
+            replace(replace,root);Rebind(root,previousFonts);
         }
     }
     void Rename(const std::string& id,const std::string& name) { EditorEdit::Scope edit;auto next=records;bool found=false;for(auto& record:next)if(record.at("id")==id){record["name"]=name;found=true;}if(!found)throw std::invalid_argument("Font not found");Serialization::ProjectFonts::Normalize(next);records=std::move(next);}
@@ -80,5 +81,26 @@ public:
         if(id.empty())data->objectJson["base"].erase("fontId");else data->objectJson["base"]["fontId"]=id;
     }
     size_t Usage(lv_obj_t* root,const std::string& id) const {size_t count=Selection(root)==id?1:0;for(uint32_t i=0;i<lv_obj_get_child_count(root);++i)count+=Usage(lv_obj_get_child(root,i),id);return count;}
-    void Rebind(lv_obj_t* root) {auto id=Selection(root);if(!id.empty())Apply(root,id);for(uint32_t i=0;i<lv_obj_get_child_count(root);++i)Rebind(lv_obj_get_child(root,i));}
+    void Rebind(lv_obj_t* root) {Rebind(root,records);}
+private:
+    void Rebind(lv_obj_t* root,const json& sourceFonts) {
+        if(!root)return;
+        auto id=Selection(root);if(!id.empty())Apply(root,id);
+        const auto* type=Serialization::ControlWidgets::Type(root);
+        if(type&&std::string(type)=="richText") {
+            auto spans=Serialization::ControlWidgets::ToJSON(root).at("richText");
+            // Recover stable IDs before replacing a project's font content.
+            // Span fonts are native style resources, rather than object styles,
+            // so rebinding only the root's text_font cannot refresh them.
+            Serialization::ProjectFonts::References(spans,sourceFonts,false);
+            bool referenced=false;
+            for(const auto& span:spans.at("spans"))
+                if(span.at("font").is_object()&&span.at("font").contains("projectFont")){referenced=true;break;}
+            if(referenced) {
+                Serialization::ProjectFonts::References(spans,records,true);
+                Serialization::ControlWidgets::Apply(root,spans);
+            }
+        }
+        for(uint32_t i=0;i<lv_obj_get_child_count(root);++i)Rebind(lv_obj_get_child(root,i),sourceFonts);
+    }
 };

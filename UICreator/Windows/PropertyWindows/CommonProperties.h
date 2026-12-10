@@ -6,6 +6,7 @@
 #include "../../Fonts/FontSelection.h"
 #include "../../Fonts/FontSources.h"
 #include <Serialization/NativeStyles.h>
+#include <Serialization/ObjectSerializer.h>
 #include <algorithm>
 #include <charconv>
 #include <cctype>
@@ -132,6 +133,21 @@ struct Context {
 };
 using ContextPtr=std::shared_ptr<Context>;
 inline bool Active(const ContextPtr& context) { return context->alive&&!context->lifetime.expired(); }
+inline bool ManagedArrangement(const ContextPtr& context)
+{
+    if(context->live&&context->live!=context->owner)return false;
+    if(!context->owner)return false;
+    const std::string type=Serialization::ObjectSerializer::TypeName(context->owner);
+    return type=="weeklySchedule"||type=="telemetryCard"||type=="liveTrend"||
+        type=="alarmList"||type=="countdownTimer"||type=="searchableList"||type=="colorPicker";
+}
+inline bool ArrangementProperty(const std::string& key)
+{
+    return key=="layout"||key=="flex_flow"||key=="flex_main_place"||
+        key=="flex_cross_place"||key=="flex_track_place"||
+        key=="grid_column_align"||key=="grid_row_align"||
+        key=="grid_column_dsc_array"||key=="grid_row_dsc_array";
+}
 
 inline lv_obj_t* Column(lv_obj_t* parent)
 {
@@ -319,12 +335,15 @@ inline void RenderStyles(const ContextPtr& context,const json& initialBase)
 {
     if(!Active(context))return;lv_obj_clean(context->styleBody);
     const auto selector=context->selector;const auto initialValues=Values(initialBase,selector);
+    const bool managed=ManagedArrangement(context);
+    if(managed&&context->category==6)EditorStyle::Help(context->styleBody,"This control arranges its internal parts automatically. Size, spacing, and placement in its parent remain editable.");
     for(const auto& property:Serialization::NativeStyles::PropertyCatalog()) {
         const auto key=property.at("name").get<std::string>();
+        if(managed&&ArrangementProperty(key))continue;
         if(Category(key)==context->category)Scalar(context,context->styleBody,selector,key,initialValues,property.at("color").get<bool>());
     }
     if(!context->stylesOnly&&context->category==0)Gradient(context,context->styleBody,selector,initialValues);
-    if(!context->stylesOnly&&context->category==6)for(const auto* key:{"grid_column_dsc_array","grid_row_dsc_array"}) {
+    if(!managed&&!context->stylesOnly&&context->category==6)for(const auto* key:{"grid_column_dsc_array","grid_row_dsc_array"}) {
         const auto tracks=initialValues.value(key,json::array());std::string text;
         for(const auto& track:tracks){if(!text.empty())text+=",";const auto value=track.get<int32_t>();text+=value==LV_GRID_CONTENT?"content":value>=LV_GRID_FR(0)&&value<LV_GRID_TEMPLATE_LAST?std::to_string(value-LV_GRID_FR(0))+"fr":Format("width",track);}
         Entry(context,context->styleBody,key==std::string("grid_column_dsc_array")?"Grid columns":"Grid rows",text,[selector,key=std::string(key)](json& base,const std::string& input){if(Trim(input).empty())EraseStyle(base,selector,key);else SetStyle(base,selector,key,Tracks(input));},"1fr, 2fr, 80px, content");

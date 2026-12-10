@@ -2,6 +2,9 @@
 #include "ObjectUserData.h"
 #include "CustomWidgets.h"
 #include "AdvancedControls.h"
+#include "NumericTextBox.h"
+#include "ControlWidgets.h"
+#include "DataWidgets.h"
 #if LVSERIAL_USE_ADVANCED_KEYBOARD
 #include "AdvancedKeyboard.h"
 #endif
@@ -129,10 +132,30 @@ std::vector<VariableBindingProperty> WidgetValueProperties(const json& widget,Va
             add("/"+std::string(kind)+"/text",std::string(kind)=="cb"?"Caption":"Text");
         if(widget.contains("datePicker"))add("/datePicker/date","Date (yyyy-mm-dd)");
         if(widget.contains("timePicker"))add("/timePicker/time","Time (HH:mm)");
+        if(widget.contains("weeklySchedule"))add("/weeklySchedule/schedule","Schedule");
+        if(widget.contains("richText"))add("/richText/text","Text");
+        if(widget.contains("searchableList")){add("/searchableList/query","Search text");if(widget.at("searchableList").value("multiple",false))add("/searchableList/selected","Selected items");}
     }else {
         for(const auto* kind:{"arc","bar","slider","spinbox","textBox"})if(widget.contains(kind))add("/"+std::string(kind)+"/value","Value");
         if(widget.contains("advancedSlider") &&
            (widget.at("advancedSlider").value("numberType",std::string("integer"))!="float" || type==VariableType::Float))add("/advancedSlider/value","Value");
+        if((type==VariableType::Integer || type==VariableType::Float) && widget.contains("numericTextBox") &&
+           (widget.at("numericTextBox").value("numberType",std::string("integer"))!="float" || type==VariableType::Float))add("/numericTextBox/value","Value");
+        if(type==VariableType::Boolean) {
+            if(widget.contains("weeklySchedule"))add("/weeklySchedule/enabled","Schedule enabled");
+            if(widget.contains("countdownTimer"))add("/countdownTimer/running","Running");
+        }
+        if(type==VariableType::Integer) {
+            if(widget.contains("countdownTimer")){add("/countdownTimer/duration","Duration (seconds)");add("/countdownTimer/remaining","Time remaining (seconds)");}
+            if(widget.contains("colorPicker"))add("/colorPicker/color","Color (ARGB)");
+            if(widget.contains("liveTrend"))add("/liveTrend/historySeconds","History window (seconds)");
+            if(widget.contains("alarmList"))add("/alarmList/selected","Selected event");
+            if(widget.contains("searchableList")&&!widget.at("searchableList").value("multiple",false))add("/searchableList/selectedId","Selected item");
+        }
+        if(type==VariableType::Float) {
+            if(widget.contains("telemetryCard"))add("/telemetryCard/value","Value");
+            if(widget.contains("liveTrend"))add("/liveTrend/value","Latest value");
+        }
         for(const auto* kind:{"dropdown","roller","layerView","radioGroup","menu"})if(widget.contains(kind))add("/"+std::string(kind)+"/selected","Selected value");
         if(widget.contains("led"))add("/led/brightness","Brightness");
         for(const auto* kind:{"checkboxButton","labeledCheckbox"})if(widget.contains(kind))add("/"+std::string(kind)+"/checked","Checked");
@@ -218,9 +241,20 @@ json ReadWidgetValue(lv_obj_t* object,const std::string& property,const json& ex
         raw=ui_adv_slider_is_float(object)?json(ui_adv_slider_get_value(object)):json(int64_t(ui_adv_slider_get_value(object)));
     }
 #endif
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+    else if(property=="/numericTextBox/value" && NumericTextBox::Type(object)) {
+        if(!exemplar.is_number() || (NumericTextBox::IsFloat(object) && !exemplar.is_number_float()))
+            throw std::invalid_argument("Numeric text box values require a compatible numeric variable");
+        raw=NumericTextBox::GetValue(object);
+    }
+#endif
 #if LVSERIAL_USE_MENU
     else if(property=="/menu/selected"&&AdvancedControls::Type(object)&&std::string(AdvancedControls::Type(object))=="menu")raw=ui_adv_menu_get_selected(object);
 #endif
+    else if(const auto* type=ControlWidgets::Type(object);type && property.rfind("/"+std::string(type)+"/",0)==0)
+        raw=ControlWidgets::GetValue(object,property.substr(property.rfind('/')+1));
+    else if(const auto* type=DataWidgets::Type(object);type && property.rfind("/"+std::string(type)+"/",0)==0)
+        raw=DataWidgets::GetValue(object,property.substr(property.rfind('/')+1));
     else throw std::invalid_argument("Widget value property is unavailable");
     if(exemplar.is_string()&&raw.is_string())return raw;
     if(raw.is_number()||raw.is_boolean()) {

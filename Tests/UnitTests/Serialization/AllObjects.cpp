@@ -8,6 +8,9 @@
 #include <Serialization/Style.h>
 #include <Serialization/Area.h>
 #include <Serialization/AdvancedControls.h>
+#include <Serialization/NumericTextBox.h>
+#include <Serialization/ControlWidgets.h>
+#include <Serialization/DataWidgets.h>
 #include <Serialization/Xml.h>
 #include <Serialization/InteractionActions.h>
 #include <Serialization/LVVariable.h>
@@ -76,6 +79,9 @@ namespace
 #if LVSERIAL_USE_ADVANCED_SLIDER
         if(type=="advancedSlider")AdvancedControls::Apply(object,{{"min",-30},{"max",89},{"tick",7},{"value",40},{"disabled",true},{"showTicks",false}});
 #endif
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+        if(type=="numericTextBox")NumericTextBox::Apply(object,{{"numberType","float"},{"min",-30.5},{"max",89.75},{"value",-4.25},{"placeholder","Temperature"},{"disabled",true}});
+#endif
 #if LVSERIAL_USE_MENU
         if (type == "menu") AdvancedControls::Apply(object, {{"title", "Tools"}, {"selected", 20}, {"items", {
             {{"id", 10}, {"parent", 0}, {"text", "Options"}, {"disabled", false}},
@@ -127,6 +133,33 @@ TEST_CASE("Every registered object serializes and deserializes in JSON and Proto
     ++expected;
 #endif
 #if LVSERIAL_USE_ADVANCED_SLIDER
+    ++expected;
+#endif
+#if LVSERIAL_USE_NUMERIC_TEXTBOX
+    ++expected;
+#endif
+#if LVSERIAL_USE_WEEKLY_SCHEDULE
+    ++expected;
+#endif
+#if LVSERIAL_USE_TELEMETRY_CARD
+    ++expected;
+#endif
+#if LVSERIAL_USE_LIVE_TREND
+    ++expected;
+#endif
+#if LVSERIAL_USE_ALARM_LIST
+    ++expected;
+#endif
+#if LVSERIAL_USE_COUNTDOWN_TIMER
+    ++expected;
+#endif
+#if LVSERIAL_USE_SEARCHABLE_LIST
+    ++expected;
+#endif
+#if LVSERIAL_USE_COLOR_PICKER
+    ++expected;
+#endif
+#if LVSERIAL_USE_RICH_TEXT
     ++expected;
 #endif
     CHECK(types.size() == expected);

@@ -14,6 +14,11 @@
 /* The editor must preview imported large glyphs. Generated device profiles
  * choose this independently from their actual font metrics. */
 #define LV_FONT_FMT_TXT_LARGE 1
+/* Rich Text can explicitly select these sizes; device profiles retain only
+ * the fonts referenced by their spans. */
+#define LV_FONT_MONTSERRAT_18 1
+#define LV_FONT_MONTSERRAT_24 1
+#define LV_FONT_MONTSERRAT_32 1
 #define LV_USE_LZ4 1
 #define LV_BIN_DECODER_RAM_LOAD 1
 #define LV_USE_LODEPNG 1

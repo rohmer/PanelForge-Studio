@@ -20,11 +20,15 @@
 #include "../LVSerial/Serialization/CodeWidgets.h"
 #include "../LVSerial/Serialization/AdvancedControls.h"
 #include "../LVSerial/Serialization/AdvancedKeyboard.h"
+#include "../LVSerial/Serialization/NumericTextBox.h"
+#include "../LVSerial/Serialization/ControlWidgets.h"
+#include "../LVSerial/Serialization/DataWidgets.h"
 #include "../LVSerial/Serialization/AdvancedKeyboardMigration.h"
 #include "../LVSerial/Serialization/ProjectTries.h"
 #include <AdvancedKeyboardSource.h>
 #include <AdvancedControlsSource.h>
 #include <PersistentSettingsSource.h>
+#include <WidgetSuiteSource.h>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -84,8 +88,12 @@ const std::map<std::string,std::string> kinds={
     {"switch","switch"},{"textarea","textarea"},{"led","led"},{"line","line"},{"spinner","spinner"},
     {"chart","chart"},{"table","table"},{"scale","scale"},{"keyboard","keyboard"},{"tabview","tabview"},
     {"tileview","tileview"},{"window","window"},{"messagebox","messagebox"},{"imagebutton","imagebutton"},
-    {"page","page"},{"textBox","textBox"},{"layerView","layerView"},{"barcode","barcode"},{"qrcode","qrcode"},{"advancedKeyboard","advancedKeyboard"},
-    {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},{"datePicker","datePicker"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"},{"menu","menu"},{"clock","clock"},{"object","object"}};
+    {"page","page"},{"textBox","textBox"},{"numericTextBox","numericTextBox"},{"layerView","layerView"},{"barcode","barcode"},{"qrcode","qrcode"},{"advancedKeyboard","advancedKeyboard"},
+    {"radioGroup","radioGroup"},{"checkboxButton","checkboxButton"},{"labeledCheckbox","labeledCheckbox"},{"datePicker","datePicker"},{"timePicker","timePicker"},{"advancedSlider","advancedSlider"},{"menu","menu"},{"clock","clock"},
+    {"weeklySchedule","weeklySchedule"},{"telemetryCard","telemetryCard"},{"liveTrend","liveTrend"},{"alarmList","alarmList"},
+    {"countdownTimer","countdownTimer"},{"searchableList","searchableList"},{"colorPicker","colorPicker"},{"richText","richText"},{"object","object"}};
+bool controlWidget(const std::string& type) {return type=="weeklySchedule"||type=="countdownTimer"||type=="colorPicker"||type=="richText";}
+bool dataWidget(const std::string& type) {return type=="telemetryCard"||type=="liveTrend"||type=="alarmList"||type=="searchableList";}
 std::string kind(const json& r) {
     for(auto& k:kinds) if(r.contains(k.second) && k.first!="object") return k.first;
     if(r.contains("base")) return "object";
@@ -109,6 +117,7 @@ struct Generator {
     size_t serial=0,screenCount=0;
     bool usesAdvancedKeyboard=false;
     bool usesInputModes=false;
+    bool usesNumericTextBox=false;
     bool usesPrediction=false;
     bool usesPersistentSettings=false;
     bool usesCompactClockFont=false;
@@ -121,8 +130,10 @@ struct Generator {
     struct KeyboardBinding {std::string object;size_t screen;json settings;};
     std::vector<KeyboardBinding> keyboards;
     std::vector<std::pair<size_t,std::string>> textTargets;
+    std::set<std::string> numericTextTargets;
     std::set<std::string> bootstrapActions;
     std::vector<std::pair<std::string,std::string>> advancedControls;
+    std::set<std::string> suiteWidgets;
     std::string unique(const std::string& prefix) {return "ui_"+prefix+"_"+std::to_string(serial++);}
     std::string selector(const json& value) const {
         const auto raw=value.get<uint32_t>(),state=raw&0xffffu;
@@ -167,14 +178,22 @@ struct Generator {
                 const auto key=std::make_pair(keyboard.screen,id);const auto found=handles.find(key);
                 if(found==handles.end())throw std::runtime_error("Advanced Keyboard references a missing text box");
                 const auto& type=types.at(key);
-                if(type=="textarea")targets.push_back(found->second);
+                if(type=="textarea"||type=="numericTextBox")targets.push_back(found->second);
                 else if(type=="textBox")targets.push_back(found->second+"_custom.entry");
                 else throw std::runtime_error("Advanced Keyboard target must be a text area or Value spinner");
             } else if(automatic) {
-                for(const auto& entry:textTargets)if(entry.first==keyboard.screen)targets.push_back(entry.second);
+                for(const auto& entry:textTargets)if(entry.first==keyboard.screen) {
+                    if(keyboard.settings.value("numericOnly",false) && !numericTextTargets.count(entry.second))continue;
+                    targets.push_back(entry.second);
+                }
             }
+            for(const auto& entry:textTargets)
+                if(entry.first==keyboard.screen && numericTextTargets.count(entry.second) &&
+                    std::find(targets.begin(),targets.end(),entry.second)==targets.end())targets.push_back(entry.second);
+            if(keyboard.settings.value("numericOnly",false))
+                targets.erase(std::remove_if(targets.begin(),targets.end(),[&](const std::string& target){return !numericTextTargets.count(target);}),targets.end());
             for(const auto& target:targets) {
-                if(automatic)line("if (!lv_advanced_keyboard_bind_textarea("+keyboard.object+", "+target+")) { ui_deinit(); return false; }");
+                if(automatic || numericTextTargets.count(target))line("if (!lv_advanced_keyboard_bind_textarea("+keyboard.object+", "+target+")) { ui_deinit(); return false; }");
                 else call("lv_advanced_keyboard_set_textarea",keyboard.object,target);
             }
         }
@@ -351,7 +370,9 @@ struct Generator {
     void matrix(const std::string& o,const json& d);
     void custom(const std::string& o,const std::string& type,const json& d);
     void advancedControl(const std::string& o,const std::string& type,const json& d,const std::string& parent);
+    void suiteControl(const std::string& o,const std::string& type,const json& d,const std::string& parent);
     std::string advancedControlAPI() const;
+    std::string suiteControlAPI();
     void variables(const json& records);
     void interactions(const json& project);
     void screens(const json& project);
@@ -450,16 +471,19 @@ void Generator::matrix(const std::string& o,const json& d) {
 std::string Generator::object(const json& r,const std::string& parent,const std::string& requested,bool temporary) {
     const auto t=kind(r);const auto& d=section(r,kinds.at(t).c_str());auto o=requested.empty()?unique("object"):requested;
     const bool advanced=t=="radioGroup"||t=="checkboxButton"||t=="labeledCheckbox"||t=="datePicker"||t=="timePicker"||t=="advancedSlider"||t=="menu"||t=="clock";
+    const bool suite=controlWidget(t)||dataWidget(t);
     if(requested.empty()) {
         if(temporary)line("lv_obj_t *"+o+";");
         else globals<<"static lv_obj_t *"<<o<<";\n";
     }
     focusOwner(o,section(r,"base"));
-    static const std::map<std::string,std::string> ctor={{"buttonMatrix","buttonmatrix"},{"messagebox","msgbox"},{"textBox","obj"},{"layerView","obj"},{"window","obj"},{"page","obj"},{"object","obj"},{"advancedKeyboard","advanced_keyboard"}};
+    static const std::map<std::string,std::string> ctor={{"buttonMatrix","buttonmatrix"},{"messagebox","msgbox"},{"textBox","obj"},{"numericTextBox","textarea"},{"layerView","obj"},{"window","obj"},{"page","obj"},{"object","obj"},{"advancedKeyboard","advanced_keyboard"}};
     const auto native=ctor.count(t)?ctor.at(t):t;
-    if(native!="obj" && t!="advancedKeyboard" && !advanced)requirements.insert(upper(native));
+    if(native!="obj" && t!="advancedKeyboard" && !advanced && !suite)requirements.insert(upper(native));
     const auto cc=r.value("contentClass",std::string{});
-    if(advanced) {
+    if(suite) {
+        suiteControl(o,t,d,parent);
+    } else if(advanced) {
         advancedControl(o,t,d,parent);
     } else if(cc=="messageboxHeaderButton"||cc=="messageboxFooterButton") {
         std::string owner="lv_obj_get_parent("+parent+")";
@@ -468,12 +492,13 @@ std::string Generator::object(const json& r,const std::string& parent,const std:
         call("lv_obj_clean",o,"");
     } else line(o+" = lv_"+native+"_create("+parent+");");
     if(!temporary)line("ui_track_object("+o+", &"+o+");");
-    if(advanced) {
+    if(advanced || suite) {
         base(o,section(r,"base"));
+        if(suite)call(controlWidget(t)?"ui_control_refresh_layout":"ui_data_refresh_layout",o,"");
         children(r,"contentChildren",o);
         return o;
     }
-    if(t=="textarea")textTargets.emplace_back(authoringScreen,o);
+    if(t=="textarea"||t=="numericTextBox")textTargets.emplace_back(authoringScreen,o);
     if(t=="advancedKeyboard") {
         usesAdvancedKeyboard=true;
         requirements.insert("BUTTON");requirements.insert("LABEL");requirements.insert("TEXTAREA");
@@ -596,6 +621,18 @@ std::string Generator::object(const json& r,const std::string& parent,const std:
         call("lv_spinbox_set_digit_format",o,std::to_string(d.value("digits",5))+", "+std::to_string(d.value("decimalPlaces",0)));
         for(auto p:{"step","value","rollover"})prop(d,p,"lv_spinbox_set_"+std::string(p),o);
         prop(d,"stepDirection","lv_spinbox_set_digit_step_direction",o);
+    } else if(t=="numericTextBox") {
+        if(target!="9.6")throw std::runtime_error("Numeric Text Box requires the bundled LVGL 9.6 Advanced Keyboard; select the LVGL 9.6 C target");
+        usesInputModes=true; usesNumericTextBox=true;
+        numericTextTargets.insert(o);
+        const auto settings=Serialization::NumericTextBox::Normalize(d);
+        const auto config=unique("numeric_config");
+        line("const lv_advanced_keyboard_numeric_config_t "+config+" = {"+
+            std::string(settings.at("numberType")=="integer"?"true":"false")+", "+number(settings.at("min"))+", "+number(settings.at("max"))+"};");
+        line("if (!lv_advanced_keyboard_configure_textarea_numeric("+o+", &"+config+", "+number(settings.at("value"))+")) { ui_deinit(); return false; }");
+        call("lv_textarea_set_one_line",o,"true");
+        text(settings,"placeholder","lv_textarea_set_placeholder_text",o);
+        prop(settings,"disabled","lv_obj_set_disabled",o);
     } else if(t=="textarea") {
         for(auto p:{std::make_pair("accepted","accepted_chars"),{"passwordBullet","password_bullet"},{"placeholder","placeholder_text"}})text(d,p.first,"lv_textarea_set_"+std::string(p.second),o);
         for(auto p:{std::make_pair("maxLength","max_length"),{"oneLine","one_line"},{"password","password_mode"},{"passwordShowTime","password_show_time"},{"cursorClick","cursor_click_pos"},{"selection","text_selection"}})prop(d,p.first,"lv_textarea_set_"+std::string(p.second),o);
@@ -758,6 +795,142 @@ std::string Generator::object(const json& r,const std::string& parent,const std:
     else if(t=="textBox"||t=="layerView")custom(o,t,d);
     if(d.contains("styles"))for(auto p:{std::make_pair("Main","LV_PART_MAIN"),{"Items","LV_PART_ITEMS"},{"Indicator","LV_PART_INDICATOR"},{"Cursor","LV_PART_CURSOR"}})legacyStyle(o,section(d["styles"],p.first),p.second);
     base(o,section(r,"base"));children(r,"contentChildren",o);return o;
+}
+
+void Generator::suiteControl(const std::string& object,const std::string& type,const json& input,const std::string& parent) {
+    if(target!="9.6")throw std::invalid_argument(type+" requires the bundled LVGL 9.6 target");
+    const auto data=controlWidget(type)?Serialization::ControlWidgets::Normalize(type,input):Serialization::DataWidgets::Normalize(type,input);
+    suiteWidgets.insert(type);
+    const auto checked=[&](const std::string& expression){line("if (!("+expression+")) { ui_deinit(); return false; }");};
+    const auto create=[&](const std::string& name){line(object+" = "+name+"("+parent+");");checked(object);};
+    if(type!="richText")requirements.insert("LABEL");
+    if(type=="weeklySchedule") {
+        for(const auto* primitive:{"BUTTON","DROPDOWN","SWITCH","FLEX"})requirements.insert(primitive);
+        create("ui_control_schedule_create");
+        const auto periods=unique("periods");
+        globals<<"static const ui_control_period_t "<<periods<<"[] = {\n";
+        for(const auto& period:data.at("periods")) {
+            const auto minute=[](const json& value){const auto time=value.get<std::string>();return std::stoi(time.substr(0,2))*60+std::stoi(time.substr(3,2));};
+            globals<<"    {"<<number(period.at("days"))<<", "<<minute(period.at("start"))<<", "<<minute(period.at("end"))<<", "<<number(period.at("enabled"))<<"},\n";
+        }
+        if(data.at("periods").empty())globals<<"    {0},\n";
+        globals<<"};\n";
+        checked("ui_control_schedule_configure("+object+", "+quote(data.at("title"))+", "+number(data.at("enabled"))+", "+periods+", "+std::to_string(data.at("periods").size())+", "+number(data.at("maxPeriods"))+")");
+    } else if(type=="countdownTimer") {
+        for(const auto* primitive:{"BUTTON","ROLLER","FLEX"})requirements.insert(primitive);
+        create("ui_control_countdown_create");
+        checked("ui_control_countdown_configure("+object+", "+quote(data.at("title"))+", "+number(data.at("duration"))+", "+number(data.at("remaining"))+", "+number(data.at("running"))+", "+number(data.at("showHours"))+", "+number(data.at("disabled"))+")");
+    } else if(type=="colorPicker") {
+        for(const auto* primitive:{"BUTTON","SLIDER","BAR","TEXTAREA","FLEX"})requirements.insert(primitive);
+        create("ui_control_color_create");
+        const auto presets=unique("presets");globals<<"static const uint32_t "<<presets<<"[] = {";
+        for(const auto& value:data.at("presets"))globals<<number(value)<<"u,";
+        if(data.at("presets").empty())globals<<"0";
+        globals<<"};\n";
+        checked("ui_control_color_configure("+object+", "+number(data.at("color"))+"u, "+number(data.at("showAlpha"))+", "+std::string(data.at("format")=="hsv"?"true":"false")+", "+presets+", "+std::to_string(data.at("presets").size())+", "+number(data.at("disabled"))+")");
+    } else if(type=="richText") {
+        requirements.insert("SPAN");create("ui_control_rich_create");
+        const auto spans=unique("spans");globals<<"static const ui_control_span_t "<<spans<<"[] = {\n";
+        for(const auto& span:data.at("spans")) {
+            const auto size=span.at("size").get<unsigned>();
+            std::string face="NULL";
+            if(span.contains("font")&&!span.at("font").is_null())face=font(span.at("font"));
+            else if(size)requirements.insert("FONT_MONTSERRAT_"+std::to_string(size));
+            globals<<"    {"<<quote(span.at("text"))<<", "<<number(span.at("color"))<<"u, "<<size<<", "<<number(span.at("underline"))<<", "<<face<<"},\n";
+        }
+        if(data.at("spans").empty())globals<<"    {0},\n";
+        globals<<"};\n";
+        const auto align=data.at("align").get<std::string>();
+        checked("ui_control_rich_configure("+object+", "+spans+", "+std::to_string(data.at("spans").size())+", LV_TEXT_ALIGN_"+upper(align)+", "+number(data.at("wrap"))+")");
+    } else if(type=="telemetryCard") {
+        requirements.insert("FLEX");
+        create("ui_data_telemetry_create");const auto config=unique("telemetry_config");
+        globals<<"static const ui_data_telemetry_config_t "<<config<<" = {"<<quote(data.at("title"))<<", "<<quote(data.at("unit"))<<", "<<number(data.at("value"))<<", "<<number(data.at("precision"));
+        for(const auto* key:{"warningLow","warningHigh","criticalLow","criticalHigh","staleAfterMs","showStatus","hasSample"})globals<<", "<<number(data.at(key));
+        globals<<"};\n";checked("ui_data_telemetry_configure("+object+", &"+config+")");
+    } else if(type=="liveTrend") {
+        for(const auto* primitive:{"CHART","DROPDOWN","FLEX"})requirements.insert(primitive);
+        create("ui_data_trend_create");const auto samples=unique("trend_samples"),config=unique("trend_config");
+        globals<<"static const ui_data_trend_sample_t "<<samples<<"[] = {\n";
+        for(const auto& sample:data.at("samples"))globals<<"    {UINT64_C("<<number(sample.at("timestamp"))<<"), "<<number(sample.at("value"))<<"},\n";
+        if(data.at("samples").empty())globals<<"    {0},\n";globals<<"};\n";
+        globals<<"static const ui_data_trend_config_t "<<config<<" = {"<<quote(data.at("title"))<<", "<<quote(data.at("unit"));
+        for(const auto* key:{"min","max","capacity","historySeconds","thresholdLow","thresholdHigh","showThresholds"})globals<<", "<<number(data.at(key));
+        globals<<", "<<samples<<", "<<data.at("samples").size()<<", "<<number(data.at("value"))<<"};\n";
+        checked("ui_data_trend_configure("+object+", &"+config+")");
+    } else if(type=="alarmList") {
+        for(const auto* primitive:{"BUTTON","DROPDOWN","FLEX"})requirements.insert(primitive);
+        create("ui_data_alarm_create");const auto events=unique("alarm_events"),config=unique("alarm_config");
+        globals<<"static const ui_data_alarm_event_t "<<events<<"[] = {\n";
+        for(const auto& event:data.at("events")) {
+            const auto severity=event.at("severity").get<std::string>();
+            globals<<"    {"<<number(event.at("id"))<<"u, UINT64_C("<<number(event.at("timestamp"))<<"), "<<(severity=="critical"?2:severity=="warning"?1:0)<<", "<<quote(event.at("text"))<<", "<<number(event.at("active"))<<", "<<number(event.at("acknowledged"))<<"},\n";
+        }
+        if(data.at("events").empty())globals<<"    {0},\n";globals<<"};\n";
+        const auto filter=data.at("filter").get<std::string>();
+        globals<<"static const ui_data_alarm_config_t "<<config<<" = {"<<quote(data.at("title"))<<", "<<number(data.at("capacity"))<<", "<<(filter=="active"?1:filter=="unacknowledged"?2:0)<<", "<<number(data.at("selected"))<<"u, "<<events<<", "<<data.at("events").size()<<"};\n";
+        checked("ui_data_alarm_configure("+object+", &"+config+")");
+    } else if(type=="searchableList") {
+        for(const auto* primitive:{"BUTTON","TEXTAREA","FLEX"})requirements.insert(primitive);
+        create("ui_data_list_create");const auto options=unique("list_options"),selected=unique("list_selected"),config=unique("list_config");
+        globals<<"static const ui_data_list_option_t "<<options<<"[] = {\n";
+        for(const auto& option:data.at("options"))globals<<"    {"<<number(option.at("id"))<<"u, "<<quote(option.at("text"))<<", "<<quote(option.at("description"))<<", "<<quote(option.at("icon"))<<", "<<number(option.at("disabled"))<<"},\n";
+        if(data.at("options").empty())globals<<"    {0},\n";globals<<"};\nstatic const uint32_t "<<selected<<"[] = {";
+        for(const auto& id:data.at("selected"))globals<<number(id)<<"u,";
+        if(data.at("selected").empty())globals<<"0";globals<<"};\n";
+        globals<<"static const ui_data_list_config_t "<<config<<" = {"<<quote(data.at("title"))<<", "<<quote(data.at("query"))<<", "<<number(data.at("multiple"))<<", "<<number(data.at("visibleRows"))<<", "<<options<<", "<<data.at("options").size()<<", "<<selected<<", "<<data.at("selected").size()<<"};\n";
+        checked("ui_data_list_configure("+object+", &"+config+")");
+    }
+}
+
+std::string Generator::suiteControlAPI() {
+    if(suiteWidgets.empty())return {};
+    std::ostringstream output;
+    const auto emit=[&](const char* type,const std::string& signature,const std::string& body){
+        if(!suiteWidgets.count(type))return;
+        header<<signature<<";\n";output<<signature<<" { "<<body<<" }\n";
+    };
+    header<<"/* Native data/control widgets. Setters are silent; update bound state through ui_set_v_* when applicable. */\n"
+          <<"lv_obj_t *ui_widget_part(lv_obj_t *object, const char *name);\n";
+    output<<"lv_obj_t *ui_widget_part(lv_obj_t *object, const char *name) {\n";
+    for(const auto& item:handles) {
+        const auto& type=types.at(item.first);
+        if(suiteWidgets.count(type))output<<"    if (object == "<<item.second<<") return "<<(controlWidget(type)?"ui_control_part":"ui_data_part")<<"(object, name);\n";
+    }
+    output<<"    return NULL;\n}\n";
+    emit("weeklySchedule","bool ui_weekly_schedule_set_enabled(lv_obj_t *object, bool value)","return ui_control_schedule_set_enabled(object, value);");
+    emit("weeklySchedule","bool ui_weekly_schedule_get_enabled(lv_obj_t *object)","return ui_control_schedule_get_enabled(object);");
+    emit("weeklySchedule","bool ui_weekly_schedule_set_schedule(lv_obj_t *object, const char *value)","return ui_control_schedule_set_schedule(object, value);");
+    emit("weeklySchedule","const char *ui_weekly_schedule_get_schedule(lv_obj_t *object)","return ui_control_schedule_get_schedule(object);");
+    for(const auto* field:{"duration","remaining"}) {
+        emit("countdownTimer",std::string("bool ui_countdown_set_")+field+"(lv_obj_t *object, uint32_t value)",std::string("return ui_control_countdown_set_")+field+"(object, value);");
+        emit("countdownTimer",std::string("uint32_t ui_countdown_get_")+field+"(lv_obj_t *object)",std::string("return ui_control_countdown_get_")+field+"(object);");
+    }
+    emit("countdownTimer","bool ui_countdown_set_running(lv_obj_t *object, bool value)","return ui_control_countdown_set_running(object, value);");
+    emit("countdownTimer","bool ui_countdown_get_running(lv_obj_t *object)","return ui_control_countdown_get_running(object);");
+    emit("colorPicker","bool ui_color_picker_set_value(lv_obj_t *object, uint32_t value)","return ui_control_color_set_value(object, value);");
+    emit("colorPicker","uint32_t ui_color_picker_get_value(lv_obj_t *object)","return ui_control_color_get_value(object);");
+    emit("richText","bool ui_rich_text_set_text(lv_obj_t *object, const char *value)","return ui_control_rich_set_text(object, value);");
+    emit("richText","const char *ui_rich_text_get_text(lv_obj_t *object)","return ui_control_rich_get_text(object);");
+    emit("telemetryCard","bool ui_telemetry_card_set_value(lv_obj_t *object, double value)","return ui_data_telemetry_set_value(object, value);");
+    emit("telemetryCard","double ui_telemetry_card_get_value(lv_obj_t *object)","return ui_data_telemetry_get_value(object);");
+    emit("liveTrend","bool ui_live_trend_set_value(lv_obj_t *object, double value)","return ui_data_trend_set_value(object, value);");
+    emit("liveTrend","double ui_live_trend_get_value(lv_obj_t *object)","return ui_data_trend_get_value(object);");
+    emit("liveTrend","bool ui_live_trend_append(lv_obj_t *object, double value, uint64_t timestamp)","return ui_data_trend_append(object, value, timestamp);");
+    emit("liveTrend","bool ui_live_trend_set_history_seconds(lv_obj_t *object, uint32_t value)","return ui_data_trend_set_history_seconds(object, value);");
+    emit("liveTrend","uint32_t ui_live_trend_get_history_seconds(lv_obj_t *object)","return ui_data_trend_get_history_seconds(object);");
+    emit("alarmList","bool ui_alarm_list_set_selected(lv_obj_t *object, uint32_t value)","return ui_data_alarm_set_selected(object, value);");
+    emit("alarmList","uint32_t ui_alarm_list_get_selected(lv_obj_t *object)","return ui_data_alarm_get_selected(object);");
+    emit("alarmList","bool ui_alarm_list_acknowledge(lv_obj_t *object, uint32_t id, bool value)","return ui_data_alarm_acknowledge(object, id, value);");
+    emit("alarmList","bool ui_alarm_list_append(lv_obj_t *object, uint32_t id, uint64_t timestamp, unsigned severity, const char *text, bool active, bool acknowledged)","const ui_data_alarm_event_t value = {id, timestamp, severity, text, active, acknowledged}; return ui_data_alarm_append(object, &value);");
+    emit("alarmList","bool ui_alarm_list_set_filter(lv_obj_t *object, unsigned value)","return ui_data_alarm_set_filter(object, value);");
+    emit("searchableList","bool ui_searchable_list_set_selected_id(lv_obj_t *object, uint32_t value)","return ui_data_list_set_value(object, value);");
+    emit("searchableList","uint32_t ui_searchable_list_get_selected_id(lv_obj_t *object)","return ui_data_list_get_value(object);");
+    emit("searchableList","bool ui_searchable_list_set_query(lv_obj_t *object, const char *value)","return ui_data_list_set_query(object, value);");
+    emit("searchableList","const char *ui_searchable_list_get_query(lv_obj_t *object)","return ui_data_list_get_query(object);");
+    emit("searchableList","bool ui_searchable_list_set_selection(lv_obj_t *object, const char *value)","return ui_data_list_set_selection(object, value);");
+    emit("searchableList","size_t ui_searchable_list_get_selection(lv_obj_t *object, char *value, size_t capacity)","return ui_data_list_get_selection(object, value, capacity);");
+    return output.str();
 }
 
 void Generator::advancedControl(const std::string& object,const std::string& type,const json& input,const std::string& parent) {
@@ -1122,16 +1295,24 @@ static void ui_focus_free(void)
 
 void Generator::variables(const json& records) {
     if(!records.is_array())throw std::runtime_error("Variables must be an array");
+    if(suiteWidgets.count("countdownTimer"))globals<<"static lv_obj_t *ui_suite_countdown_preview;\nstatic uint32_t ui_suite_countdown_duration;\nstatic uint32_t ui_suite_countdown_limit(lv_obj_t *object) {return object==ui_suite_countdown_preview ? ui_suite_countdown_duration : ui_control_countdown_get_duration(object); }\n";
+    if(suiteWidgets.count("searchableList")) {
+        globals<<"static char *ui_suite_selection_buffer; static size_t ui_suite_selection_capacity;\nstatic const char *ui_suite_selection(lv_obj_t *object) {size_t n=ui_data_list_get_selection(object,NULL,0);if(n>ui_suite_selection_capacity){char *next=(char*)lv_realloc(ui_suite_selection_buffer,n);if(!next)return NULL;ui_suite_selection_buffer=next;ui_suite_selection_capacity=n;}if(!n)return \"[]\";ui_data_list_get_selection(object,ui_suite_selection_buffer,ui_suite_selection_capacity);return ui_suite_selection_buffer;}\n";
+        variableFree<<"    lv_free(ui_suite_selection_buffer);ui_suite_selection_buffer=NULL;ui_suite_selection_capacity=0;\n";
+    }
     const auto normalized=Serialization::LVVariable::NormalizeList(records);
     const auto identifiers=variableIdentifiers(normalized);std::ostringstream fields;
     std::vector<std::string> variableNames;
+    struct CountdownPeer {std::string name,object,property;};
+    std::vector<CountdownPeer> countdownPeers;
+    if(suiteWidgets.count("countdownTimer"))globals<<"static bool ui_suite_countdown_syncing;\nstatic bool ui_suite_countdown_preflight(lv_obj_t*,uint32_t,uint32_t,bool);\nstatic bool ui_suite_countdown_refresh(void);\n";
     std::vector<std::string> settingEntries;
     for(const auto& record:normalized)if(record.at("var").contains("persistentSetting"))usesPersistentSettings=true;
     if(usesPersistentSettings) {
         header<<"bool ui_set_settings_provider(const lvgl_settings_provider_t *provider, void *context);\n"
             <<"bool ui_refresh_settings(void);\nbool ui_commit_settings(void);\nsize_t ui_settings_pending_count(void);\nconst char *ui_settings_error(void);\n";
         globals<<"static bool ui_settings_loading;\nstatic void ui_settings_changed(size_t index);\n"
-            <<"static bool ui_settings_mutation_allowed(void);\nstatic bool ui_settings_io_busy(void);\nstatic void ui_settings_event(lv_event_t *event);\n";
+            <<"static bool ui_settings_mutation_allowed(void);\nstatic bool ui_settings_io_busy(void);\nstatic void ui_settings_event(lv_event_t *event);\nstatic void ui_settings_finished(size_t index);\n";
     }
     size_t index=0;for(const auto& record:normalized) {
         auto v=Serialization::LVVariable::FromJSON(record);const auto n=identifiers[index++];
@@ -1164,6 +1345,7 @@ void Generator::variables(const json& records) {
         std::set<std::pair<std::string,std::string>> settingFinishEvents;
         std::vector<std::string> bindingValidators;
         bool needsLVGLNumber=false, needsText=false;
+        std::set<std::pair<std::string,std::string>> countdownOutputs;
         for(const auto& target:Serialization::LVVariable::Bindings(v)) {
             auto ref=std::make_pair(target.screen,target.objectId);if(!handles.count(ref))throw std::runtime_error("Variable references a missing widget: "+v.name);
             auto object=handles.at(ref);const auto& widget=types.at(ref);auto path=target.property;
@@ -1182,6 +1364,23 @@ void Generator::variables(const json& records) {
                 } else {
                     binding="lv_advanced_keyboard_set_text("+object+", text);";
                 }
+            } else if(controlWidget(widget)||dataWidget(widget)) {
+                if(widget=="weeklySchedule") {
+                    binding="(void)ui_control_schedule_set_"+std::string(property=="enabled"?"enabled":"schedule")+"("+object+", value);";
+                    getter="ui_control_schedule_get_"+std::string(property=="enabled"?"enabled":"schedule")+"("+object+")";
+                } else if(widget=="countdownTimer") {
+                    binding="(void)ui_control_countdown_set_"+property+"("+object+", value);";
+                    getter="ui_control_countdown_get_"+property+"("+object+")";
+                } else if(widget=="colorPicker") {binding="(void)ui_control_color_set_value("+object+", (uint32_t)value);";getter="ui_control_color_get_value("+object+")";}
+                else if(widget=="richText") {binding="(void)ui_control_rich_set_text("+object+", value);";getter="ui_control_rich_get_text("+object+")";}
+                else if(widget=="telemetryCard") {binding="(void)ui_data_telemetry_set_value("+object+", value);";getter="ui_data_telemetry_get_value("+object+")";}
+                else if(widget=="liveTrend") {const auto field=property=="historySeconds"?"history_seconds":"value";binding="(void)ui_data_trend_set_"+std::string(field)+"("+object+", value);";getter="ui_data_trend_get_"+std::string(field)+"("+object+")";}
+                else if(widget=="alarmList") {binding="(void)ui_data_alarm_set_selected("+object+", (uint32_t)value);";getter="ui_data_alarm_get_selected("+object+")";}
+                else if(widget=="searchableList") {
+                    if(property=="query"){binding="(void)ui_data_list_set_query("+object+", value);";getter="ui_data_list_get_query("+object+")";}
+                    else if(property=="selected"){binding="(void)ui_data_list_set_selection("+object+", value);";getter="ui_suite_selection("+object+")";}
+                    else {binding="(void)ui_data_list_set_value("+object+", (uint32_t)value);";getter="ui_data_list_get_value("+object+")";}
+                }
             } else if(!string&&property=="selected"&&(widget=="radioGroup"||widget=="menu")) {
                 binding="(void)ui_adv_"+std::string(widget=="radioGroup"?"radio":"menu")+"_set_selected("+object+", "+(widget=="menu"?"(uint32_t)value":"(int32_t)value")+");";
                 getter="ui_adv_"+std::string(widget=="radioGroup"?"radio":"menu")+"_get_selected("+object+")";
@@ -1193,6 +1392,8 @@ void Generator::variables(const json& records) {
                 binding="(void)ui_adv_time_set_time("+object+", value);";getter="ui_adv_time_get_time("+object+")";
             } else if(!string&&property=="value"&&widget=="advancedSlider") {
                 binding="(void)ui_adv_slider_set_value("+object+", value);";getter="ui_adv_slider_get_value("+object+")";
+            } else if(!string&&property=="value"&&widget=="numericTextBox") {
+                binding="(void)lv_advanced_keyboard_set_textarea_numeric_value("+object+", value);";getter="ui_numeric_textbox_value("+object+")";
             } else if(!string&&(property=="checked"||property=="hidden"||property=="disabled")) {
                 binding="lv_obj_set_"+property+"("+object+", value != 0);";if(property=="checked")getter="lv_obj_is_checked("+object+")";
             } else if(!string&&(property=="x"||property=="y"||property=="width"||property=="height"))binding="lv_obj_set_"+property+"("+object+", (int32_t)value);";
@@ -1220,22 +1421,45 @@ void Generator::variables(const json& records) {
             if(fromWidget&&readable&&!getter.empty()) {
                 inputs.emplace_back(eventObject,getter);
                 if(persistent) {
-                    if(widget=="textarea" || widget=="textBox" || widget=="spinbox") {
+                    if(widget=="textarea" || widget=="textBox" || widget=="numericTextBox" || widget=="spinbox") {
                         const auto editTarget=widget=="textBox"?object+"_custom.entry":eventObject;
                         settingFinishEvents.emplace(editTarget,"LV_EVENT_READY");
                         settingFinishEvents.emplace(editTarget,"LV_EVENT_DEFOCUSED");
                     }
                     if(widget=="slider" || widget=="advancedSlider" || widget=="arc" || widget=="spinbox" || widget=="bar")
                         settingFinishEvents.emplace(widget=="advancedSlider"?"ui_adv_slider_part("+object+", \"Slider\")":eventObject,"LV_EVENT_RELEASED");
-                    else if(widget!="textarea" && widget!="textBox")settingFinishEvents.emplace(eventObject,"LV_EVENT_VALUE_CHANGED");
+                    else if(controlWidget(widget)||dataWidget(widget))settingFinishEvents.emplace(eventObject,"LV_EVENT_READY");
+                    else if(widget!="textarea" && widget!="textBox" && widget!="numericTextBox")settingFinishEvents.emplace(eventObject,"LV_EVENT_VALUE_CHANGED");
                 }
             }
             else if(target.direction==Serialization::VariableBindingDirection::FromWidget)throw std::runtime_error("Variable input needs an interactive readable property: "+v.name+" -> "+path);
+            if(widget=="countdownTimer")countdownPeers.push_back({n,object,property});
             if(toWidget) {
+                if(widget=="countdownTimer")countdownOutputs.emplace(object,property);
                 outputs.emplace_back(object,binding);
                 if(!string&&property=="text")needsText=true;
-                if(!string&&property!="text"&&property!="checked"&&property!="hidden"&&property!="disabled")needsLVGLNumber=true;
-                if(property=="value"&&widget=="advancedSlider") {
+                if(!string&&property!="text"&&property!="checked"&&property!="hidden"&&property!="disabled"&&!(widget=="numericTextBox"&&property=="value")&&!controlWidget(widget)&&!dataWidget(widget))needsLVGLNumber=true;
+                if(controlWidget(widget)||dataWidget(widget)) {
+                    const auto settings=controlWidget(widget)?Serialization::ControlWidgets::Normalize(widget,bindingWidget.at(widget)):Serialization::DataWidgets::Normalize(widget,bindingWidget.at(widget));
+                    if(widget=="countdownTimer") {
+                        if(property=="duration")bindingValidators.push_back("    if (value < 1 || value > 604800) return false;\n");
+                        else if(property=="remaining")bindingValidators.push_back("    if (value < 0 || value > ("+object+" ? ui_suite_countdown_limit("+object+") : "+number(settings.at("duration"))+")) return false;\n");
+                        else bindingValidators.push_back("    if (value && "+object+" && !ui_control_countdown_get_remaining("+object+")) return false;\n");
+                    } else if(widget=="weeklySchedule"&&property=="schedule")bindingValidators.push_back("    if (strlen(value)>1024 || ("+object+" ? !ui_control_schedule_accepts_text("+object+", value) : !ui_control_schedule_valid_text(value))) return false;\n");
+                    else if(widget=="richText")bindingValidators.push_back("    if (strlen(value)>16384) return false;\n");
+                    else if(widget=="colorPicker")bindingValidators.push_back("    if (value < 0 || value > UINT32_MAX || (("+object+" ? !ui_control_color_get_show_alpha("+object+") : "+std::string(settings.at("showAlpha").get<bool>()?"false":"true")+") && ((uint32_t)value & UINT32_C(0xff000000)) != UINT32_C(0xff000000))) return false;\n");
+                    else if(widget=="liveTrend"&&property=="historySeconds")bindingValidators.push_back("    if (value!=60 && value!=300 && value!=900 && value!=3600) return false;\n");
+                    else if(widget=="alarmList")bindingValidators.push_back("    if (value < 0 || value > UINT32_MAX || ("+object+" && !ui_data_alarm_can_select("+object+", (uint32_t)value))) return false;\n");
+                    else if(widget=="searchableList") {
+                        if(property=="query")bindingValidators.push_back("    if (!ui_data_query_valid(value)) return false;\n");
+                        else if(property=="selected")bindingValidators.push_back("    if (strlen(value)>45058 || ("+object+" && !ui_data_list_accepts_canonical_selection("+object+", value))) return false;\n");
+                        else bindingValidators.push_back("    if (value < 0 || value > UINT32_MAX || ("+object+" && !ui_data_list_can_select("+object+", (uint32_t)value))) return false;\n");
+                    }
+                } else if(property=="value"&&widget=="numericTextBox") {
+                    const auto settings=Serialization::NumericTextBox::Normalize(bindingWidget.at(widget));
+                    const auto integer=settings.at("numberType")=="integer";
+                    bindingValidators.push_back("    if ("+object+" ? !ui_numeric_textbox_accepts("+object+", value, "+std::string(v.type==Serialization::VariableType::Float?"false":"true")+") : (!isfinite((double)value) || value < "+number(settings.at("min"))+" || value > "+number(settings.at("max"))+(integer?" || trunc((double)value) != (double)value":"")+")) { return false; }\n");
+                } else if(property=="value"&&widget=="advancedSlider") {
                     const auto settings=Serialization::AdvancedControls::Normalize(widget,bindingWidget.at(widget));
                     std::string invalid="("+object+" ? !ui_adv_slider_accepts_value("+object+", value) : !ui_adv_slider_valid_number(value, "+number(settings.at("min"))+", "+number(settings.at("max"))+", "+number(settings.at("tick"))+", "+number(settings.at("decimalPlaces"))+"))";
                     bindingValidators.push_back("    if ("+invalid+") { return false; }\n");
@@ -1279,6 +1503,22 @@ void Generator::variables(const json& records) {
             for(const auto& validator:bindingValidators)out<<validator;
             out<<"    return true;\n}\n";
         }
+        // Numeric countdown transactions reserve peer history slots before
+        // changing the widget so allocation failure leaves every value intact.
+        if(suiteWidgets.count("countdownTimer")&&!string) {
+            globals<<"static bool ui_can_"<<n<<'('<<type<<");\nstatic bool ui_prepare_"<<n<<"(void);\n";
+            out<<"static bool ui_can_"<<n<<'('<<type<<" value) {\n";
+            if(v.type==Serialization::VariableType::Float)out<<"    if (!isfinite(value)) return false;\n";
+            else if(storageType!="int64_t"&&storageType!="bool") {
+                const std::map<std::string,std::pair<std::string,std::string>> bounds={{"int8_t",{"INT8_MIN","INT8_MAX"}},{"int16_t",{"INT16_MIN","INT16_MAX"}},{"int32_t",{"INT32_MIN","INT32_MAX"}},{"uint8_t",{"0","UINT8_MAX"}},{"uint16_t",{"0","UINT16_MAX"}},{"uint32_t",{"0","UINT32_MAX"}}};
+                const auto limit=bounds.at(storageType);out<<"    if (value < "<<limit.first<<" || value > "<<limit.second<<") return false;\n";
+            }
+            if(needsLVGLNumber&&v.type!=Serialization::VariableType::Boolean)out<<"    if (value < INT32_MIN || value > INT32_MAX) return false;\n";
+            if(!bindingValidators.empty())out<<"    if (!ui_validate_"<<n<<"(value)) return false;\n";
+            out<<"    return true;\n}\nstatic bool ui_prepare_"<<n<<"(void) {\n";
+            if(!singleHistory)out<<"    "<<historyType<<" *next=("<<historyType<<"*)ui_reserve("<<history<<", &"<<history<<"_capacity, "<<history<<"_count, "<<v.history<<", sizeof *"<<history<<"); if(!next)return false; "<<history<<"=next;\n";
+            out<<"    return true;\n}\n";
+        }
         out<<"static void ui_apply_"<<n<<'('<<type<<" value) {\n    (void)value;\n    if (ui_syncing_vars) { return; }\n    ui_syncing_vars=true;\n";
         if(needsText) {
             if(v.type==Serialization::VariableType::Boolean)out<<"    const char *text=value ? \"true\" : \"false\";\n";
@@ -1305,6 +1545,10 @@ void Generator::variables(const json& records) {
         }
         if(needsLVGLNumber&&v.type!=Serialization::VariableType::Boolean)out<<"    if (value < INT32_MIN || value > INT32_MAX) return false;\n";
         if(!bindingValidators.empty())out<<"    if (!ui_validate_"<<n<<"(value)) { return false; }\n";
+        for(const auto& target:countdownOutputs) {
+            if(target.second=="duration")out<<"    if (!ui_suite_countdown_syncing && "<<target.first<<" && !ui_suite_countdown_preflight("<<target.first<<", (uint32_t)value, value != ui_control_countdown_get_duration("<<target.first<<") ? (uint32_t)value : ui_control_countdown_get_remaining("<<target.first<<"), value != ui_control_countdown_get_duration("<<target.first<<") ? false : ui_control_countdown_get_running("<<target.first<<"))) return false;\n";
+            else if(target.second=="remaining")out<<"    if (!ui_suite_countdown_syncing && "<<target.first<<" && !value && !ui_suite_countdown_preflight("<<target.first<<", ui_control_countdown_get_duration("<<target.first<<"), 0, false)) return false;\n";
+        }
         if(string)out<<"    copy=lv_strdup(value);\n    if (!copy) { return false; }\n";
         if(!singleHistory)out<<"    "<<historyType<<" *next=("<<historyType<<"*)ui_reserve("<<history<<", &"<<history<<"_capacity, "<<history<<"_count, "<<v.history<<", sizeof *"<<history<<"); if (!next) {"<<(string?"lv_free(copy);":"")<<"return false;} "<<history<<"=next;\n";
         if(singleHistory) {
@@ -1324,6 +1568,7 @@ void Generator::variables(const json& records) {
         else out<<"    if ("<<external<<") *"<<external<<"=("<<storageType<<")value;\n";
         out<<"    ui_apply_"<<n<<"(value);\n";
         if(persistent)out<<"    ui_settings_changed("<<settingIndex<<");\n";
+        if(!countdownOutputs.empty())out<<"    if (!ui_suite_countdown_syncing && !ui_suite_countdown_refresh()) return false;\n";
         out<<"    return true;\n}\nsize_t ui_history_"<<n<<"_count(void) { return "<<history<<"_count; }\nbool ui_history_"<<n<<"_get(size_t index, "<<type<<" *value) { if (!value || index >= "<<history<<"_count) return false; *value="<<history;
         if(!singleHistory) {
             out<<'[';
@@ -1343,7 +1588,11 @@ void Generator::variables(const json& records) {
         out<<"    "<<external<<"=storage;\n    if (ui_sync_"<<n<<"()) { return true; }\n    "<<external<<"=previous;\n"<<(string?"    "+external+"_capacity=previous_capacity;\n":"")<<"    return false;\n}\nvoid ui_unbind_"<<n<<"(void) { "<<(usesPersistentSettings?"if (!ui_settings_mutation_allowed()) return; ":"")<<external<<"=NULL;"<<(string?" "+external+"_capacity=0;":"")<<" }\n";
         for(size_t i=0;i<inputs.size();++i) {
             const auto& input=inputs[i];const auto callback="ui_changed_"+n+"_"+std::to_string(i);
-            out<<"static void "<<callback<<"(lv_event_t *event) { (void)event; if (ui_ready && "<<input.first<<" && !ui_syncing_vars) { if (!ui_set_"<<n<<"("<<input.second<<")) ui_apply_"<<n<<'('<<current<<"); } }\n";
+            out<<"static void "<<callback<<"(lv_event_t *event) { (void)event; if (ui_ready && "<<input.first<<" && !ui_syncing_vars";
+            if(numericTextTargets.count(input.first))out<<" && "<<input.second<<" != "<<current;
+            out<<") { if (!ui_set_"<<n<<"("<<input.second<<")) ui_apply_"<<n<<'('<<current<<");";
+            if(persistent&&numericTextTargets.count(input.first))out<<" else ui_settings_finished("<<settingIndex<<");";
+            out<<" } }\n";
             variableInit<<"    lv_obj_add_event_cb("<<input.first<<", "<<callback<<", LV_EVENT_VALUE_CHANGED, NULL);\n";
         }
         if(persistent) {
@@ -1385,6 +1634,16 @@ void Generator::variables(const json& records) {
         else
             variableWiring<<"/* Existing application storage: "<<storageType<<' '<<symbol<<"; do not redeclare it here. */\n";
         variableWiring<<"if (!ui_bind_"<<n<<'('<<(string?symbol:"&"+symbol)<<(string?", sizeof "+symbol:"")<<")) { /* handle failure */ }\n";
+    }
+    if(suiteWidgets.count("countdownTimer")) {
+        variableCode<<"static bool ui_suite_countdown_preflight(lv_obj_t *object,uint32_t duration,uint32_t remaining,bool running) {\n    bool valid=true;ui_suite_countdown_preview=object;ui_suite_countdown_duration=duration;\n";
+        for(const auto& peer:countdownPeers) {
+            const auto value=peer.property=="duration"?"duration":peer.property=="remaining"?"remaining":"running";
+            variableCode<<"    if(object=="<<peer.object<<" && (!ui_can_"<<peer.name<<'('<<value<<") || !ui_prepare_"<<peer.name<<"()))valid=false;\n";
+        }
+        variableCode<<"    ui_suite_countdown_preview=NULL;return valid;\n}\nstatic bool ui_suite_countdown_refresh(void) {\n    bool result=true;ui_suite_countdown_syncing=true;\n";
+        for(const char* field:{"duration","remaining","running"})for(const auto& peer:countdownPeers)if(peer.property==field)variableCode<<"    if("<<peer.object<<" && ui_variables."<<peer.name<<" != ui_control_countdown_get_"<<peer.property<<'('<<peer.object<<") && !ui_set_"<<peer.name<<"(ui_control_countdown_get_"<<peer.property<<'('<<peer.object<<")))result=false;\n";
+        variableCode<<"    ui_suite_countdown_syncing=false;return result;\n}\n";
     }
     header<<"bool ui_sync_variables(void);\n";
     variableCode<<"bool ui_sync_variables(void) {\n    bool result=ui_ready;\n";
@@ -1447,6 +1706,19 @@ void Generator::interactions(const json& project) {
                 actionCode<<"            if (ui_adv_slider_is_float("<<object<<")) {ui_action_error=\"Floating slider values require a floating variable\";break;}\n";
             getter="ui_adv_slider_get_value("+object+")";
         }
+        else if(widget=="numericTextBox"&&property=="value") {
+            if(variable.definition.type!=Serialization::VariableType::Float)
+                actionCode<<"            if (!ui_numeric_textbox_accepts("<<object<<", ui_numeric_textbox_value("<<object<<"), true)) {ui_action_error=\"Floating text box values require a floating variable\";break;}\n";
+            getter="ui_numeric_textbox_value("+object+")";
+        }
+        else if(widget=="weeklySchedule")getter="ui_control_schedule_get_"+std::string(property=="enabled"?"enabled":"schedule")+"("+object+")";
+        else if(widget=="countdownTimer")getter="ui_control_countdown_get_"+property+"("+object+")";
+        else if(widget=="colorPicker")getter="ui_control_color_get_value("+object+")";
+        else if(widget=="richText")getter="ui_control_rich_get_text("+object+")";
+        else if(widget=="telemetryCard")getter="ui_data_telemetry_get_value("+object+")";
+        else if(widget=="liveTrend")getter="ui_data_trend_get_"+std::string(property=="historySeconds"?"history_seconds":"value")+"("+object+")";
+        else if(widget=="alarmList")getter="ui_data_alarm_get_selected("+object+")";
+        else if(widget=="searchableList")getter=(property=="query"?"ui_data_list_get_query(":property=="selected"?"ui_suite_selection(":"ui_data_list_get_value(")+object+")";
         else if(property=="checked")getter="lv_obj_is_checked("+object+")";
         else if(property=="value"&&(widget=="arc"||widget=="bar"||widget=="slider"||widget=="spinbox"))getter="lv_"+widget+"_get_value("+object+")";
         else if(property=="selected"&&(widget=="dropdown"||widget=="roller"))getter="lv_"+widget+"_get_selected("+object+")";
@@ -1534,8 +1806,8 @@ void Generator::interactions(const json& project) {
                 else if(action=="hide")actionCode<<"            lv_obj_set_hidden("<<target<<", true);\n";
                 else if(action=="toggle")actionCode<<"            lv_obj_set_hidden("<<target<<", !lv_obj_is_hidden("<<target<<"));\n";
                 else if(action=="validate") {
-                    auto widget=types.at(ref);if(widget!="textarea"&&widget!="textBox")throw std::runtime_error("Validation target must be a text box");
-                    requirements.insert("TEXTAREA");auto entry=widget=="textarea"?target:target+"_custom.entry";
+                    auto widget=types.at(ref);if(widget!="textarea"&&widget!="textBox"&&widget!="numericTextBox")throw std::runtime_error("Validation target must be a text box");
+                    requirements.insert("TEXTAREA");auto entry=widget=="textBox"?target+"_custom.entry":target;
                     actionCode<<"            if (!ui_interaction_validate("<<target<<", lv_textarea_get_text("<<entry<<"), "<<(a.value("required",true)?"true":"false")<<", "<<(a.contains("min")?"true":"false")<<", "<<(a.contains("min")?number(a.at("min")):"0")<<", "<<(a.contains("max")?"true":"false")<<", "<<(a.contains("max")?number(a.at("max")):"0")<<")) {ui_action_error=\"Please enter a valid value\";break;}\n";
                 }
             }
@@ -1603,7 +1875,7 @@ std::map<std::string,std::string> Generator::files(const json& input) {
 #define ui_dropdown_set_fixed_options lv_dropdown_set_options
 #endif
 )TEXT";
-    for(auto& r:requirements) {const auto macro=r=="BIN_DECODER_RAM_LOAD"?"LV_BIN_DECODER_RAM_LOAD":r=="FONT_FMT_TXT_LARGE"?"LV_FONT_FMT_TXT_LARGE":r=="DRAW_SW_COMPLEX_GRADIENTS"?"LV_DRAW_SW_COMPLEX_GRADIENTS":"LV_USE_"+r;requirementsFile<<"#if !"<<macro<<"\n#error Enable "<<macro<<" in lv_conf.h for this project\n#endif\n";}
+    for(auto& r:requirements) {const auto macro=r=="BIN_DECODER_RAM_LOAD"?"LV_BIN_DECODER_RAM_LOAD":r=="FONT_FMT_TXT_LARGE"?"LV_FONT_FMT_TXT_LARGE":r.rfind("FONT_MONTSERRAT_",0)==0?"LV_"+r:r=="DRAW_SW_COMPLEX_GRADIENTS"?"LV_DRAW_SW_COMPLEX_GRADIENTS":"LV_USE_"+r;requirementsFile<<"#if !"<<macro<<"\n#error Enable "<<macro<<" in lv_conf.h for this project\n#endif\n";}
     for(const auto& feature:std::vector<std::pair<std::string,std::string>>{{"zh-CN","LV_FONT_SOURCE_HAN_SANS_SC_16_CJK"},{"zh-CN","LV_ADVANCED_KEYBOARD_USE_PINYIN"},
         {"ar-SA","LV_FONT_DEJAVU_16_PERSIAN_HEBREW"},{"hi-IN","LV_ADVANCED_KEYBOARD_USE_HINDI_FONT"},{"bn-BD","LV_ADVANCED_KEYBOARD_USE_BENGALI_FONT"},
         {"ur-PK","LV_ADVANCED_KEYBOARD_USE_URDU_FONT"},{"ru-RU","LV_ADVANCED_KEYBOARD_USE_CYRILLIC_FONT"},
@@ -1638,13 +1910,34 @@ std::map<std::string,std::string> Generator::files(const json& input) {
         <<"bool ui_clock_refresh(lv_obj_t *object);\nconst char *ui_clock_get_text(lv_obj_t *object);\n";
     if(usesClock)header<<"/* Enabling the compact font requires an exported clock with useCompactFont selected. */\n"
         <<"bool ui_clock_set_compact_font(lv_obj_t *object, bool enabled);\n";
+    const auto suiteAPICode=suiteControlAPI();
     std::string h="#pragma once\n#include <lvgl.h>\n#include <stdbool.h>\n#include <stdint.h>\n#include <stddef.h>\n"+std::string(usesClock?"#include <time.h>\n":"")+std::string(usesPersistentSettings?"#include \"lvgl_persistent_settings.h\"\n":"")+"#ifdef __cplusplus\nextern \"C\" {\n#endif\nbool ui_init(void);\nvoid ui_deinit(void);\nsize_t ui_screen_count(void);\nlv_obj_t *ui_get_screen(size_t index);\nlv_obj_t *ui_get_object(size_t screen, int32_t object_id);\nbool ui_show_screen(size_t index);\n"+header.str()+"#ifdef __cplusplus\n}\n#endif\n";
     std::ostringstream c;c<<"/* Generated by PanelForge Studio. LVGL and your display/input drivers must be initialized first. */\n#include \"ui.h\"\n#include \"ui_assets.h\"\n#include \"ui_requirements.h\"\n#include <math.h>\n#include <float.h>\n";
     if(!nativeHandlers.empty())c<<"#include \"ui_events.h\"\n";
     if(usesAdvancedKeyboard)c<<"#include \"advanced_keyboard/include/lv_advanced_keyboard.h\"\n#include \"advanced_keyboard/include/lv_advanced_keyboard_prediction.h\"\n";
     else if(usesInputModes)c<<"#include \"advanced_keyboard/include/lv_textarea_input_mode.h\"\n";
     if(!advancedControls.empty())c<<"#include \"ui_advanced_controls.h\"\n";
-    c<<CGeneration::Runtime<<globals.str()<<advancedControlAPI()<<focusCode()<<variableCode.str()<<settingsCode.str()<<actionCode.str()<<fontAccess.str();
+    const bool usesControlSuite=std::any_of(suiteWidgets.begin(),suiteWidgets.end(),controlWidget);
+    const bool usesDataSuite=std::any_of(suiteWidgets.begin(),suiteWidgets.end(),dataWidget);
+    if(usesControlSuite)c<<"#include \"ui_control_widgets.h\"\n";
+    if(usesDataSuite)c<<"#include \"ui_data_widgets.h\"\n";
+    c<<CGeneration::Runtime;
+    if(usesNumericTextBox)c<<R"NUMERIC(
+static double ui_numeric_textbox_value(lv_obj_t *object)
+{
+    double value = 0;
+    (void)lv_advanced_keyboard_get_textarea_numeric_value(object, &value);
+    return value;
+}
+static bool ui_numeric_textbox_accepts(lv_obj_t *object, double value, bool require_integer)
+{
+    lv_advanced_keyboard_numeric_config_t config;
+    if (!lv_advanced_keyboard_get_textarea_numeric_config(object, &config)) return false;
+    return isfinite(value) && value >= config.minimum && value <= config.maximum &&
+        (!require_integer || config.integer) && (!config.integer || trunc(value) == value);
+}
+)NUMERIC";
+    c<<globals.str()<<advancedControlAPI()<<suiteAPICode<<focusCode()<<variableCode.str()<<settingsCode.str()<<actionCode.str()<<fontAccess.str();
     if(usesTransitions) {
         c<<R"TRANSITION(
 static void ui_cancel_legacy_screen_transition(lv_obj_t *screen)
@@ -1757,6 +2050,21 @@ static void ui_cancel_legacy_screen_transition(lv_obj_t *screen)
     const std::string cmake="cmake_minimum_required(VERSION 3.24)\nproject(GeneratedUI LANGUAGES C)\nadd_library(generated_ui STATIC ui.c ui_assets.c)\nset_target_properties(generated_ui PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES)\ntarget_include_directories(generated_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})\nif(TARGET lvgl::lvgl)\n target_link_libraries(generated_ui PUBLIC lvgl::lvgl)\nelseif(TARGET lvgl)\n target_link_libraries(generated_ui PUBLIC lvgl)\nelse()\n message(FATAL_ERROR \"Add your LVGL target before adding this directory\")\nendif()\n";
     const std::string readme="# Generated LVGL project\n\nThese C11 sources target LVGL 9.6.x. No editor, C++, JSON, Protobuf, SDL, filesystem or image decoder is required on the device. PNG/JPEG/GIF assets are decoded during export to ARGB8888 arrays; GIF frames advance using LVGL timers. Fonts and widget maps are compiled into the assets. Canvas buffers are writable RAM. Budget flash for uncompressed images and RAM for screens, canvases and variable histories.\n\nAdd LVGL to your firmware build, configure the options listed in ui_requirements.h, then add_subdirectory(path/to/generated_ui) and link generated_ui. Your firmware supplies LVGL, the display/input drivers and periodic tick/timer handling. After initializing them:\n\n```c\n#include \"ui.h\"\nif (!ui_init()) { /* initialization failed */ }\n/* ui_init loads the initial screen. */\n```\n\nUse ui_get_screen(index), ui_show_screen(index), and ui_get_object(screen_index, saved_object_id). manifest.json maps original names and IDs to generated symbols. Variables are exposed in ui_variables; update them through ui_set_v_NAME to maintain bindings and history. String pointers are borrowed and expire on the next update or ui_deinit. History getters return oldest first; a configured history of zero grows until memory is exhausted. Setters report allocation failures. Interactive bindings update variables on VALUE_CHANGED. All calls must run on the LVGL thread.\n\nui_init is idempotent. ui_deinit releases generated screens, animation timers and variable storage, restoring the previous screen when available. Call it before deleting the display or deinitializing LVGL. Application-specific actions and hardware behavior should be attached by firmware after ui_init; editor-only drag settings are not exported. Re-export overwrites generated files, so keep application logic outside this directory.\n\nCLI: UICreatorCodeGen project.json output_directory (also accepts project.pb). The editor exports through File > Export C project. External image paths resolve relative to the saved project; embedded assets are preferred. Optional multi-screen project records use a screens array of {name,canvas,obj} plus activeScreen and shared variables (binding screen defaults to 0).\n";
     std::map<std::string,std::string> output={{"ui.h",h},{"ui.c",c.str()},{"ui_assets.h","#pragma once\n#include <lvgl.h>\n"+assetHeader.str()},{"ui_assets.c","#include \"ui_assets.h\"\n"+assets.str()},{"ui_requirements.h",requirementsFile.str()},{"CMakeLists.txt",cmake},{"README.md",readme},{"manifest.json",manifest.dump(2)+"\n"}};
+    if(usesControlSuite || usesDataSuite) {
+        const auto embedded=[&](bool used,const char* outputName,std::string native,const std::vector<std::pair<const char*,const char*>>& gates,const char* prefix) {
+            if(!used)return;
+            const auto include=native.find("#include <lvgl/lvgl.h>");
+            if(include!=std::string::npos)native.replace(include,std::string("#include <lvgl/lvgl.h>").size(),"#include <lvgl.h>");
+            std::string configuration;
+            for(const auto& gate:gates)configuration+="#define "+std::string(prefix)+gate.second+" "+(suiteWidgets.count(gate.first)?"1":"0")+"\n";
+            output[outputName]=configuration+native;
+        };
+        embedded(usesControlSuite,"ui_control_widgets.h",CGeneration::ControlWidgetsSource(),
+            {{"weeklySchedule","WEEKLY_SCHEDULE"},{"countdownTimer","COUNTDOWN_TIMER"},{"colorPicker","COLOR_PICKER"},{"richText","RICH_TEXT"}},"UI_CONTROL_USE_");
+        embedded(usesDataSuite,"ui_data_widgets.h",CGeneration::DataWidgetsSource(),
+            {{"telemetryCard","TELEMETRY_CARD"},{"liveTrend","LIVE_TREND"},{"alarmList","ALARM_LIST"},{"searchableList","SEARCHABLE_LIST"}},"UI_DATA_USE_");
+        output["README.md"]+="\nNative control/data widgets use the same bounded C implementation as Creator and the Protobuf/XML runtime. Only authored widget types are enabled in ui_control_widgets.h/ui_data_widgets.h. Include ui.h for public ui_weekly_schedule_*, ui_countdown_*, ui_color_picker_*, ui_rich_text_*, ui_telemetry_card_*, ui_live_trend_*, ui_alarm_list_* and ui_searchable_list_* application APIs. Setter calls are silent; change an ordinary bound variable through its generated ui_set_v_* function to propagate to all peers and history. All widget APIs run on the LVGL thread. No network, sensor, hardware clock or storage service is invented by the widget: provide real readings/events from application code. Numeric histories and event lists have explicit capacities, and list row objects are recycled. Weekly schedule strings are canonical rows days,startMinutes,endMinutes,enabled separated by semicolons. Rich-text string binding replaces the text with one span while retaining the first span's style; authored per-span styles remain in unbound document configuration.\n";
+    }
     if(usesPersistentSettings) {
         const auto resources=CGeneration::PersistentSettingsSources();
         output.insert(resources.begin(),resources.end());

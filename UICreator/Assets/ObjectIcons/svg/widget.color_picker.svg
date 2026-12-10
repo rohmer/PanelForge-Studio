@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<title>Color Picker</title>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="10" r="7" fill="none" stroke="#D6E5F5" stroke-width="1.6"/>
+  <circle cx="8" cy="10" r="2.5" fill="#45D6B3" stroke="none" stroke-width="0"/>
+  <circle cx="15" cy="7" r="2.5" fill="#65AFFF" stroke="none" stroke-width="0"/>
+  <circle cx="15" cy="13" r="2.5" fill="#8FA8C4" stroke="none" stroke-width="0"/>
+  <path d="M3 23L29 23" fill="none" stroke="#D6E5F5" stroke-width="1.6"/>
+  <path d="M3 29L29 29" fill="none" stroke="#D6E5F5" stroke-width="1.6"/>
+  <circle cx="12" cy="23" r="2.4" fill="#45D6B3" stroke="#45D6B3" stroke-width="1"/>
+  <circle cx="23" cy="29" r="2.4" fill="#65AFFF" stroke="#65AFFF" stroke-width="1"/>
+</g>
+</svg>

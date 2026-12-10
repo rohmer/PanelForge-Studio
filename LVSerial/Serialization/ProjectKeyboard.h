@@ -30,6 +30,16 @@ public:
     }
     static int DefaultHeight(int screenHeight)
     { return (std::min)(240, (std::max)(1, screenHeight * 3 / 5)); }
+    static json NumericOnlySettings(const json& settings)
+    {
+        auto properties = settings;
+        properties["language"] = "en-US"; properties["trieId"] = ""; properties["trieSizeKiB"] = 0;
+        properties["rightToLeft"] = false; properties["multiLanguage"] = false;
+        properties["languages"] = json::array(); properties["autocorrect"] = false; properties["spellcheck"] = false;
+        properties["numericOnly"] = true;
+        properties["languages"] = AdvancedKeyboardLanguageProfiles(properties);
+        return properties;
+    }
 
     static bool Managed(const json& record)
     {
@@ -38,12 +48,14 @@ public:
     }
     static void Materialize(json& document)
     {
-        if (!document.is_object() || !document.contains("advancedKeyboard")) return;
-        const auto settings = Normalize(document.at("advancedKeyboard"));
+        if (!document.is_object()) return;
+        const bool explicitSettings = document.contains("advancedKeyboard");
+        if (!explicitSettings && !HasNumericField(document)) return;
+        const auto settings = Normalize(document.value("advancedKeyboard", json::object()));
         document.erase("advancedKeyboard");
         if (document.contains("screens") && document["screens"].is_array())
-            for (auto& screen : document["screens"]) MaterializeScreen(screen, settings);
-        if (document.contains("obj")) MaterializeScreen(document, settings);
+            for (auto& screen : document["screens"]) MaterializeScreen(screen, settings, explicitSettings);
+        if (document.contains("obj")) MaterializeScreen(document, settings, explicitSettings);
         // Authoring retains its model library. A device/run copy keeps only
         // models used by actual widgets; do not decode or copy model payloads.
         if (document.contains("tries") && document["tries"].is_array()) {
@@ -67,19 +79,32 @@ public:
         }
     }
 private:
-    static void MaterializeScreen(json& document, const json& settings)
+    static bool HasNumericField(const json& value)
+    {
+        if (value.is_array()) { for (const auto& child : value) if (HasNumericField(child)) return true; }
+        if (!value.is_object()) return false;
+        if (value.contains("base") && value.contains("numericTextBox")) return true;
+        for (const auto& item : value.items())
+            if (item.key() == "obj" || item.key() == "screens" || item.key() == "contentChildren" || item.key() == "children")
+                if (HasNumericField(item.value())) return true;
+        return false;
+    }
+    static void MaterializeScreen(json& document, const json& settings, bool explicitSettings)
     {
         if (!document.contains("obj")) document["obj"] = json::array();
         auto& records = document["obj"];
         if (!records.is_array()) throw std::invalid_argument("Screen widget records must be an array");
         json previous = json::object();
         for (const auto& record : records) if (record.contains("advancedKeyboard")) { previous = record; break; }
+        // Preserve legacy authored keyboards when no project override exists.
+        if (!explicitSettings && (!previous.empty() || !HasNumericField(records))) return;
         // Explicit project options supersede earlier authored keyboards on the
         // execution copy. Projects without project options keep legacy behavior.
         records.erase(std::remove_if(records.begin(), records.end(), [](const json& record) {
             return record.contains("advancedKeyboard");
         }), records.end());
-        if (!settings.at("enabled").get<bool>()) return;
+        const bool numericOnly = !settings.at("enabled").get<bool>();
+        if (numericOnly && !HasNumericField(records)) return;
         std::set<int> ids;
         for (const auto& record : records) if (record.contains("oid")) ids.insert(record.at("oid").get<int>());
         int id = previous.value("oid", 0);
@@ -90,7 +115,9 @@ private:
             throw std::invalid_argument("Invalid screen dimensions for keyboard");
         const int height = (std::min)(settings.value("height", DefaultHeight(screenHeight)), screenHeight);
         auto properties = settings;
-        properties["languages"] = AdvancedKeyboardLanguageProfiles(settings);
+        if (numericOnly) properties = NumericOnlySettings(settings);
+        else properties.erase("numericOnly");
+        properties["languages"] = AdvancedKeyboardLanguageProfiles(properties);
         properties.erase("enabled"); properties.erase("height"); properties["screenManaged"] = true;
         auto base = previous.value("base", json::object());
         base["name"] = "Screen Advanced Keyboard"; base["hidden"] = false;
